@@ -1,0 +1,24 @@
+name: jcef-sonde
+# Sonde ponctuelle : versions et API de jcefmaven (Chromium intégré pour la carte 3D du bureau).
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: |
+          set -x
+          curl -s https://repo1.maven.org/maven2/me/friwi/jcefmaven/maven-metadata.xml | grep -o '<latest>[^<]*\|<release>[^<]*'
+          V=$(curl -s https://repo1.maven.org/maven2/me/friwi/jcefmaven/maven-metadata.xml | grep -o '<release>[^<]*' | cut -d'>' -f2)
+          curl -s https://repo1.maven.org/maven2/me/friwi/jcefmaven/$V/jcefmaven-$V.pom | grep -A3 "<dependency>" | grep -v "^--"
+          mvn -q dependency:get -Dartifact=me.friwi:jcefmaven:$V
+          find ~/.m2 -name "*.jar" | grep -i "friwi\|jogamp\|gluegen" 
+          API=$(find ~/.m2 -name "jcef-api*.jar" | head -1)
+          CP=$(find ~/.m2 -name "*.jar" | grep -i "friwi\|jogamp\|gluegen" | tr '\n' ':')
+          javap -p -cp "$CP" org.cef.browser.CefBrowserOsr | head -80
+          javap -cp "$CP" org.cef.handler.CefRenderHandler org.cef.handler.CefScreenInfo org.cef.browser.CefBrowser org.cef.CefSettings
+          javap -cp "$CP" me.friwi.jcefmaven.CefAppBuilder me.friwi.jcefmaven.impl.platform.EnumPlatform | head -80
+          unzip -l $(find ~/.m2 -name "jcefmaven-*.jar" | head -1) | head -40
+          unzip -p $(find ~/.m2 -name "jcefmaven-*.jar" | head -1) jcefmaven_build_meta.json 2>/dev/null || true
+          unzip -p $API META-INF/MANIFEST.MF || true

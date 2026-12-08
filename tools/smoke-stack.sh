@@ -30,7 +30,9 @@ curl -fs http://127.0.0.1:8080/actuator/health | grep -q UP || fail "API non dé
 curl -fs http://127.0.0.1:8090/health | grep -q UP || fail "passerelle non démarrée"
 login() { curl -fs -H 'Content-Type: application/json' -d "{\"login\":\"$1\",\"password\":\"Demo-Essai-CI-2026\",\"clientKind\":\"ANDROID\"}" \
   http://127.0.0.1:8080/api/v1/auth/login | jq -r .token; }
-MGR=$(login gestionnaire); DRV=$(login conducteur)
+# les comptes de démonstration sont créés juste après le démarrage : on réessaie quelques secondes
+for i in $(seq 1 20); do MGR=$(login gestionnaire 2>/dev/null) && [ -n "$MGR" ] && [ "$MGR" != null ] && break; sleep 3; done
+DRV=$(login conducteur)
 [ -n "$MGR" ] && [ "$MGR" != null ] || fail "connexion gestionnaire"
 sleep 25
 # réponses JSON compressées (gzip) et revalidables par ETag (304 sans corps)
