@@ -209,7 +209,7 @@ final class MessagesView extends BorderPane {
         HBox top = new HBox(6, title, Ui.spacer(), time);
         top.setAlignment(Pos.CENTER_LEFT);
         String previewText = c.lastBody() == null ? c.subtitle() : (c.lastSender() == null || c.kind() == Chat.Kind.DIRECT
-                && !"Vous".equals(c.lastSender()) ? "" : c.lastSender() + " : ") + c.lastBody();
+                && !"Vous".equals(c.lastSender()) ? "" : c.lastSender() + " : ") + Stickers.preview(c.lastBody());
         Label preview = Ui.label(previewText, "conv-preview");
         preview.setWrapText(true);
         preview.setMaxHeight(36);
@@ -390,8 +390,10 @@ final class MessagesView extends BorderPane {
         HBox foot = new HBox(4, time);
         foot.setAlignment(Pos.CENTER_RIGHT);
         if (state != null) foot.getChildren().add(Ui.label(ticks(state), "bubble-ticks", state == Chat.DeliveryState.LU ? "read" : "sent"));
-        VBox b = new VBox(2, txt, foot);
-        b.getStyleClass().addAll("bubble", failed ? "bubble-failed" : mine ? "bubble-out" : "bubble-in",
+        boolean sticker = Stickers.is(text);
+        VBox b = new VBox(2, sticker ? Stickers.view(text) : txt, foot);
+        if (sticker) b.getStyleClass().add("bubble-sticker");
+        else b.getStyleClass().addAll("bubble", failed ? "bubble-failed" : mine ? "bubble-out" : "bubble-in",
                 "pos-" + (first && last ? "single" : first ? "first" : last ? "last" : "middle"));
         if (pendingState) b.getStyleClass().add("bubble-pending");
         b.maxWidthProperty().bind(bodyScroll.widthProperty().multiply(0.62));

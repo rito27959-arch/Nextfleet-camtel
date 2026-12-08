@@ -190,3 +190,21 @@ fun AppGlyph(size: Dp = 72.dp) {
 fun Dot(color: Color, size: Dp = 8.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(color))
 }
+
+/**
+ * Logo OFFICIEL CAMTEL (fichier publié sur camtel.cm, jamais redessiné ni recoloré) sur pastille blanche, pour les
+ * fonds sombres de marque.
+ */
+@Composable
+fun CamtelLogo(size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).shadow(12.dp, RoundedCornerShape(size * 0.28f), spotColor = Color(0x66000000))
+            .clip(RoundedCornerShape(size * 0.28f)).background(Color.White).padding(size * 0.1f),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(cm.camtel.nextfleet.mobile.R.drawable.camtel_logo),
+            contentDescription = "CAMTEL", modifier = Modifier.size(size * 0.8f),
+        )
+    }
+}

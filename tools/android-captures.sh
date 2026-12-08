@@ -29,10 +29,13 @@ start --es captureDemoLogin conducteur --ei captureTab 0; shot 04-conducteur-mis
 start --es captureDemoLogin conducteur --ei captureTab 1 --ez captureDrive true; shot 05-conduite-3d 16
 start --es captureDemoLogin conducteur --ei captureTab 2; shot 06-messages 5
 start --es captureDemoLogin conducteur --ei captureTab 2 --es captureThread conv-015; shot 07-fil-de-mission 6
-start --es captureDemoLogin conducteur --ei captureTab 3; shot 08-profil 4
+adb shell input tap 95 2030; shot 07b-autocollants 3
+start --es captureDemoLogin conducteur --ei captureTab 4; shot 08-profil 4
 start --es captureDemoLogin conducteur --es captureFuel FILL; shot 08b-saisie-plein 5
 start --es captureDemoLogin gestionnaire --ei captureTab 0; shot 09-gestionnaire-missions 5
 start --es captureDemoLogin gestionnaire --ei captureTab 1; shot 10-conduite-hors-mission 4
+start --es captureDemoLogin gestionnaire --ei captureTab 3; shot 13-assistant 4
+adb shell input tap 540 830; shot 13b-assistant-reponse 4
 # GPS réel de bout en bout sur l'appareil : démarrage d'une mission (démonstration), positions injectées dans le
 # récepteur GPS de l'émulateur (adb emu geo fix), reçues par le service de mission puis affichées par l'écran Conduite.
 geo() { # trajet Yaoundé → sud, ~15 m/s

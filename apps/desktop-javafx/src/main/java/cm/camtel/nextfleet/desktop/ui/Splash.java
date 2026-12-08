@@ -73,7 +73,13 @@ public final class Splash {
         VBox words = new VBox(6, name, tag);
         words.setAlignment(Pos.CENTER);
 
-        VBox center = new VBox(26, emblem, words);
+        // logo officiel CAMTEL (fichier publié par CAMTEL, sur pastille blanche) au-dessus de l'emblème NexFleet
+        javafx.scene.Node camtel = Brand.camtelLogo(84, true);
+        Label by = new Label("Une solution CAMTEL");
+        by.setStyle("-fx-text-fill: rgba(255,255,255,0.55); -fx-font-size: 12px; -fx-font-weight: 600;");
+        VBox brandBlock = new VBox(10, camtel, by);
+        brandBlock.setAlignment(Pos.CENTER);
+        VBox center = new VBox(26, brandBlock, emblem, words);
         center.setAlignment(Pos.CENTER);
 
         // ligne de chargement
@@ -98,11 +104,7 @@ public final class Splash {
         StackPane.setAlignment(legal, Pos.BOTTOM_CENTER);
         StackPane.setMargin(legal, new javafx.geometry.Insets(0, 0, 36, 0));
 
-        javafx.scene.Node camtel = Brand.camtelLogo(22, true);
-        camtel.setOpacity(0.85);
-        StackPane.setAlignment(camtel, Pos.TOP_CENTER);
-        StackPane.setMargin(camtel, new javafx.geometry.Insets(40, 0, 0, 0));
-        root.getChildren().addAll(center, bar, legal, camtel);
+        root.getChildren().addAll(center, bar, legal);
 
         if (Motion.isReduced()) {
             PauseTransition p = new PauseTransition(Duration.millis(400));
@@ -120,6 +122,9 @@ public final class Splash {
         }
         logo.setRotate(-45);
         words.setOpacity(0);
+        brandBlock.setOpacity(0);
+        brandBlock.setScaleX(0.82);
+        brandBlock.setScaleY(0.82);
         words.setTranslateY(14);
         halo.setScaleX(0.6);
         halo.setScaleY(0.6);
@@ -171,6 +176,14 @@ public final class Splash {
         sw.setCycleCount(2);
         sw.setDelay(Duration.millis(200));
         bloom.getChildren().add(sw);
+        // le logo CAMTEL se pose en premier, en ressort
+        ScaleTransition ls = new ScaleTransition(Duration.millis(760), brandBlock);
+        ls.setToX(1);
+        ls.setToY(1);
+        ls.setInterpolator(Motion.SPRING);
+        FadeTransition lf = new FadeTransition(Duration.millis(380), brandBlock);
+        lf.setToValue(1);
+        bloom.getChildren().add(new ParallelTransition(ls, lf));
 
         SequentialTransition all = new SequentialTransition(bloom, new PauseTransition(Duration.millis(180)));
         all.setOnFinished(e -> onDone.run());

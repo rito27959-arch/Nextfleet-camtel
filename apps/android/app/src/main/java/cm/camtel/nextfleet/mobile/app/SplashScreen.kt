@@ -51,13 +51,16 @@ fun SplashScreen(onDone: () -> Unit) {
     val word = remember { Animatable(0f) }
     val sweep = remember { Animatable(-0.3f) }
     val exit = remember { Animatable(0f) }
+    val logo = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (!motionEnabled()) {
-            petals.snapTo(1f); spin.snapTo(0f); word.snapTo(1f); glow.snapTo(1f)
+            petals.snapTo(1f); spin.snapTo(0f); word.snapTo(1f); glow.snapTo(1f); logo.snapTo(1f)
             delay(500); onDone(); return@LaunchedEffect
         }
         launch { glow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
-        delay(150)
+        // le logo officiel CAMTEL se pose d'abord, en ressort, puis l'emblème NexFleet s'assemble dessous
+        launch { logo.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow)) }
+        delay(420)
         listOf(
             async { petals.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessVeryLow)) },
             async { spin.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessVeryLow)) },
@@ -81,10 +84,16 @@ fun SplashScreen(onDone: () -> Unit) {
                 center = Offset(size.width / 2, size.height * 0.44f), radius = r))
         }
         BrandBackdrop(Modifier.fillMaxSize().alpha(0.55f * word.value), seed = 3, count = 7, gradient = false)
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(26.dp),
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp),
             modifier = Modifier.padding(bottom = 40.dp)) {
-            Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(170.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.graphicsLayer { alpha = logo.value.coerceIn(0f, 1f); scaleX = 0.6f + 0.4f * logo.value; scaleY = 0.6f + 0.4f * logo.value }) {
+                CamtelLogo(96.dp)
+                Text("Une solution CAMTEL", color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = 10.dp))
+            }
+            Box(Modifier.size(130.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(130.dp)) {
                     // onde de lumière
                     val k = ring.value
                     if (k > 0f) drawCircle(Nf.SkySoft.copy(alpha = 0.55f * (1f - k)), radius = size.minDimension * (0.25f + 0.5f * k),
@@ -105,8 +114,7 @@ fun SplashScreen(onDone: () -> Unit) {
                 Text("Gestion de flotte · CAMTEL", color = Nf.OnDarkMuted, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Text("CAMTEL", color = Color.White.copy(alpha = 0.7f * word.value), fontFamily = Inter, fontWeight = FontWeight.Bold,
-            fontSize = 14.sp, letterSpacing = 3.sp,
+        Text("Gestion de flotte · Business Unit Transport", color = Color.White.copy(alpha = 0.45f * word.value), style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 36.dp).scale(1f))
     }
 }

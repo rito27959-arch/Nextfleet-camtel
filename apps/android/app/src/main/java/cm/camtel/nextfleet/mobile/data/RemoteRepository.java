@@ -128,6 +128,15 @@ public final class RemoteRepository implements Repository {
     }
 
     @Override
+    public String askAssistantJson(String question) {
+        try {
+            return call("POST", "/api/v1/assistant/ask", new JSONObject().put("question", question).toString(), token());
+        } catch (JSONException e) {
+            throw unreadable();
+        }
+    }
+
+    @Override
     public List<Conversation> conversations() {
         try {
             JSONArray a = new JSONArray(call("GET", "/api/v1/conversations", null, token()));

@@ -1,18 +1,12 @@
-Emplacement du logo officiel CAMTEL
-===================================
+Logo officiel CAMTEL
+====================
 
-Déposer ici les fichiers OFFICIELS fournis par CAMTEL (ne jamais redessiner le logo) :
+camtel-logo.png : fichier publié par CAMTEL sur son site (https://camtel.cm/images/logo.png), récupéré tel quel le
+8 décembre 2026 (388 × 388, PNG transparent, sha256 a31fc721b0fe004e0853abd8c7a4b4402399a308d97e7be4ba81e14d966fb70c).
+Il n'est ni redessiné ni recoloré. Sur fond sombre, il est posé sur une pastille blanche (Brand.camtelLogo).
+Le logo et la marque CAMTEL appartiennent à CAMTEL ; ils ne sont pas couverts par les licences du code NexFleet.
 
-  camtel-logo.png        logo sur fond clair (PNG transparent, hauteur conseillée ≥ 96 px)
-  camtel-logo-blanc.png  version blanche pour fond sombre (barre latérale, connexion, lancement) — facultatif
+Couleurs relevées sur ce logo : cyan #00AEEF, gris #818285 et #6D6E71. Le bleu foncé #0057B8 des boutons reste une
+couleur NexFleet (contraste suffisant pour du texte blanc, ce que le cyan n'offre pas).
 
-Tant que ces fichiers sont absents, l'application affiche simplement le mot « CAMTEL » en texte.
-Le chargement est fait par ui/Brand.camtelLogo(...).
-
-Couleurs : le bleu actuel est une ESTIMATION. Pour appliquer les valeurs officielles, modifier
-  - le bloc « CHARTE CAMTEL » à la fin de nextfleet.css,
-  - les constantes de ui/Brand.java,
-  - apps/android/app/src/main/res/values/colors.xml et Ui.java (Android).
-
-Android : déposer la version blanche sous apps/android/app/src/main/res/drawable/camtel_logo_blanc.png
-(affichée dans le bandeau de l'écran de connexion ; sinon le texte « CAMTEL »).
+Android : la même image est dans apps/android/app/src/main/res/drawable-nodpi/camtel_logo.png.

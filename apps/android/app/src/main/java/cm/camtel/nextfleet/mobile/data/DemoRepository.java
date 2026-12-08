@@ -248,6 +248,40 @@ public final class DemoRepository implements Repository {
         return finish(missionId);
     }
 
+    // ---------------------------------------------------------------- assistant (réponses fictives de démonstration)
+
+    @Override
+    public String askAssistantJson(String question) {
+        Session s = require();
+        if (!s.can(Permission.ASSISTANT_USE)) {
+            throw new RepositoryException(RepositoryException.Kind.FORBIDDEN, "L'assistant n'est pas ouvert à votre profil.");
+        }
+        String q = question == null ? "" : question.toLowerCase(java.util.Locale.ROOT);
+        try {
+            org.json.JSONObject a = new org.json.JSONObject().put("refused", false).put("period", "décembre 2026 (démonstration)");
+            org.json.JSONArray figs = new org.json.JSONArray();
+            if (q.contains("supprime") || q.contains("modifie") || q.contains("efface")) {
+                return a.put("refused", true).put("text", "Je suis en lecture seule : je ne modifie jamais NexFleet.").toString();
+            } else if (q.contains("mission")) {
+                a.put("text", "2 missions sont en cours, 1 est autorisée et attend son départ.");
+                figs.put(new org.json.JSONObject().put("label", "En cours").put("value", "2"));
+                figs.put(new org.json.JSONObject().put("label", "Autorisées").put("value", "1"));
+            } else if (q.contains("carburant") || q.contains("consommation")) {
+                a.put("text", "Consommation moyenne du parc : 8,9 L/100 km ce mois-ci, en baisse de 1 % sur le mois dernier.");
+                figs.put(new org.json.JSONObject().put("label", "Moyenne").put("value", "8,9 L/100 km"));
+            } else {
+                a.put("text", "10 véhicules sur 12 sont disponibles ; 2 vignettes expirent dans les 30 jours.");
+                figs.put(new org.json.JSONObject().put("label", "Disponibles").put("value", "10 / 12"));
+                figs.put(new org.json.JSONObject().put("label", "Échéances < 30 j").put("value", "2"));
+            }
+            a.put("figures", figs);
+            a.put("sources", new org.json.JSONArray().put(new org.json.JSONObject().put("ref", "DEMO").put("description", "Données fictives de formation")));
+            return a.toString();
+        } catch (org.json.JSONException e) {
+            throw new RepositoryException(RepositoryException.Kind.SERVER, "Réponse illisible.");
+        }
+    }
+
     // ---------------------------------------------------------------- carburant (données fictives, rien n'est envoyé)
 
     @Override

@@ -153,6 +153,11 @@ public interface Repository {
         throw demoOnly("La saisie de plein");
     }
 
+    /** Assistant en lecture seule : réponse JSON brute de POST /api/v1/assistant/ask (texte, chiffres, période, sources). */
+    default String askAssistantJson(String question) {
+        throw demoOnly("L'assistant");
+    }
+
     default java.util.List<Models.Category> maintenanceCategories() {
         throw demoOnly("L'atelier");
     }

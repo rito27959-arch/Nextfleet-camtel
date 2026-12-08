@@ -98,7 +98,11 @@ fun LoginScreen(onLogged: (Session) -> Unit) {
         Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
             BrandBackdrop(Modifier.matchParentSize(), seed = 5, count = 7)
             Column(Modifier.statusBarsPadding().padding(26.dp)) {
-                Box(Modifier.pressable({ if (++taps >= 7) demo = true })) { AppGlyph(68.dp) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.pressable({ if (++taps >= 7) demo = true })) { AppGlyph(68.dp) }
+                    Spacer(Modifier.weight(1f))
+                    CamtelLogo(64.dp)
+                }
                 Spacer(Modifier.height(26.dp))
                 Text("Bienvenue", color = Color.White, style = MaterialTheme.typography.displayLarge)
                 Spacer(Modifier.height(6.dp))

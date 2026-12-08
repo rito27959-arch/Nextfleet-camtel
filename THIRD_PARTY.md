@@ -4,6 +4,8 @@ Ce fichier recense le code et les données d'autres auteurs utilisés par NexFle
 
 | Composant | Où | Licence |
 |---|---|---|
+| **Telegram pour Android** (DrKLO/Telegram, commit 4a0740d) — algorithme du fond de conversation à quatre couleurs (`image.cpp`, `generateGradient`), porté en Kotlin | Android (`app/TgWallpaper.kt`) | GPL v2 ou ultérieure → l'application Android est publiée sous **GPL v3 ou ultérieure** (`apps/android/LICENSE`) |
+| Logo CAMTEL (fichier publié sur camtel.cm, non modifié) | Lancement, présentation, connexion, barre latérale | Marque et logo propriété de CAMTEL, hors licences du code |
 | **BikeTrackd** (Higor Silva) — conception du tableau de bord de conduite (compteur à arc, voyants, carte qui suit le trajet), repris et réécrit pour NexFleet | Android (`apps/android/.../app/DriveScreen.kt`) | MIT (texte ci-dessous) |
 | MapLibre GL JS 5.24.1 | Carte 3D bureau (`shared/map3d/vendor`) | BSD-3-Clause (`shared/map3d/vendor/LICENSE-maplibre-gl.txt`) |
 | MapLibre Native Android 13.6.1 | Android | BSD-2-Clause |
@@ -13,8 +15,9 @@ Ce fichier recense le code et les données d'autres auteurs utilisés par NexFle
 | Terrain Tiles (AWS Open Data, Mapzen) | Relief des cartes 3D | Attribution aux sources (SRTM, GMTED, ETOPO1…) |
 | Inter / Inter Display | Polices | SIL Open Font License 1.1 |
 
-Le logo CAMTEL n'est pas inclus : il doit être fourni sous forme de fichier officiel (voir
-`apps/desktop-javafx/src/main/resources/cm/camtel/nextfleet/desktop/brand/LISEZMOI.txt`).
+Le logo CAMTEL est le fichier publié par CAMTEL sur son site, repris tel quel (voir
+`apps/desktop-javafx/src/main/resources/cm/camtel/nextfleet/desktop/brand/LISEZMOI.txt`). Ni le nom, ni le logo, ni les
+autocollants de Telegram ne sont repris.
 
 ## BikeTrackd — licence MIT
 

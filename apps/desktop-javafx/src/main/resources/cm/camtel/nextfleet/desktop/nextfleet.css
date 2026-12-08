@@ -1452,3 +1452,8 @@
 }
 .suggestion-card:hover { -fx-border-color: -nf-accent; -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.16), 20, 0, 0, 6); }
 .answer-card { -fx-background-radius: 22; -fx-border-radius: 22; }
+
+/* ---------- logo officiel CAMTEL (cyan #00AEEF relevé sur le logo publié sur camtel.cm) */
+.camtel-logo-tile { -fx-background-color: white; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 14, 0, 0, 3); }
+.bubble-sticker { -fx-background-color: transparent; -fx-padding: 4; }
+.bubble-sticker .bubble-time { -fx-text-fill: -nf-muted; }

@@ -27,8 +27,8 @@ public final class Brand {
     public static final Color BLUE = Color.web("#0057B8");
     /** Bleu vif (survol, dégradés). */
     public static final Color BLUE_BRIGHT = Color.web("#1F7AE0");
-    /** Cyan de signature (traces, lueurs). */
-    public static final Color SKY = Color.web("#2BB3F3");
+    /** Cyan OFFICIEL CAMTEL, relevé sur le logo publié sur camtel.cm (#00AEEF). */
+    public static final Color SKY = Color.web("#00AEEF");
     /** Bleu nuit profond (barre latérale, écrans de marque). */
     public static final Color DEEP = Color.web("#0B2447");
     /** Encre (le plus sombre). */
@@ -50,7 +50,14 @@ public final class Brand {
             v.setSmooth(true);
             v.setFitHeight(height);
             v.setAccessibleText("CAMTEL");
-            return v;
+            if (!onDark || load("camtel-logo-blanc.png") != null) return v;
+            // logo officiel (cyan et gris) posé sur une pastille blanche quand le fond est sombre : jamais recoloré
+            javafx.scene.layout.StackPane tile = new javafx.scene.layout.StackPane(v);
+            tile.getStyleClass().add("camtel-logo-tile");
+            double pad = Math.max(4, height * 0.14);
+            tile.setStyle("-fx-padding: " + pad + "; -fx-background-radius: " + (height * 0.32) + ";");
+            tile.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
+            return tile;
         }
         Label word = new Label("CAMTEL");
         word.getStyleClass().addAll("camtel-wordmark", onDark ? "on-dark" : "on-light");

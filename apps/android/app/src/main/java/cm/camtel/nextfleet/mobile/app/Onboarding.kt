@@ -75,8 +75,8 @@ fun Onboarding(onDone: () -> Unit) {
         BrandBackdrop(Modifier.fillMaxSize(), seed = 11, count = 6)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Emblem(28.dp)
-                Text("  NexFleet", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                CamtelLogo(40.dp)
+                Text("   NexFleet", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (pager.currentPage < pages.lastIndex) {
                     Text("Passer", color = Nf.OnDarkMuted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.pressable(onDone).padding(8.dp))
                 }
