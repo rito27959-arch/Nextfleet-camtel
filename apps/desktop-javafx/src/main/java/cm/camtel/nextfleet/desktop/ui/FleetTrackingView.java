@@ -44,6 +44,11 @@ public final class FleetTrackingView extends HBox {
 
     private final AppShell shell;
     private final TileMapView map;
+    /** Carte 3D (Chromium intégré) ; null si indisponible sur ce poste : la carte 2D reste seule. */
+    private cm.camtel.nextfleet.desktop.map3d.Map3DView map3d;
+    private static boolean prefer3d = true;
+    private final HBox modeSwitch = new HBox();
+    private boolean failed3d;
     private final VBox list = new VBox(4);
     private final VBox panel = new VBox(14);
     private final Label connection = Ui.label("Connexion…", "live-chip");
@@ -102,7 +107,28 @@ public final class FleetTrackingView extends HBox {
         StackPane.setAlignment(right, Pos.TOP_RIGHT);
         StackPane.setMargin(right, new Insets(14));
 
-        StackPane center = new StackPane(map, left, right);
+        StackPane center = new StackPane(map);
+        map3d = cm.camtel.nextfleet.desktop.map3d.Map3DView.create();
+        if (map3d != null) {
+            center.getChildren().add(map3d);
+            map3d.setVisible(prefer3d);
+            map3d.onSelect(id -> select(id, false));
+            map3d.onFailure(msg -> {
+                System.err.println("Carte 3D indisponible : " + msg);
+                failed3d = true;
+                map3d.setVisible(false);
+                renderModeSwitch();
+                shell.toasts().info("Carte 3D indisponible", msg + " — la carte 2D reste affichée.");
+            });
+            map3d.setPadding(70, 400, 70, 340);
+            Platform.runLater(map3d::start);
+        }
+        modeSwitch.getStyleClass().add("map-style-switch");
+        modeSwitch.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        StackPane.setAlignment(modeSwitch, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(modeSwitch, new Insets(0, 0, 44, 0));
+        renderModeSwitch();
+        center.getChildren().addAll(left, right, modeSwitch);
         center.getStyleClass().add("tracking-stage");
         HBox.setHgrow(center, Priority.ALWAYS);
         center.setMinWidth(600);
@@ -120,6 +146,43 @@ public final class FleetTrackingView extends HBox {
             if (s == null) stop();
         });
     }
+
+    /** Parcours de captures : carte 2D ou 3D à l'ouverture suivante. */
+    static void setPrefer3d(boolean v) {
+        prefer3d = v;
+    }
+
+    /** Vrai si une carte 3D est affichée et prête dans cette scène. */
+    static boolean has3d(javafx.scene.Node root) {
+        javafx.scene.Node n = root.lookup(".map3d");
+        return n != null && n.isVisible() && ((cm.camtel.nextfleet.desktop.map3d.Map3DView) n).isReady();
+    }
+
+    void flyToFirstForTest() {
+        if (!vehicles.isEmpty()) select(vehicles.keySet().iterator().next(), true);
+    }
+
+    private void renderModeSwitch() {
+        modeSwitch.getChildren().clear();
+        boolean three = map3d != null && map3d.isVisible();
+        for (String label : List.of("2D", "3D")) {
+            Button b = new Button(label);
+            b.getStyleClass().add("map-style-button");
+            boolean on = label.equals("3D") == three;
+            if (on) b.getStyleClass().add("selected");
+            if (label.equals("3D")) b.setDisable(failed3d);
+            b.setAccessibleText(label.equals("3D") ? "Carte 3D (bâtiments et relief)" : "Carte 2D");
+            b.setOnAction(e -> {
+                if (map3d == null) return;
+                prefer3d = label.equals("3D");
+                map3d.setVisible(prefer3d);
+                renderModeSwitch();
+            });
+            modeSwitch.getChildren().add(b);
+        }
+        modeSwitch.setVisible(map3d != null);
+    }
+
 
     /** Compteurs par état, en tête de carte : la couleur est toujours doublée du libellé et du nombre. */
     private Node legend() {
@@ -169,6 +232,10 @@ public final class FleetTrackingView extends HBox {
         if (!fitted && !vehicles.isEmpty()) {
             fitted = true;
             map.fit(vehicles.values().stream().map(v -> new double[]{v.lat(), v.lon()}).toList(), 40, 400, 80, 340);
+            if (map3d != null) {
+                push3d();
+                map3d.fitAll();
+            }
         }
         if (selected == null && !vehicles.isEmpty()) select(vehicles.keySet().iterator().next(), false);
         else if (selected != null && vehicles.containsKey(selected)) renderPanel(vehicles.get(selected));
@@ -201,6 +268,7 @@ public final class FleetTrackingView extends HBox {
         Ops.VehicleLive v = vehicles.get(id);
         if (v == null) return;
         map.setTrail(id, history.getOrDefault(id, List.of()), trailColor(v.state()));
+        if (map3d != null) map3d.setTrail(id, history.getOrDefault(id, List.of()));
     }
 
     private static javafx.scene.paint.Color trailColor(Ops.LiveState st) {
@@ -252,6 +320,7 @@ public final class FleetTrackingView extends HBox {
         if (h.size() > 60) h.remove(0);
         drawTrail(nv.vehicleId());
         map.putMarker(nv.vehicleId(), nv.lat(), nv.lon(), marker(nv), true);
+        push3d();
         renderList();
         if (nv.vehicleId().equals(selected)) {
             renderPanel(nv);
@@ -316,6 +385,7 @@ public final class FleetTrackingView extends HBox {
         }
         map.removeMarkersExcept(vehicles.keySet());
         renderLegend();
+        push3d();
     }
 
     /**
@@ -379,6 +449,17 @@ public final class FleetTrackingView extends HBox {
 
     private final Map<String, List<double[]>> trackCache = new LinkedHashMap<>();
 
+    private void push3d() {
+        if (map3d == null) return;
+        List<cm.camtel.nextfleet.desktop.map3d.Map3DView.Vehicle> list = new ArrayList<>();
+        for (Ops.VehicleLive v : vehicles.values()) {
+            list.add(new cm.camtel.nextfleet.desktop.map3d.Map3DView.Vehicle(v.vehicleId(), v.registration(), v.lat(), v.lon(),
+                    v.speedKmh(), v.bearingDeg(), v.state().name(), v.stateLabel()));
+        }
+        map3d.setVehicles(list);
+        if (selected != null) map3d.select(selected, false);
+    }
+
     private void select(String id, boolean center) {
         selected = id;
         Ops.VehicleLive v = vehicles.get(id);
@@ -387,6 +468,7 @@ public final class FleetTrackingView extends HBox {
         renderMarkers(false);
         renderPanel(v);
         if (center) map.fit(List.of(new double[]{v.lat(), v.lon()}), 40, 400, 80, 340);
+        if (map3d != null) map3d.select(id, center);
         try {
             java.util.UUID mission = java.util.UUID.fromString(v.missionId());
             Ui.async(() -> shell.gateway().missionTrack(mission), fixes -> {
@@ -394,6 +476,7 @@ public final class FleetTrackingView extends HBox {
                 List<double[]> pts = fixes.stream().map(f -> new double[]{f.latitude(), f.longitude()}).toList();
                 trackCache.put(id, pts);
                 map.setTrack(pts);
+                if (map3d != null) map3d.setTrack(pts);
             }, err -> map.setTrack(List.of()));
         } catch (IllegalArgumentException e) {
             map.setTrack(List.of());

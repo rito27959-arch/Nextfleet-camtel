@@ -21,8 +21,33 @@
         <dependency><groupId>org.openjfx</groupId><artifactId>javafx-controls</artifactId><version>${javafx.version}</version></dependency>
         <dependency><groupId>org.openjfx</groupId><artifactId>javafx-swing</artifactId><version>${javafx.version}</version></dependency>
         <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>${jackson.version}</version></dependency>
+        <!-- Carte 3D : Chromium intégré (JCEF, BSD) par jcefmaven (Apache 2.0) ; bibliothèques natives par plateforme
+             (profils ci-dessous), embarquées dans l'installateur : aucun téléchargement au premier lancement. -->
+        <dependency><groupId>me.friwi</groupId><artifactId>jcefmaven</artifactId><version>${jcefmaven.version}</version></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
     </dependencies>
+
+    <properties>
+        <jcefmaven.version>152.0.6</jcefmaven.version>
+        <jcef.natives.version>jcef-17e805a+cef-152.0.6+g708dc14+chromium-152.0.7977.83</jcef.natives.version>
+    </properties>
+
+    <profiles>
+        <profile>
+            <id>jcef-linux</id>
+            <activation><os><family>unix</family><name>Linux</name></os></activation>
+            <dependencies>
+                <dependency><groupId>me.friwi</groupId><artifactId>jcef-natives-linux-amd64</artifactId><version>${jcef.natives.version}</version></dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>jcef-windows</id>
+            <activation><os><family>windows</family></os></activation>
+            <dependencies>
+                <dependency><groupId>me.friwi</groupId><artifactId>jcef-natives-windows-amd64</artifactId><version>${jcef.natives.version}</version></dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
     <build>
         <resources>
@@ -31,6 +56,12 @@
             <resource>
                 <directory>../../shared/assets3d</directory>
                 <targetPath>cm/camtel/nextfleet/desktop/assets3d</targetPath>
+            </resource>
+            <!-- Carte 3D (MapLibre GL JS, BSD-3) partagée : page, style « CAMTEL nuit », bibliothèque -->
+            <resource>
+                <directory>../../shared/map3d</directory>
+                <targetPath>cm/camtel/nextfleet/desktop/map3d</targetPath>
+                <excludes><exclude>style-camtel-nuit.json</exclude></excludes>
             </resource>
         </resources>
         <plugins>

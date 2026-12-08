@@ -1,0 +1,151 @@
+package cm.camtel.nextfleet.desktop.map3d;
+
+import me.friwi.jcefmaven.CefAppBuilder;
+import me.friwi.jcefmaven.MavenCefAppHandlerAdapter;
+import org.cef.CefApp;
+import org.cef.CefClient;
+import org.cef.browser.CefBrowser;
+import org.cef.browser.CefFrame;
+import org.cef.browser.CefMessageRouter;
+import org.cef.browser.NfOsrBrowser;
+import org.cef.callback.CefQueryCallback;
+import org.cef.handler.CefLoadHandlerAdapter;
+import org.cef.handler.CefMessageRouterHandlerAdapter;
+
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.IntBuffer;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Carte 3D par Chromium intégré (JCEF via jcefmaven, rendu hors écran). Chargé par réflexion depuis
+ * {@link Map3DBackend#load()} : ce fichier n'est compilé qu'avec la dépendance jcefmaven (build Maven).
+ *
+ * <p>Les bibliothèques Chromium sont embarquées dans l'installateur et extraites dans {@code ~/.nexfleet/jcef} ;
+ * aucun téléchargement n'est tenté (liste de miroirs vide).
+ */
+public final class CefMap3DBackend implements Map3DBackend {
+
+    private static CefApp app;
+    private CefClient client;
+    private NfOsrBrowser browser;
+    private int[] pixels = new int[0];
+
+    private static synchronized CefApp app() throws Exception {
+        if (app == null) {
+            File home = new File(System.getProperty("user.home"), ".nexfleet");
+            CefAppBuilder b = new CefAppBuilder();
+            b.setInstallDir(new File(home, "jcef"));
+            b.setMirrors(List.of());
+            b.getCefSettings().windowless_rendering_enabled = true;
+            b.getCefSettings().root_cache_path = new File(home, "jcef-cache").getAbsolutePath();
+            b.getCefSettings().locale = "fr-FR";
+            // WebGL : processeur graphique si possible, sinon rendu logiciel (postes sans pilote 3D, CI)
+            b.addJcefArgs("--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--enable-webgl");
+            b.setAppHandler(new MavenCefAppHandlerAdapter() { });
+            app = b.build();
+        }
+        return app;
+    }
+
+    @Override
+    public void start(String pageUrl, int width, int height, Frames frames, Runnable onReady, Consumer<String> onMessage, Consumer<String> onError) {
+        Thread t = new Thread(() -> {
+            try {
+                CefApp a = app();
+                java.awt.EventQueue.invokeAndWait(() -> {
+                    client = a.createClient();
+                    CefMessageRouter router = CefMessageRouter.create();
+                    router.addHandler(new CefMessageRouterHandlerAdapter() {
+                        @Override
+                        public boolean onQuery(CefBrowser br, CefFrame frame, long queryId, String request, boolean persistent, CefQueryCallback cb) {
+                            if ("ready".equals(request)) onReady.run();
+                            else onMessage.accept(request);
+                            cb.success("");
+                            return true;
+                        }
+                    }, true);
+                    client.addMessageRouter(router);
+                    client.addLoadHandler(new CefLoadHandlerAdapter() {
+                        @Override
+                        public void onLoadError(CefBrowser br, CefFrame frame, ErrorCode code, String text, String url) {
+                            if (frame != null && frame.isMain()) onError.accept("Page 3D : " + text);
+                        }
+                    });
+                    browser = new NfOsrBrowser(client, pageUrl);
+                    browser.setFrameSink((ByteBuffer bgra, int w, int h) -> {
+                        // BGRA octets (petit-boutiste) == entiers ARGB : copie directe, puis remise à JavaFX
+                        IntBuffer ib = bgra.order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
+                        int n = w * h;
+                        int[] px;
+                        synchronized (this) {
+                            if (pixels.length != n) pixels = new int[n];
+                            px = pixels;
+                            ib.get(0, px, 0, Math.min(n, ib.remaining()));
+                        }
+                        frames.frame(px, w, h);
+                    });
+                    browser.resizeView(width, height, 1.0);
+                    browser.createImmediately();
+                    browser.setWindowlessFrameRate(60);
+                });
+            } catch (Throwable e) {
+                onError.accept("Chromium intégré indisponible : " + e.getClass().getSimpleName()
+                        + (e.getMessage() == null ? "" : " — " + e.getMessage()));
+            }
+        }, "nexfleet-carte-3d");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        NfOsrBrowser b = browser;
+        if (b != null) java.awt.EventQueue.invokeLater(() -> b.resizeView(width, height, 1.0));
+    }
+
+    @Override
+    public void mouse(int awtId, int x, int y, int button, int clickCount, boolean shift, boolean ctrl) {
+        NfOsrBrowser b = browser;
+        if (b == null) return;
+        int mods = (shift ? InputEvent.SHIFT_DOWN_MASK : 0) | (ctrl ? InputEvent.CTRL_DOWN_MASK : 0);
+        boolean dragging = awtId == MouseEvent.MOUSE_DRAGGED || awtId == MouseEvent.MOUSE_PRESSED;
+        if (dragging && button == 1) mods |= InputEvent.BUTTON1_DOWN_MASK;
+        if (dragging && button == 3) mods |= InputEvent.BUTTON3_DOWN_MASK;
+        int awtButton = button == 1 ? MouseEvent.BUTTON1 : button == 3 ? MouseEvent.BUTTON3 : MouseEvent.NOBUTTON;
+        MouseEvent e = new MouseEvent(b.eventSource(), awtId, System.currentTimeMillis(), mods, x, y, clickCount, false, awtButton);
+        java.awt.EventQueue.invokeLater(() -> b.mouse(e));
+    }
+
+    @Override
+    public void wheel(int x, int y, double deltaY) {
+        NfOsrBrowser b = browser;
+        if (b == null) return;
+        int rot = deltaY > 0 ? -1 : 1;
+        MouseWheelEvent e = new MouseWheelEvent(b.eventSource(), MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), 0, x, y, 0, false,
+                MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, rot);
+        java.awt.EventQueue.invokeLater(() -> b.wheel(e));
+    }
+
+    @Override
+    public void eval(String javascript) {
+        NfOsrBrowser b = browser;
+        if (b != null) b.executeJavaScript(javascript, "nexfleet://hote", 0);
+    }
+
+    @Override
+    public void close() {
+        NfOsrBrowser b = browser;
+        browser = null;
+        if (b != null) java.awt.EventQueue.invokeLater(() -> {
+            b.setFrameSink(null);
+            b.close(true);
+            if (client != null) client.dispose();
+        });
+    }
+}

@@ -239,7 +239,9 @@ jobs:
           - { os: ubuntu-22.04, label: 'DEB (Ubuntu/Debian)', type: deb, classifier: linux, icon: nexfleet.png }
           - { os: windows-2022, label: 'EXE (Windows)', type: exe, classifier: win, icon: nexfleet.ico }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 55
+    permissions:
+      contents: write
     defaults:
       run: { shell: bash }
     steps:
@@ -270,7 +272,7 @@ jobs:
             --input jp/app --main-jar "$(cd jp/app && ls nextfleet-desktop-*.jar)" \
             --main-class cm.camtel.nextfleet.desktop.NextfleetDesktopApp \
             --module-path jp/fx \
-            --add-modules javafx.controls,javafx.swing,java.net.http,java.sql,java.naming,java.logging,java.desktop,java.prefs,jdk.crypto.ec,jdk.localedata,jdk.unsupported,jdk.charsets \
+            --add-modules javafx.controls,javafx.swing,java.net.http,java.sql,java.naming,java.logging,java.desktop,java.prefs,jdk.crypto.ec,jdk.localedata,jdk.unsupported,jdk.charsets,java.management \
             --icon apps/desktop-javafx/packaging/${{ matrix.icon }} \
             --dest appimg
           mkdir -p dist
@@ -340,6 +342,16 @@ jobs:
           N=$(ls deb-shots/*.png 2>/dev/null | wc -l)
           echo "::notice title=DEB — application lancée::${N} écrans capturés par l'application installée"
           [ "$N" -ge 20 ] || { echo "::error title=DEB — lancement::$(tail -30 run.log | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1; }
+          # carte 3D (Chromium intégré) : parcours lot 2 de l'application installée, captures publiées sur captures-bureau
+          xvfb-run -a -s "-screen 0 1600x1000x24" timeout 420 /opt/nexfleet/bin/NexFleet --demo --tour=lot2 --screenshot="$PWD/deb-shots2" > run2.log 2>&1 || true
+          echo "::notice title=Carte 3D::$(grep -a 'Carte 3D' run2.log | head -3 | tr -cd '[:print:]') $(ls deb-shots2 | grep -c 3d) capture(s) 3D"
+          mkdir -p shots-bureau && cp deb-shots2/2*.png deb-shots/0*.png shots-bureau/ 2>/dev/null; cp run2.log shots-bureau/ 2>/dev/null
+          if [ "${{ github.event_name }}" = push ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -q --orphan captures-bureau && git rm -rfq --cached . >/dev/null
+            git add -f shots-bureau && git commit -qm "Captures bureau ${GITHUB_SHA::7}" && git push -qf origin captures-bureau || true
+          fi
           sudo apt-get remove -y nexfleet > /dev/null
           [ ! -e /usr/share/applications/nexfleet-NexFleet.desktop ]
           echo "::notice title=DEB désinstallé::paquet retiré proprement, entrée de menu supprimée"

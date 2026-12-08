@@ -54,10 +54,19 @@ public final class ScreenshotTour {
         add(app::toggleTheme);
         add(() -> shot("21c-missions-sombre"));
         add(app::toggleTheme);
+        add(() -> FleetTrackingView.setPrefer3d(false));
         add(() -> shell().show(AppShell.Section.TRACKING));
         add(() -> { });
         add(() -> { });
         add(() -> shot("21d-suivi-gps-flotte"));
+        // carte 3D (Chromium intégré) : seulement si disponible sur ce poste ; tuiles et relief chargés par le réseau
+        add(() -> FleetTrackingView.setPrefer3d(true));
+        add(() -> shell().show(AppShell.Section.TRACKING));
+        pause(25_000);
+        add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21f-suivi-gps-3d"); });
+        add(() -> find(FleetTrackingView.class).flyToFirstForTest());
+        pause(12_000);
+        add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21g-suivi-gps-3d-vehicule"); });
         add(() -> shell().show(AppShell.Section.CATALOGUE));
         add(() -> { });
         add(() -> shot("23-catalogue-3d"));
@@ -246,6 +255,14 @@ public final class ScreenshotTour {
         add(() -> shot("01c-connexion-refusee"));
         add(Platform::exit);
         next();
+    }
+
+    private void pause(long ms) {
+        steps.add(done -> {
+            PauseTransition p = new PauseTransition(Duration.millis(ms));
+            p.setOnFinished(e -> done.run());
+            p.play();
+        });
     }
 
     private void add(Runnable r) {

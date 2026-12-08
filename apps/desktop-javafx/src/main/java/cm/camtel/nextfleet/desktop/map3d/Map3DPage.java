@@ -1,0 +1,29 @@
+package cm.camtel.nextfleet.desktop.map3d;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+
+/** Copie la page 3D embarquée dans un dossier local (une page file:// est nécessaire à Chromium). */
+public final class Map3DPage {
+
+    static final String[] FILES = {"index.html", "nextfleet-map.js", "nextfleet-map.css", "style-camtel-nuit.js",
+            "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/LICENSE-maplibre-gl.txt"};
+
+    private Map3DPage() { }
+
+    public static String url(boolean reducedMotion) throws IOException {
+        Path dir = Path.of(System.getProperty("user.home"), ".nexfleet", "map3d-" + cm.camtel.nextfleet.desktop.AppVersion.CURRENT);
+        for (String f : FILES) {
+            Path target = dir.resolve(f);
+            Files.createDirectories(target.getParent());
+            try (InputStream in = Map3DPage.class.getResourceAsStream("/cm/camtel/nextfleet/desktop/map3d/" + f)) {
+                if (in == null) throw new IOException("ressource manquante : " + f);
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+        return dir.resolve("index.html").toUri() + (reducedMotion ? "?reduced=1" : "");
+    }
+}
