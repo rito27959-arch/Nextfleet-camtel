@@ -22,11 +22,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  APP_VERSION: 0.12.0
+  APP_VERSION: 0.13.0
 
 jobs:
   base-de-donnees:
-    name: Base PostgreSQL + PostGIS (63 tests)
+    name: Base PostgreSQL + PostGIS (83 tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:

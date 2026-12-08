@@ -55,6 +55,30 @@ travail entièrement mobile, documents de conformité, vues adaptées au rôle.
 Écarté pour l'instant (dépend de matériel ou de services absents) : caméras IA, coaching vidéo, lecture automatique des
 reçus par IA, navigation poids lourds.
 
+## 5. Écarts fonctionnels relevés en décembre 2026 (et ce que NexFleet 0.13 intègre)
+
+Comparaison des modules publiés par Fleetio (liste officielle de fonctions), fleetster (gestion de pool), Samsara et
+Geotab (FAQ et comparatifs), Webfleet, et projets libres (Fleetbase, fleet-manager-php sur Traccar).
+
+| Fonction chez les leaders | NexFleet avant | NexFleet 0.13 |
+|---|---|---|
+| Motor pool / autopartage : calendrier, validation, remise de clés (fleetster, Fleetio) | Absent | **Réservations** avec planning, validation par un tiers, remise et retour des clés |
+| Issues / Incident Center : sinistres, photos, assurance (Fleetio, Samsara) | Absent | **Sinistres** : étapes, photos, tiers, assureur, ordre de réparation |
+| Amendes rattachées au conducteur (Fleetio, Webfleet) | Absent | **Contraventions** avec conducteur retrouvé automatiquement |
+| Parts & Inventory, bons de commande (Fleetio) | Absent | **Magasin** : stock, valeur, sorties, seuils (bons de commande : non) |
+| Preventive Maintenance / Service Reminders (Fleetio) | Vidanges seulement | **Entretien préventif** par programmes km / mois |
+| Utilisation et véhicules dormants (Samsara, Geotab) | Absent | **Analyse d'utilisation** sur 30 jours |
+| Coût complet et coût au km, cycle de vie (Fleetio Analytics) | Coûts par catégorie | **Coût complet** (carburant, atelier, sinistres, amendes, pièces) et **aide au renouvellement** |
+| Score de conduite (Samsara Safety Score) | Absent | **Conduite** : vitesse, freinages et accélérations brusques — points GPS de mission seulement |
+| Inspections, pneus, anomalies | En base et API | Inchangé (écrans dédiés à prévoir) |
+
+Écartés (matériel ou services absents) : caméras IA, diagnostics moteur OBD, cartes carburant connectées, IFTA/ELD
+(réglementation nord-américaine), géorepérage avec alertes (table présente, éditeur à prévoir).
+
+Sources : [Fleetio — fonctions](https://www.fleetio.com/features), [fleetster — gestion de pool](https://www.fleetster.net/fleet-software/pool-car-management),
+[Samsara — FAQ flotte](https://www.samsara.com/guides/fleet-faq), [Fleetbase (GitHub)](https://github.com/fleetbase/fleetbase),
+[fleet-manager-php (GitHub)](https://www.github.com/zeustd/fleet-manager-php).
+
 ## Sources
 
 - [StackBriefly — Samsara vs Geotab vs Verizon Connect vs Motive vs Fleetio (2026)](https://stackbriefly.com/blog/fleet-management-software-2026-samsara-geotab-verizon-connect-motive-fleetio)

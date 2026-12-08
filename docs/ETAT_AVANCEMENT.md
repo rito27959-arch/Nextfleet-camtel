@@ -1,4 +1,4 @@
-# État réel d'avancement — version 0.12.0 (charte CAMTEL)
+# État réel d'avancement — version 0.13.0 (gestion de parc complète, console bureau)
 
 **8 décembre 2026.** Ce document distingue ce qui a été exécuté et vérifié de ce qui est seulement écrit.
 Aucune autorisation CAMTEL, aucun avis DSIR ou DS et aucune mise en production ne sont revendiqués.
@@ -10,8 +10,8 @@ résultats sont lisibles dans l'onglet Actions (annotations « bilan »).
 
 | Élément | Où | Résultat obtenu |
 |---|---|---|
-| Migrations V1–V9 sur PostgreSQL 16 + PostGIS 3.4 | CI + `infra/db/tests/run_db_tests.sh` | Appliquées sur base vierge |
-| Tests d'intégrité de la base | idem | **63 tests réussis** + concurrence CAR-01 (un seul plein accepté sur deux simultanés). V9 : fichiers privés, pièces jointes du chat (5 max, déposées par l'expéditeur), notifications lues, mot de passe provisoire |
+| Migrations V1–V11 sur PostgreSQL 16 + PostGIS 3.4 | CI + `infra/db/tests/run_db_tests.sh` | Appliquées sur base vierge |
+| Tests d'intégrité de la base | idem | **83 tests réussis** (V11 : réservations, sinistres, amendes, stock, plans) + concurrence CAR-01 (un seul plein accepté sur deux simultanés). V9 : fichiers privés, pièces jointes du chat (5 max, déposées par l'expéditeur), notifications lues, mot de passe provisoire |
 | Noyau métier Java 21 | CI (Maven) + `tools/build-offline.sh` | **42 tests** |
 | API Spring Boot | CI (Maven, Testcontainers PostGIS) | **9 tests d'intégration** : parcours de production sur instance vide, lot 1, scénario lot 2 ci-dessous, **temps réel** (point accepté → WebSocket filtré par droits, autre entité exclue, carte de flotte calculée par PostGIS) et **amorçage DEMO** (comptes fictifs, simulateur visible sur la carte) |
 | Passerelle GPS Traccar | CI | **10 tests** dont 5 de bout en bout sur PostgreSQL ; l'écho d'un point relayé à Traccar n'est jamais stocké deux fois |
