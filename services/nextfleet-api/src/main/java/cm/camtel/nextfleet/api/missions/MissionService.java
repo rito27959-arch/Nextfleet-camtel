@@ -177,6 +177,36 @@ public class MissionService {
 
     @Transactional
     public StartResult start(UUID id, String noticeVersion, String deviceId) {
+        return start(id, noticeVersion, deviceId, null);
+    }
+
+    /**
+     * Relevé du compteur saisi par le conducteur au départ ou à l'arrivée (source SAISIE, motif = mission). Refusé s'il
+     * recule par rapport au dernier relevé connu du véhicule (ou, à l'arrivée, au relevé de départ de la mission).
+     */
+    private void recordMissionOdometer(UUID missionId, java.math.BigDecimal km, boolean arrival, UUID author, String reference) {
+        if (km == null) return;
+        UUID vehicle = jdbc.queryForObject("SELECT vehicle_id FROM mission WHERE id = :id", new MapSqlParameterSource("id", missionId), UUID.class);
+        java.math.BigDecimal last = jdbc.query("""
+                SELECT value_km FROM vehicle_odometer WHERE vehicle_id = :v
+                 ORDER BY counter_epoch DESC, read_at DESC, created_at DESC LIMIT 1""",
+                new MapSqlParameterSource("v", vehicle), rs -> rs.next() ? rs.getBigDecimal(1) : null);
+        if (last != null && km.compareTo(last) < 0) {
+            throw new IllegalArgumentException("Kilométrage inférieur au dernier relevé du véhicule (" + last.stripTrailingZeros().toPlainString()
+                    + " km). Vérifiez le compteur ; en cas de changement de compteur, prévenez le gestionnaire.");
+        }
+        if (arrival && last != null && km.subtract(last).compareTo(java.math.BigDecimal.valueOf(5000)) > 0) {
+            throw new IllegalArgumentException("Plus de 5 000 km depuis le dernier relevé : vérifiez la saisie.");
+        }
+        jdbc.update("""
+                INSERT INTO vehicle_odometer(vehicle_id, read_at, value_km, source, author_id, justification)
+                VALUES (:v, now(), :km, 'SAISIE', :u, :why)""",
+                new MapSqlParameterSource("v", vehicle).addValue("km", km).addValue("u", author)
+                        .addValue("why", (arrival ? "Arrivée de mission " : "Départ de mission ") + reference));
+    }
+
+    @Transactional
+    public StartResult start(UUID id, String noticeVersion, String deviceId, java.math.BigDecimal odometerKm) {
         AuthenticatedUser u = access.currentUser();
         Row r = row(id);
         if (!u.userId().equals(r.driverUser()) || access.scopeFor("mission:drive").isEmpty()) {
@@ -203,6 +233,7 @@ public class MissionService {
                 INSERT INTO tracking_authorization(mission_id, source_device_id, informed_at, notice_version, granted_at)
                 VALUES (:m, :d, now(), :notice, now())""",
                 new MapSqlParameterSource("m", id).addValue("d", deviceId).addValue("notice", noticeVersion));
+        recordMissionOdometer(id, odometerKm, false, u.userId(), r.view().reference());
         audit.record(u.userId(), "MISSION_STARTED", "mission", id.toString(), noticeVersion, null, deviceId);
         // Après validation seulement : l'appareil est déclaré dans Traccar pour que le relais OsmAnd y soit accepté.
         String label = r.view().reference() + " · " + r.view().registration();
@@ -220,6 +251,11 @@ public class MissionService {
 
     @Transactional
     public MissionView finish(UUID id) {
+        return finish(id, null);
+    }
+
+    @Transactional
+    public MissionView finish(UUID id, java.math.BigDecimal odometerKm) {
         AuthenticatedUser u = access.currentUser();
         Row r = row(id);
         boolean driver = u.userId().equals(r.driverUser());
@@ -228,6 +264,7 @@ public class MissionService {
                 UPDATE mission SET status = 'FINISHED', finished_at = now(), version = version + 1 WHERE id = :id AND status = 'ACTIVE'""",
                 new MapSqlParameterSource("id", id));
         if (n == 0) throw new IllegalStateException("Cette mission n'est pas en cours.");
+        recordMissionOdometer(id, odometerKm, true, u.userId(), r.view().reference());
         audit.record(u.userId(), "MISSION_FINISHED", "mission", id.toString(), null, "ACTIVE", "FINISHED");
         return row(id).view();
     }

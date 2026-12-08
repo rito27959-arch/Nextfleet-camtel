@@ -28,7 +28,11 @@ public class MissionController {
                                 @NotNull Instant plannedStart, @NotNull Instant plannedEnd) { }
 
     public record StartRequest(@NotBlank @Size(max = 40) String noticeVersion,
-                               @NotBlank @Pattern(regexp = "^[A-Za-z0-9._-]{3,64}$") String deviceId) { }
+                               @NotBlank @Pattern(regexp = "^[A-Za-z0-9._-]{3,64}$") String deviceId,
+                               @jakarta.validation.constraints.PositiveOrZero @jakarta.validation.constraints.Max(3_000_000) java.math.BigDecimal odometerKm) { }
+
+    /** Clôture : relevé du compteur à l'arrivée, facultatif. */
+    public record FinishRequest(@jakarta.validation.constraints.PositiveOrZero @jakarta.validation.constraints.Max(3_000_000) java.math.BigDecimal odometerKm) { }
 
     private final MissionService service;
 
@@ -55,7 +59,7 @@ public class MissionController {
 
     @PostMapping("/{id}/start")
     public MissionService.StartResult start(@PathVariable UUID id, @Valid @RequestBody StartRequest r) {
-        return service.start(id, r.noticeVersion(), r.deviceId());
+        return service.start(id, r.noticeVersion(), r.deviceId(), r.odometerKm());
     }
 
     public record CancelRequest(@NotBlank @Size(min = 5, max = 500) String reason) { }
@@ -66,8 +70,8 @@ public class MissionController {
     }
 
     @PostMapping("/{id}/finish")
-    public MissionService.MissionView finish(@PathVariable UUID id) {
-        return service.finish(id);
+    public MissionService.MissionView finish(@PathVariable UUID id, @Valid @RequestBody(required = false) FinishRequest r) {
+        return service.finish(id, r == null ? null : r.odometerKm());
     }
 
     @GetMapping("/{id}/track")

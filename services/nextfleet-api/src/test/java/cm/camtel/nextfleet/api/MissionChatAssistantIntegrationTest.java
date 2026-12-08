@@ -170,8 +170,12 @@ class MissionChatAssistantIntegrationTest {
                 .andExpect(status().isForbidden());
         call(post("/api/v1/missions/" + id + "/start"), drv, "{\"noticeVersion\":\"NOTICE-GPS-v9\",\"deviceId\":\"AND-TEST01\"}")
                 .andExpect(status().isBadRequest());
+        java.math.BigDecimal kmBase = jdbc.queryForObject("""
+                SELECT COALESCE(max(o.value_km), 0) FROM vehicle_odometer o JOIN mission m ON m.vehicle_id = o.vehicle_id
+                 WHERE m.id = CAST(? AS uuid)""", java.math.BigDecimal.class, id);
+        long odoStart = kmBase.longValue() + 12;
         JsonNode started = json(call(post("/api/v1/missions/" + id + "/start"), drv,
-                "{\"noticeVersion\":\"NOTICE-GPS-v1\",\"deviceId\":\"AND-TEST01\"}")
+                "{\"noticeVersion\":\"NOTICE-GPS-v1\",\"deviceId\":\"AND-TEST01\",\"odometerKm\":" + odoStart + "}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.mission.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.mission.deviceId").value("AND-TEST01"))
                 .andExpect(jsonPath("$.gatewayUrl").value("https://gps.test.invalid")));
@@ -199,7 +203,14 @@ class MissionChatAssistantIntegrationTest {
         call(get("/api/v1/conversations/" + conv + "/messages"), auditor, null).andExpect(status().isForbidden());
 
         // --- Clôture par le conducteur : l'autorisation de collecte est révoquée
-        call(post("/api/v1/missions/" + id + "/finish"), drv, null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FINISHED"));
+        // kilométrage d'arrivée : jamais inférieur au départ (refus, la mission reste en cours), puis accepté
+        call(post("/api/v1/missions/" + id + "/finish"), drv, "{\"odometerKm\":" + (odoStart - 5) + "}").andExpect(status().isBadRequest());
+        call(post("/api/v1/missions/" + id + "/finish"), drv, "{\"odometerKm\":" + (odoStart + 37) + "}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FINISHED"));
+        Integer kmRows = jdbc.queryForObject("""
+                SELECT count(*) FROM vehicle_odometer o JOIN mission m ON m.vehicle_id = o.vehicle_id
+                 WHERE m.id = CAST(? AS uuid) AND o.source = 'SAISIE' AND o.justification LIKE '%de mission%'""", Integer.class, id);
+        org.junit.jupiter.api.Assertions.assertEquals(2, kmRows, "relevés de départ et d'arrivée de mission");
         call(get("/api/v1/missions/" + id + "/track"), mgr, null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
 
         // --- Assistant : désactivé par défaut, activation avec signataire distinct, lecture seule

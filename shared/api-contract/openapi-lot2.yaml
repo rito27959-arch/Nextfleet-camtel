@@ -83,6 +83,7 @@ paths:
               properties:
                 noticeVersion: { type: string, example: NOTICE-GPS-v1 }
                 deviceId: { type: string, pattern: '^[A-Za-z0-9._-]{3,64}$', example: AND-7F3K }
+                odometerKm: { type: number, minimum: 0, maximum: 3000000, description: 'Compteur au départ (facultatif) ; jamais inférieur au dernier relevé' }
       responses:
         '200':
           description: 'Mission en cours ; collecte autorisée pour cet émetteur'
@@ -102,8 +103,17 @@ paths:
       tags: [Missions et GPS]
       summary: 'Clôture : révoque immédiatement l''autorisation de collecte'
       parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                odometerKm: { type: number, minimum: 0, maximum: 3000000, description: 'Compteur à l''arrivée (facultatif) ; jamais inférieur au départ' }
       responses:
         '200': { description: Mission terminée, content: { application/json: { schema: { $ref: '#/components/schemas/Mission' } } } }
+        '400': { description: 'Kilométrage incohérent (inférieur au départ ou au dernier relevé)' }
         '409': { description: 'Mission non en cours' }
   /gps/traccar/positions:
     post:
