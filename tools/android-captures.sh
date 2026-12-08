@@ -7,6 +7,9 @@ OUT=${2:-android-shots}
 PKG=cm.camtel.nextfleet.mobile
 mkdir -p "$OUT"
 adb install -r -g "$APK" >/dev/null
+# émulateur lent de la CI : le lanceur système finit par « ne pas répondre » et sa boîte masque les captures
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 shot() { sleep "${2:-5}"; timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; echo "capture $1"; }
