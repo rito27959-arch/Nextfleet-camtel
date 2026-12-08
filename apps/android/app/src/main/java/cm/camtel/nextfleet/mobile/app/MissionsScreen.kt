@@ -73,7 +73,7 @@ private val WHEN = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", Locale.FRAN
  * Démarrage : information explicite sur la localisation + relevé du compteur, puis autorisations Android.
  */
 @Composable
-fun MissionsScreen(session: Session, onDrive: () -> Unit, onThread: (String) -> Unit) {
+fun MissionsScreen(session: Session, onDrive: () -> Unit, onThread: (String) -> Unit, autoStart: Boolean = false) {
     val ctx = LocalContext.current
     val activity = ctx as Activity
     val scope = rememberCoroutineScope()
@@ -109,6 +109,14 @@ fun MissionsScreen(session: Session, onDrive: () -> Unit, onThread: (String) -> 
         val ok = granted[Manifest.permission.ACCESS_FINE_LOCATION] == true || granted[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (p != null && ok) doStart(p.first, p.second)
         else if (p != null) alert = "Localisation refusée" to "La mission ne peut pas démarrer sans localisation. Vous pouvez l'autoriser dans les réglages Android de NexFleet."
+    }
+
+    // Recette automatisée (APK de débogage, démonstration) : démarre la première mission autorisée, comme le ferait le
+    // conducteur après avoir lu la notice ; la localisation suit le vrai chemin (service, GPS du téléphone ou de l'émulateur).
+    LaunchedEffect(missions, autoStart) {
+        val l = missions ?: return@LaunchedEffect
+        if (!autoStart || TrackingState.of(ctx).active()) return@LaunchedEffect
+        l.firstOrNull { it.status == Models.MissionStatus.AUTHORIZED }?.let { doStart(it, 61204.0) }
     }
 
     val list = missions

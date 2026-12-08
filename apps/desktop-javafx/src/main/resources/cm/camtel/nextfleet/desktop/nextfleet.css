@@ -1425,3 +1425,17 @@
         radial-gradient(center 18% 108%, radius 50%, rgba(43, 179, 243, 0.08), rgba(43, 179, 243, 0)),
         #060C17;
 }
+
+/* ---------- restes de l'ancienne charte verte → CAMTEL */
+.hero-card { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #061830 0%, #0B2447 55%, #0047A0 100%); }
+.hero-active {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #0B2447 0%, #0047A0 55%, #0B6BD3 100%);
+    -fx-effect: dropshadow(gaussian, rgba(0, 71, 160, 0.40), 28, 0, 0, 10);
+}
+.hero-active .muted, .hero-card .muted { -fx-text-fill: #C3D7F0; }
+.hero-card .overline { -fx-text-fill: #8FB8EA; }
+.kind-mission { -fx-background-color: linear-gradient(to bottom, #2B8CF0, #0057B8); }
+.tile-navy { -fx-background-color: linear-gradient(to bottom, #1B3A66, #0B2447); }
+.chart-series-area-fill { -fx-fill: linear-gradient(to bottom, rgba(31, 122, 224, 0.26), rgba(31, 122, 224, 0.0)); }
+.chart-series-line { -fx-stroke: #1F7AE0; }
+.root.dark { -nf-glass-accent: #6CB4FF; }

@@ -143,9 +143,21 @@ final class DriverHomeView extends ScrollPane {
             buttons.getChildren().add(start);
             if (m.conversationId() != null) buttons.getChildren().add(glass("Messages", Icons.BUBBLE, () -> shell.openConversation(m.conversationId())));
         }
-        VBox card = new VBox(16, text, status, buttons);
+        VBox content = new VBox(16, text, status, buttons);
+        content.setStyle("-fx-padding: 26 28;");
+        // bandeau de marque : dégradé CAMTEL et itinéraires lumineux décoratifs derrière le texte
+        javafx.scene.layout.StackPane card = new javafx.scene.layout.StackPane(new RouteField(31, 5, 0.8).keepLeftClear(0.45), content);
         card.getStyleClass().add("hero-card");
+        card.setStyle("-fx-padding: 0;");
         if (active) card.getStyleClass().add("hero-active");
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.setArcWidth(44);
+        clip.setArcHeight(44);
+        clip.widthProperty().bind(card.widthProperty());
+        clip.heightProperty().bind(card.heightProperty());
+        content.setClip(null);
+        RouteField rf = (RouteField) card.getChildren().get(0);
+        rf.setClip(clip);
         card.setAccessibleText((active ? "Mission en cours " : "Prochaine mission ") + m.reference() + ", " + m.purpose());
         return card;
     }

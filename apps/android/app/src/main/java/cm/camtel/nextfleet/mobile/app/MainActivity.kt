@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         val initialTab = Tab.entries.getOrElse(if (debug) intent.getIntExtra("captureTab", 0) else 0) { Tab.MISSIONS }
         val initialThread = if (debug) intent.getStringExtra("captureThread") else null
         val demoDrive = debug && intent.getBooleanExtra("captureDrive", false)
+        val autoStart = debug && intent.getBooleanExtra("captureStartMission", false)
         val start = when {
             captureScreen == "onboarding" -> Stage.ONBOARDING
             captureScreen == "login" -> Stage.LOGIN
@@ -88,7 +89,7 @@ class MainActivity : ComponentActivity() {
                             if (session == null) LoginScreen { stage = Stage.HOME }
                             else HomeScreen(session, tab, { tab = it }, thread, { thread = it },
                                 onLogout = { NexFleetApp.get().logout(); stage = Stage.LOGIN },
-                                onReplayOnboarding = { stage = Stage.ONBOARDING }, demoDrive = demoDrive)
+                                onReplayOnboarding = { stage = Stage.ONBOARDING }, demoDrive = demoDrive, autoStart = autoStart)
                         }
                     }
                 }

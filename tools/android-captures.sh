@@ -26,6 +26,18 @@ start --es captureDemoLogin conducteur --ei captureTab 2 --es captureThread conv
 start --es captureDemoLogin conducteur --ei captureTab 3; shot 08-profil 4
 start --es captureDemoLogin gestionnaire --ei captureTab 0; shot 09-gestionnaire-missions 5
 start --es captureDemoLogin gestionnaire --ei captureTab 1; shot 10-conduite-hors-mission 4
+# GPS réel de bout en bout sur l'appareil : démarrage d'une mission (démonstration), positions injectées dans le
+# récepteur GPS de l'émulateur (adb emu geo fix), reçues par le service de mission puis affichées par l'écran Conduite.
+geo() { # trajet Yaoundé → sud, ~15 m/s
+  for i in $(seq "$1" "$2"); do
+    LAT=$(awk -v i="$i" 'BEGIN{printf "%.6f", 3.8667 - i*0.00055}'); LON=$(awk -v i="$i" 'BEGIN{printf "%.6f", 11.5167 + 0.0004*sin(i/6)}')
+    adb emu geo fix "$LON" "$LAT" 720 9 29 >/dev/null 2>&1; sleep 1
+  done
+}
+start --es captureDemoLogin conducteur --ez captureStartMission true; sleep 6
+geo 1 12; shot 11-mission-demarree 1
+start --es captureDemoLogin conducteur --ei captureTab 1; geo 13 40; shot 12-conduite-gps-reel 1
+adb shell dumpsys activity services cm.camtel.nextfleet.mobile | grep -c TrackingService | xargs -I{} echo "::notice title=Android — service de mission::{} service(s) de localisation actif(s) pendant la mission"
 timeout 30 adb logcat -d -b crash > "$OUT/logcat-crash.txt" 2>/dev/null
 grep -E "FATAL|AndroidRuntime" "$OUT/logcat-crash.txt" | head -n 6 | while read -r l; do echo "::warning title=Android (émulateur)::${l:0:240}"; done
 find "$OUT" -name '*.png' -size 0 -delete

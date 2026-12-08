@@ -55,14 +55,14 @@ enum class Tab(val label: String, val icon: ImageVector) {
 @Composable
 fun HomeScreen(
     session: Session, tab: Tab, onTab: (Tab) -> Unit, openThread: String?, onOpenThread: (String?) -> Unit,
-    onLogout: () -> Unit, onReplayOnboarding: () -> Unit, demoDrive: Boolean,
+    onLogout: () -> Unit, onReplayOnboarding: () -> Unit, demoDrive: Boolean, autoStart: Boolean = false,
 ) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AnimatedContent(tab, transitionSpec = {
             (fadeIn(tween(220)) + scaleIn(initialScale = 0.98f, animationSpec = tween(260))) togetherWith fadeOut(tween(120))
         }, label = "tab") { t ->
             when (t) {
-                Tab.MISSIONS -> MissionsScreen(session, onDrive = { onTab(Tab.DRIVE) }, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) })
+                Tab.MISSIONS -> MissionsScreen(session, onDrive = { onTab(Tab.DRIVE) }, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) }, autoStart = autoStart)
                 Tab.DRIVE -> DriveScreen(demoDrive)
                 Tab.MESSAGES -> MessagesScreen(openThread, onOpenThread)
                 Tab.PROFILE -> ProfileScreen(session, onLogout, onReplayOnboarding)
