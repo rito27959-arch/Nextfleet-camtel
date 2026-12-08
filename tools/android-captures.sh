@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recette visuelle Android sur émulateur (CI) : installe l'APK de débogage et capture chaque écran par profil.
+# Recette visuelle Android sur émulateur (CI) : installe l'APK de débogage et capture chaque écran (interface Compose 0.12).
 # Les intentions de capture n'existent que dans l'APK de débogage (FLAG_DEBUGGABLE).
 set -uo pipefail
 APK=${1:?APK de débogage}
@@ -9,29 +9,24 @@ mkdir -p "$OUT"
 adb install -r -g "$APK" >/dev/null
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
-adb shell settings put global animator_duration_scale 0
 shot() { sleep "${2:-5}"; timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; echo "capture $1"; }
-start() { timeout 60 adb shell am start -W -S -n "$PKG/.ui.LoginActivity" "$@" >/dev/null; }
+start() { timeout 60 adb shell am start -W -S -n "$PKG/.app.MainActivity" "$@" >/dev/null; }
 
 adb shell pm clear "$PKG" >/dev/null; adb install -r -g "$APK" >/dev/null
-adb shell am start -W -n "$PKG/.ui.LoginActivity" >/dev/null; shot 01-connexion 4
-start --es captureDemoLogin gestionnaire --ei captureTab 0; shot 02-gestionnaire-missions
-start --es captureDemoLogin gestionnaire --ei captureTab 1; shot 03-gestionnaire-carte 14
-start --es captureDemoLogin gestionnaire --ei captureTab 2; shot 04-gestionnaire-messages
-start --es captureDemoLogin gestionnaire --ei captureTab 2 --es captureThread conv-014; shot 05-fil-de-messages
-start --es captureDemoLogin gestionnaire --ei captureTab 3; shot 06-catalogue-3d
-start --es captureDemoLogin gestionnaire --ei captureTab 4; shot 07-profil
-start --es captureDemoLogin conducteur --ei captureTab 0; shot 08-conducteur-mes-missions
-start --es captureDemoLogin conducteur --ei captureTab 1; shot 09-conducteur-trajet
-# Vue 3D Filament en dernier : sous SwiftShader (pas de GPU sur le runner), le rendu GLES3 peut faire tomber l'émulateur.
-adb logcat -c
-start --es captureDemoLogin gestionnaire --ei captureTab 3 --es captureModel nexfleet-pickup; shot 11-vue-3d-filament 12
-if adb get-state >/dev/null 2>&1; then
-  timeout 30 adb logcat -d -b main -b crash > "$OUT/logcat-3d.txt" 2>/dev/null
-  grep -E "FATAL|SIGSEGV|SIGABRT|Filament|filament|EGL|GLES|AndroidRuntime" "$OUT/logcat-3d.txt" | tail -n 8 | while read -r l; do echo "::warning title=Vue 3D (émulateur)::${l:0:240}"; done
-  echo "::notice title=Vue 3D (émulateur)::appareil toujours joignable après l'ouverture de la vue 3D"
-else
-  echo "::warning title=Vue 3D (émulateur)::l'émulateur ne répond plus après l'ouverture de la vue 3D (rendu logiciel SwiftShader)"
-fi
+# lancement réel (premier démarrage) : écran de lancement animé puis présentation
+timeout 60 adb shell am start -n "$PKG/.app.MainActivity" >/dev/null; shot 01-lancement 1.2
+shot 01b-lancement-fin 1.0
+start --es captureScreen onboarding; shot 02-presentation 3
+adb shell input swipe 900 1400 150 1400 250; shot 02b-presentation-gps 2
+start --es captureScreen login; shot 03-connexion 3
+start --es captureDemoLogin conducteur --ei captureTab 0; shot 04-conducteur-missions 5
+start --es captureDemoLogin conducteur --ei captureTab 1 --ez captureDrive true; shot 05-conduite-3d 16
+start --es captureDemoLogin conducteur --ei captureTab 2; shot 06-messages 5
+start --es captureDemoLogin conducteur --ei captureTab 2 --es captureThread conv-015; shot 07-fil-de-mission 6
+start --es captureDemoLogin conducteur --ei captureTab 3; shot 08-profil 4
+start --es captureDemoLogin gestionnaire --ei captureTab 0; shot 09-gestionnaire-missions 5
+start --es captureDemoLogin gestionnaire --ei captureTab 1; shot 10-conduite-hors-mission 4
+timeout 30 adb logcat -d -b crash > "$OUT/logcat-crash.txt" 2>/dev/null
+grep -E "FATAL|AndroidRuntime" "$OUT/logcat-crash.txt" | head -n 6 | while read -r l; do echo "::warning title=Android (émulateur)::${l:0:240}"; done
 find "$OUT" -name '*.png' -size 0 -delete
 ls -la "$OUT"

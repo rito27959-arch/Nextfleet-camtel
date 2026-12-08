@@ -20,7 +20,7 @@ import android.os.IBinder;
 import android.os.Looper;
 
 import cm.camtel.nextfleet.mobile.R;
-import cm.camtel.nextfleet.mobile.ui.MainActivity;
+import cm.camtel.nextfleet.mobile.app.MainActivity;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -162,6 +162,7 @@ public final class TrackingService extends Service implements LocationListener {
                 l.hasAccuracy() ? l.getAccuracy() : 50.0, l.hasSpeed() ? (double) l.getSpeed() : null,
                 l.hasBearing() ? (double) l.getBearing() : null);
         store.add(mission, f, state.demo());
+        TrackingBus.postFix(f.lat, f.lon, f.speedMps, f.bearingDeg, f.accuracyM, l.getTime());
         points++;
         publish();
     }

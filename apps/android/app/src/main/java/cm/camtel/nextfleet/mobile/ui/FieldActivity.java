@@ -36,7 +36,7 @@ import cm.camtel.nextfleet.mobile.data.Repository;
  */
 public final class FieldActivity extends Activity {
 
-    static final String FUEL = "fuel", FILL = "fill", WORK = "work", CHECK = "check";
+    public static final String FUEL = "fuel", FILL = "fill", WORK = "work", CHECK = "check";
     private static final int PICK_RECEIPT = 41;
 
     private Forms f;
@@ -46,7 +46,7 @@ public final class FieldActivity extends Activity {
     private TextView receiptLabel;
     private final String requestKey = "android-" + UUID.randomUUID();   // renvoi après coupure : aucun doublon
 
-    static Intent open(Activity a, String mode) {
+    public static Intent open(Activity a, String mode) {
         return new Intent(a, FieldActivity.class).putExtra("mode", mode);
     }
 

@@ -1,8 +1,4 @@
-# Filament : classes appelées depuis le code natif (JNI)
--keep class com.google.android.filament.** { *; }
--dontwarn com.google.android.filament.**
-# Kotlin (dépendance de filament-utils)
--dontwarn kotlin.**
--dontwarn kotlinx.**
-# Noyau métier : records utilisés par réflexion nulle part, mais conservés pour des traces lisibles
+# MapLibre : classes appelées depuis le code natif (JNI) — règles fournies par la bibliothèque (consumer rules)
+-dontwarn org.maplibre.**
+# Noyau métier : traces lisibles
 -keepattributes SourceFile,LineNumberTable

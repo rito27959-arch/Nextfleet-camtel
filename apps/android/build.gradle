@@ -1,4 +1,6 @@
-// Versions alignées sur Filament 1.77.1 (AGP 9.3.1, compileSdk 37) — voir docs/MOBILE.md.
+// AGP 9.3.1 (Kotlin intégré), compileSdk 37 — interface Jetpack Compose (0.12, reprise de BikeTrackd, licence MIT).
 plugins {
     id 'com.android.application' version '9.3.1' apply false
+    // Kotlin intégré à AGP 9 (KGP 2.2.10) ; compilateur Compose de la même version
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10' apply false
 }

@@ -3,7 +3,6 @@ package cm.camtel.nextfleet.mobile;
 import android.app.Application;
 import android.graphics.Typeface;
 
-import cm.camtel.nextfleet.mobile.data.Catalogue;
 import cm.camtel.nextfleet.mobile.data.DemoRepository;
 import cm.camtel.nextfleet.mobile.data.RemoteRepository;
 import cm.camtel.nextfleet.mobile.data.Repository;
@@ -11,7 +10,7 @@ import cm.camtel.nextfleet.mobile.data.Session;
 import cm.camtel.nextfleet.mobile.tracking.TrackingState;
 
 /**
- * Application NexFleet Android (terrain) : session, dépôt de données (démonstration ou serveur), polices, catalogue 3D.
+ * Application NexFleet Android (terrain) : session, dépôt de données (démonstration ou serveur), polices.
  * Le serveur reste la seule source de vérité ; l'application ne lit jamais la base directement.
  */
 public final class NexFleetApp extends Application {
@@ -22,7 +21,6 @@ public final class NexFleetApp extends Application {
     private Typeface regular;
     private Typeface semibold;
     private Typeface display;
-    private Catalogue catalogue;
 
     @Override
     public void onCreate() {
@@ -69,11 +67,6 @@ public final class NexFleetApp extends Application {
         }
         TrackingState.of(this).clearSession();
         session = null;
-    }
-
-    public Catalogue catalogue() {
-        if (catalogue == null) catalogue = Catalogue.load(this);
-        return catalogue;
     }
 
     public Typeface regular() {

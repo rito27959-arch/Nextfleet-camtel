@@ -32,7 +32,7 @@
         tools:targetApi="36">
 
         <activity
-            android:name=".ui.LoginActivity"
+            android:name=".app.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.NexFleet.Launch"
             android:windowSoftInputMode="adjustResize">
@@ -41,7 +41,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ui.MainActivity" android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"
@@ -49,8 +48,6 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
-        <activity android:name=".ui.ThreadActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.ModelViewerActivity" android:exported="false" />
         <activity android:name=".ui.FieldActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.ChangePasswordActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.AttachmentActivity" android:exported="false" />

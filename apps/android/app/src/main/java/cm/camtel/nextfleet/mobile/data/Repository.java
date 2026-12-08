@@ -36,6 +36,16 @@ public interface Repository {
 
     Mission finish(String missionId);
 
+    /** Démarrage avec relevé du compteur (facultatif, km). */
+    default StartResult start(String missionId, String noticeVersion, String deviceId, Double odometerKm) {
+        return start(missionId, noticeVersion, deviceId);
+    }
+
+    /** Clôture avec relevé du compteur à l'arrivée (facultatif, km) ; refusée s'il recule. */
+    default Mission finish(String missionId, Double odometerKm) {
+        return finish(missionId);
+    }
+
     List<Conversation> conversations();
 
     List<ChatLine> messages(String conversationId);

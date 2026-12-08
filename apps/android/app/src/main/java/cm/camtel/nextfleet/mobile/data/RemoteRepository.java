@@ -97,8 +97,14 @@ public final class RemoteRepository implements Repository {
 
     @Override
     public StartResult start(String missionId, String noticeVersion, String deviceId) {
+        return start(missionId, noticeVersion, deviceId, null);
+    }
+
+    @Override
+    public StartResult start(String missionId, String noticeVersion, String deviceId, Double odometerKm) {
         try {
             JSONObject body = new JSONObject().put("noticeVersion", noticeVersion).put("deviceId", deviceId);
+            if (odometerKm != null) body.put("odometerKm", odometerKm);
             JSONObject r = new JSONObject(call("POST", "/api/v1/missions/" + missionId + "/start", body.toString(), token()));
             return new StartResult(mission(r.getJSONObject("mission")), r.getString("missionToken"), r.optString("gatewayUrl", null));
         } catch (JSONException e) {
@@ -108,8 +114,14 @@ public final class RemoteRepository implements Repository {
 
     @Override
     public Mission finish(String missionId) {
+        return finish(missionId, null);
+    }
+
+    @Override
+    public Mission finish(String missionId, Double odometerKm) {
         try {
-            return mission(new JSONObject(call("POST", "/api/v1/missions/" + missionId + "/finish", null, token())));
+            String body = odometerKm == null ? null : new JSONObject().put("odometerKm", odometerKm).toString();
+            return mission(new JSONObject(call("POST", "/api/v1/missions/" + missionId + "/finish", body, token())));
         } catch (JSONException e) {
             throw unreadable();
         }

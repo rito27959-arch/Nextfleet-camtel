@@ -26,7 +26,7 @@ public final class PapersActivity extends Activity {
     private static final DateTimeFormatter LONG = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRANCE);
     private LinearLayout col;
 
-    static Intent open(Activity a, String registration) {
+    public static Intent open(Activity a, String registration) {
         return new Intent(a, PapersActivity.class).putExtra("registration", registration);
     }
 

@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
@@ -12,7 +13,7 @@ android {
         targetSdk 36
         versionCode 15
         versionName '0.12.0'
-        // téléphones ARM (parc CAMTEL) + x86_64 pour l'émulateur : bibliothèques natives MapLibre/Filament réduites
+        // téléphones ARM (parc CAMTEL) + x86_64 pour l'émulateur : bibliothèques natives MapLibre réduites
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
     }
 
@@ -48,15 +49,15 @@ android {
         coreLibraryDesugaringEnabled true
     }
 
-    sourceSets {
-        main {
-            // catalogue 3D partagé avec le bureau (modèles à licence redistribuable)
-            assets.srcDirs += ['../../../shared/assets3d']
-        }
+    buildFeatures {
+        compose true
     }
 
-    androidResources {
-        noCompress += ['glb']
+    sourceSets {
+        main {
+            // style de carte « CAMTEL nuit » partagé avec le bureau (copié par copyMapStyle)
+            assets.srcDirs += ["$buildDir/generated/nfassets"]
+        }
     }
 
     lint {
@@ -75,14 +76,27 @@ android {
 
 dependencies {
     implementation project(':domain')
-    implementation 'com.google.android.filament:filament-android:1.77.1'
-    implementation 'com.google.android.filament:gltfio-android:1.77.1'
-    implementation 'com.google.android.filament:filament-utils-android:1.77.1'
+    // Interface Jetpack Compose (reprise de BikeTrackd, MIT) — Material 3, icônes de base
+    implementation platform('androidx.compose:compose-bom:2025.06.00')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.1'
     // Cartes : MapLibre Native (BSD-2), fond OpenFreeMap ; OkHttp pour le canal temps réel (déjà requis par MapLibre)
     implementation 'org.maplibre.gl:android-sdk:13.6.1'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'androidx.core:core:1.13.1'   // FileProvider : APK de mise à jour remis à l'installateur Android
+    implementation 'androidx.core:core:1.16.0'   // FileProvider : APK de mise à jour remis à l'installateur Android
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }
+
+// Le style 3D partagé (shared/map3d) est copié tel quel dans les assets ; le reste de la page web n'est pas embarqué.
+def copyMapStyle = tasks.register('copyMapStyle', Copy) {
+    from('../../../shared/map3d') { include 'style-camtel-nuit.json' }
+    into("$buildDir/generated/nfassets")
+}
+tasks.named('preBuild') { dependsOn copyMapStyle }

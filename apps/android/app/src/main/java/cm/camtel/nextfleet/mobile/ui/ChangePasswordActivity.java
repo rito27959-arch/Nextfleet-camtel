@@ -69,7 +69,7 @@ public final class ChangePasswordActivity extends Activity {
         }, ok -> {
             Motion.success(getWindow().getDecorView());
             android.widget.Toast.makeText(this, "Mot de passe enregistré.", android.widget.Toast.LENGTH_SHORT).show();
-            if (forced) startActivity(new Intent(this, MainActivity.class));
+            if (forced) startActivity(new Intent(this, cm.camtel.nextfleet.mobile.app.MainActivity.class));
             finish();
         }, e -> f.fail(e.getMessage()));
     }
@@ -82,7 +82,7 @@ public final class ChangePasswordActivity extends Activity {
                 NexFleetApp.get().logout();
                 return true;
             }, ok -> { }, e -> { });
-            startActivity(new Intent(this, LoginActivity.class));
+            startActivity(new Intent(this, cm.camtel.nextfleet.mobile.app.MainActivity.class));
         }
         super.finish();
         Motion.sheetClosing(this);

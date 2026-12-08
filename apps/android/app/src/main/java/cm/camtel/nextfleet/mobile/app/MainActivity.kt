@@ -1,0 +1,105 @@
+package cm.camtel.nextfleet.mobile.app
+
+import android.content.pm.ApplicationInfo
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import cm.camtel.nextfleet.mobile.NexFleetApp
+import cm.camtel.nextfleet.mobile.data.Models
+import cm.camtel.nextfleet.mobile.tracking.TrackingService
+import cm.camtel.nextfleet.mobile.tracking.TrackingState
+import cm.camtel.nextfleet.mobile.ui.AppUpdater
+
+/**
+ * Activité unique de l'application NexFleet (Jetpack Compose) : lancement animé → présentation (premier lancement)
+ * → connexion → accueil à onglets. Le service de localisation n'est démarré que pour une mission en cours.
+ *
+ * Recette visuelle (CI, APK de DÉBOGAGE uniquement) : extras {@code captureDemoLogin}, {@code captureTab},
+ * {@code captureThread}, {@code captureScreen} (splash, onboarding, login) et {@code captureDrive}.
+ */
+class MainActivity : ComponentActivity() {
+
+    private enum class Stage { SPLASH, ONBOARDING, LOGIN, HOME }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(cm.camtel.nextfleet.mobile.R.style.Theme_NexFleet)
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        TrackingService.createChannel(this)
+        val prefs = getSharedPreferences("nexfleet-ui", MODE_PRIVATE)
+        val debug = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val auto = if (debug) intent.getStringExtra("captureDemoLogin") else null
+        val captureScreen = if (debug) intent.getStringExtra("captureScreen") else null
+        if (auto != null && Models.demoLogins().contains(auto)) {
+            NexFleetApp.get().logout()
+            NexFleetApp.get().setSession(NexFleetApp.get().repository(true, "").login(auto, "demo".toCharArray()))
+        }
+        val initialTab = Tab.entries.getOrElse(if (debug) intent.getIntExtra("captureTab", 0) else 0) { Tab.MISSIONS }
+        val initialThread = if (debug) intent.getStringExtra("captureThread") else null
+        val demoDrive = debug && intent.getBooleanExtra("captureDrive", false)
+        val start = when {
+            captureScreen == "onboarding" -> Stage.ONBOARDING
+            captureScreen == "login" -> Stage.LOGIN
+            auto != null -> Stage.HOME
+            else -> Stage.SPLASH
+        }
+
+        setContent {
+            NexFleetTheme {
+                var stage by rememberSaveable { mutableStateOf(start) }
+                var tab by rememberSaveable { mutableStateOf(initialTab) }
+                var thread by rememberSaveable { mutableStateOf(initialThread) }
+                fun afterSplash() {
+                    stage = when {
+                        !prefs.getBoolean("onboarded", false) -> Stage.ONBOARDING
+                        NexFleetApp.get().session() != null -> Stage.HOME
+                        else -> Stage.LOGIN
+                    }
+                }
+                AnimatedContent(stage, transitionSpec = {
+                    (fadeIn(tween(420)) + scaleIn(initialScale = 0.94f, animationSpec = tween(520))) togetherWith fadeOut(tween(260))
+                }, label = "stage") { s ->
+                    when (s) {
+                        Stage.SPLASH -> SplashScreen { if (captureScreen == "splash") Unit else afterSplash() }
+                        Stage.ONBOARDING -> Onboarding {
+                            prefs.edit().putBoolean("onboarded", true).apply()
+                            stage = if (NexFleetApp.get().session() != null) Stage.HOME else Stage.LOGIN
+                        }
+                        Stage.LOGIN -> LoginScreen { session ->
+                            if (session.mustChangePassword) {
+                                startActivity(android.content.Intent(this@MainActivity, cm.camtel.nextfleet.mobile.ui.ChangePasswordActivity::class.java)
+                                    .putExtra("forced", true))
+                            }
+                            stage = Stage.HOME
+                        }
+                        Stage.HOME -> {
+                            val session = NexFleetApp.get().session()
+                            if (session == null) LoginScreen { stage = Stage.HOME }
+                            else HomeScreen(session, tab, { tab = it }, thread, { thread = it },
+                                onLogout = { NexFleetApp.get().logout(); stage = Stage.LOGIN },
+                                onReplayOnboarding = { stage = Stage.ONBOARDING }, demoDrive = demoDrive)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        TrackingService.drain(this)   // points de la mission précédente encore en tampon
+        if (TrackingState.of(this).active() && NexFleetApp.get().session() != null) TrackingService.start(this)
+        AppUpdater.check(this)
+    }
+}

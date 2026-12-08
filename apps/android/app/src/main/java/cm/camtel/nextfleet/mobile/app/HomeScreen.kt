@@ -1,0 +1,106 @@
+package cm.camtel.nextfleet.mobile.app
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import cm.camtel.nextfleet.mobile.data.Session
+
+enum class Tab(val label: String, val icon: ImageVector) {
+    MISSIONS("Missions", Icons.AutoMirrored.Filled.List),
+    DRIVE("Conduite", Icons.Filled.LocationOn),
+    MESSAGES("Messages", Icons.Filled.Email),
+    PROFILE("Profil", Icons.Filled.Person),
+}
+
+/** Accueil : contenu plein écran et barre d'onglets flottante en verre, indicateur qui glisse en ressort. */
+@Composable
+fun HomeScreen(
+    session: Session, tab: Tab, onTab: (Tab) -> Unit, openThread: String?, onOpenThread: (String?) -> Unit,
+    onLogout: () -> Unit, onReplayOnboarding: () -> Unit, demoDrive: Boolean,
+) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        AnimatedContent(tab, transitionSpec = {
+            (fadeIn(tween(220)) + scaleIn(initialScale = 0.98f, animationSpec = tween(260))) togetherWith fadeOut(tween(120))
+        }, label = "tab") { t ->
+            when (t) {
+                Tab.MISSIONS -> MissionsScreen(session, onDrive = { onTab(Tab.DRIVE) }, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) })
+                Tab.DRIVE -> DriveScreen(demoDrive)
+                Tab.MESSAGES -> MessagesScreen(openThread, onOpenThread)
+                Tab.PROFILE -> ProfileScreen(session, onLogout, onReplayOnboarding)
+            }
+        }
+        TabBar(tab, onTab, dark = tab == Tab.DRIVE, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun TabBar(current: Tab, onTab: (Tab) -> Unit, dark: Boolean, modifier: Modifier = Modifier) {
+    val tabs = Tab.entries
+    BoxWithConstraints(
+        modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp).fillMaxWidth().height(66.dp)
+            .shadow(24.dp, RoundedCornerShape(33.dp), ambientColor = Color(0x660A285A), spotColor = Color(0x660A285A))
+            .clip(RoundedCornerShape(33.dp))
+            .background(if (dark) Color(0xEB0A1426) else MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
+            .border(1.dp, if (dark) Color(0x2E78B4FF) else Color(0x140A1B33), RoundedCornerShape(33.dp)),
+    ) {
+        val w = maxWidth / tabs.size
+        val x by animateDpAsState(w * current.ordinal, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow), label = "indicator")
+        Box(Modifier.offset(x = x).width(w).fillMaxHeight().padding(6.dp).clip(RoundedCornerShape(27.dp))
+            .background(if (dark) Color(0x332B8CF0) else Nf.Blue.copy(alpha = 0.10f)))
+        Row(Modifier.fillMaxSize()) {
+            tabs.forEach { t ->
+                val on = t == current
+                val color = when {
+                    on && dark -> Nf.SkySoft
+                    on -> Nf.Blue
+                    dark -> Color(0xFF8FA6C6)
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().pressable({ onTab(t) }), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                    Icon(t.icon, contentDescription = t.label, tint = color, modifier = Modifier.size(24.dp))
+                    Text(t.label, color = color, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}

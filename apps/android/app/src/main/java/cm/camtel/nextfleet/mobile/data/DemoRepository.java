@@ -229,6 +229,25 @@ public final class DemoRepository implements Repository {
         return new StartResult(started, "demo", null);
     }
 
+    private final java.util.Map<String, Double> startKm = new java.util.HashMap<>();
+
+    @Override
+    public StartResult start(String missionId, String noticeVersion, String deviceId, Double odometerKm) {
+        StartResult r = start(missionId, noticeVersion, deviceId);
+        if (odometerKm != null) startKm.put(missionId, odometerKm);
+        return r;
+    }
+
+    @Override
+    public Mission finish(String missionId, Double odometerKm) {
+        Double from = startKm.get(missionId);
+        if (odometerKm != null && from != null && odometerKm < from) {
+            throw new RepositoryException(RepositoryException.Kind.VALIDATION, "Kilométrage inférieur au relevé de départ ("
+                    + Math.round(from) + " km).");
+        }
+        return finish(missionId);
+    }
+
     @Override
     public Mission finish(String missionId) {
         Session s = require();

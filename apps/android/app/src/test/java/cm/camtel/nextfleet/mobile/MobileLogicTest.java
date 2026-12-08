@@ -1,7 +1,6 @@
 package cm.camtel.nextfleet.mobile;
 
 import cm.camtel.nextfleet.domain.chat.Chat;
-import cm.camtel.nextfleet.mobile.data.Catalogue;
 import cm.camtel.nextfleet.mobile.data.DemoRepository;
 import cm.camtel.nextfleet.mobile.data.Models;
 import cm.camtel.nextfleet.mobile.data.Repository;
@@ -11,10 +10,6 @@ import cm.camtel.nextfleet.mobile.tracking.Uploader;
 import org.json.JSONObject;
 import org.junit.Test;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,22 +52,6 @@ public class MobileLogicTest {
     }
 
     @Test
-    public void embeddedCatalogueOnlyContainsRedistributableModels() throws Exception {
-        Path cat = Paths.get("../../../shared/assets3d/catalogue.json");
-        String json = new String(Files.readAllBytes(cat), StandardCharsets.UTF_8);
-        Catalogue c = Catalogue.parse(json);
-        assertTrue(c.entries.size() >= 6);
-        assertEquals("nexfleet-pickup", c.forCategory("Pick-up").id);
-        assertEquals("nexfleet-minibus", c.forCategory("minibus").id);
-        for (Catalogue.Entry e : c.entries) {
-            assertTrue(e.file, Files.exists(Paths.get("../../../shared/assets3d").resolve(e.file)));
-            assertFalse(e.licence.isEmpty());
-        }
-        Catalogue filtered = Catalogue.parse("{\"models\":[{\"id\":\"x\",\"label\":\"X\",\"file\":\"x.glb\",\"redistributable\":false}]}");
-        assertTrue("modèle non redistribuable jamais embarqué", filtered.entries.isEmpty());
-    }
-
-    @Test
     public void demoRepositoryAppliesTheSameRulesAsTheServer() {
         DemoRepository repo = new DemoRepository();
         repo.login("conducteur", "demo".toCharArray());
@@ -87,10 +66,16 @@ public class MobileLogicTest {
         } catch (Repository.RepositoryException e) {
             assertEquals(Repository.RepositoryException.Kind.VALIDATION, e.kind);
         }
-        Models.StartResult r = repo.start(next.id, "NOTICE-GPS-v1", "AND-TEST01");
+        Models.StartResult r = repo.start(next.id, "NOTICE-GPS-v1", "AND-TEST01", 61204.0);
         assertEquals(Models.MissionStatus.ACTIVE, r.mission.status);
         assertEquals("AND-TEST01", r.mission.deviceId);
-        assertEquals(Models.MissionStatus.FINISHED, repo.finish(next.id).status);
+        try {
+            repo.finish(next.id, 61000.0);
+            fail("kilométrage d'arrivée inférieur au départ refusé");
+        } catch (Repository.RepositoryException e) {
+            assertEquals(Repository.RepositoryException.Kind.VALIDATION, e.kind);
+        }
+        assertEquals(Models.MissionStatus.FINISHED, repo.finish(next.id, 61241.0).status);
 
         int before = repo.messages("conv-015").size();
         Models.ChatLine sent = repo.send("conv-015", "client-1", "Je pars.");
