@@ -1,6 +1,8 @@
 # Application Android NexFleet
 
-Java natif (sans Kotlin ni AppCompat), `apps/android/`. Module `domain` partagé avec le serveur
+Depuis la 0.12 : interface **Jetpack Compose (Kotlin)**, reprise de l'application libre BikeTrackd (Higor Silva, licence MIT,
+voir `THIRD_PARTY.md`) aux couleurs de CAMTEL ; la couche données (`data/`), la collecte GPS de mission (`tracking/`) et les
+écrans terrain (bon carburant, plein, panne, contrôle, papiers) restent en Java. Module `domain` partagé avec le serveur
 (`services/nextfleet-domain` : jeton de mission, règles de messagerie, profils).
 
 ## Construction
@@ -10,19 +12,24 @@ cd apps/android
 gradle testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
-Outils : AGP 9.3.1, Gradle 9.5.0, compileSdk 37, targetSdk 36, minSdk 26, Java 17. Construit et testé à chaque push par la CI
+Outils : AGP 9.3.1 (Kotlin intégré, KGP 2.2.10, compilateur Compose 2.2.10), Gradle 9.5.0, compileSdk 37, targetSdk 36,
+minSdk 26, Java 17, Compose BOM 2025.06.00. Construit et testé à chaque push par la CI
 (job « Android — APK ») ; le lint Android est bloquant.
 
-## Écrans par profil
+## Parcours et écrans (0.12)
 
-| Onglet | Profils | Contenu |
-|---|---|---|
-| Carte | gestionnaire, contrôleur | Flotte en direct (MapLibre) : marqueurs colorés **et** libellés, fiche du véhicule, état de la connexion |
-| Missions | conducteur, gestionnaire, contrôleur | Missions affectées ou du périmètre ; démarrage (conducteur affecté seulement) et clôture |
-| Trajet | conducteur | Tracé de la mission en cours, état du collecteur et du tampon |
-| Messages | profils avec la messagerie (pas l’admin ni l’auditeur) | Conversations de mission, envoi idempotent, états Envoyé / Distribué / Lu |
-| Catalogue 3D | tous | Modèles 3D de la flotte affichés avec Google Filament (rotation, zoom), licence et source |
-| Profil | tous | Compte, droits, déconnexion |
+Lancement animé (emblème qui s'assemble, onde de lumière, reflet) → présentation au premier lancement (4 pages, dont la
+promesse « le GPS ne s'allume qu'en mission ») → connexion → accueil à quatre onglets (barre flottante) :
+
+| Onglet | Contenu |
+|---|---|
+| Missions | Mission en cours en grand (chrono, points envoyés, Conduite / Messages / Terminer), missions à démarrer, historique, actions terrain selon les droits |
+| Conduite | Pendant une mission seulement : carte 3D « CAMTEL nuit » (bâtiments, relief, traînée) qui suit le véhicule, compteur à arc, voyants GPS / réseau / batterie, distance, durée, vitesse max. Hors mission : écran « Le GPS est éteint » |
+| Messages | Conversations puis fil (bulles, états Envoyé / Distribué / Lu, renvoi sans doublon) |
+| Profil | Compte, serveur, état de la collecte, mot de passe, présentation, licences, déconnexion |
+
+Démarrage et clôture demandent le **compteur kilométrique** (facultatif) ; le serveur refuse un relevé qui recule.
+Retirés de l'application Android en 0.12 : la carte de flotte des gestionnaires et le catalogue 3D (restent sur le bureau).
 
 ## Collecte GPS : quand et comment
 

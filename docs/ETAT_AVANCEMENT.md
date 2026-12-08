@@ -33,6 +33,25 @@ résultats sont lisibles dans l'onglet Actions (annotations « bilan »).
 - Bureau : barre latérale bleu nuit avec sélection en gélule lumineuse, boutons en dégradé bleu, bandeau de marque sur le tableau de bord, écran de lancement et panneau de connexion animés (itinéraires et comètes lumineuses, `RouteField` : décoratif, aucune donnée réelle ; image fixe si « réduire les animations »), traces GPS lumineuses cyan → bleu, thème sombre bleu nuit. Vérifié par le parcours de captures (lots 1 et 2, 60 écrans) ; sélection dans `docs/design-reference/captures-v4-camtel/`.
 - Android : palette, boutons principaux en dégradé, écran de lancement en dégradé, bandeau animé sur l'écran de connexion (`RouteFieldView`, fixe si les animations du système sont coupées). Compilé par la CI ; **pas de capture Android vérifiée dans cette version**.
 
+### Cartes 3D, suivi GPS et messagerie redessinés, nouvelle application Android (0.12.0)
+
+- **Carte 3D** (`shared/map3d`, MapLibre GL JS 5.24.1) : style original « CAMTEL nuit » — bâtiments extrudés, relief (Terrain
+  Tiles AWS), ciel, routes lumineuses — sur les tuiles OpenFreeMap (OpenStreetMap), sans clé ni abonnement. Rendu **vérifié
+  par captures réelles** dans la CI (workflow `carte-3d-captures`, branche `captures-3d` : Yaoundé, Douala, relief de l'Ouest).
+- **Bureau** : Chromium intégré (JCEF via jcefmaven 152.0.6, rendu hors écran recopié dans JavaFX), bascule 2D / 3D sur le
+  suivi GPS, vol de caméra vers le véhicule choisi ; bibliothèques Chromium embarquées dans l'installateur (plus lourd
+  d'environ 100 à 150 Mo), aucun téléchargement au lancement ; si Chromium ne démarre pas, la carte 2D reste affichée.
+  Carte 2D « nuit » avec fond vectoriel embarqué du Cameroun (Natural Earth, domaine public) utilisable hors ligne.
+  Vérification : captures 21d/21f/21g du parcours lot 2 de l'application **installée** (DEB, CI) sur la branche
+  `captures-bureau`. **Non vérifié** : rendu 3D sur un poste Windows réel et sur une carte graphique ancienne.
+- **Messagerie** bureau : bulles groupées, avatars, saisie flottante, arrivée animée des messages.
+- **API** : kilométrage facultatif au démarrage et à la clôture d'une mission (`odometerKm`), relevé `SAISIE` refusé s'il
+  recule ; test d'intégration.
+- **Android** : nouvelle interface Jetpack Compose (reprise de BikeTrackd, MIT) : lancement animé, présentation, connexion,
+  missions (kilométrage), conduite (carte 3D + compteur, uniquement pendant une mission), messages, profil. La couche données
+  et la collecte GPS de mission (service de premier plan, chiffrement, envoi par lots) sont inchangées. Retirés : carte de
+  flotte des gestionnaires et catalogue 3D sur Android. Captures sur émulateur : branche `captures-android`.
+
 ### Mise à jour automatique et kilométrage (0.11.0)
 
 - Kilométrage modifiable depuis « Modifier le véhicule » : `PATCH /vehicles/{id}` avec `odometerKm` ajoute un relevé `SAISIE` daté, motif en justification (l'ancien relevé reste). Test d'intégration.
