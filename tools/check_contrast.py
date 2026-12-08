@@ -53,7 +53,7 @@ def over(alpha, top, under):
 GLASS = [  # (texte, verre, dessous, usage)
     ("#102434", "#FFFFFF", "#000000", "texte principal sur verre clair"),
     ("#525D66", "#FFFFFF", "#000000", "texte secondaire sur verre clair"),
-    ("#00695B", "#FFFFFF", "#000000", "onglet actif / accent sur verre clair"),
+    ("#0057B8", "#FFFFFF", "#000000", "onglet actif / accent sur verre clair"),
     # aucune action destructive (rouge) n'est posée sur du verre : elles restent sur surfaces opaques
     ("#F2F4F7", "#1C2228", "#FFFFFF", "texte principal sur verre sombre (sur fond blanc)"),
     ("#AEB8C0", "#1C2228", "#FFFFFF", "texte secondaire sur verre sombre (sur fond blanc)"),
@@ -70,4 +70,19 @@ for theme in ("light", "dark"):
     ok = r >= 4.5
     failures += not ok
     print(f"{'OK ' if ok else 'ÉCHEC'} {theme:5} blanc sur accent {tokens['color'][theme]['accent']} (bouton plein) : {r:.2f}:1 (seuil 4.5)")
+# Charte CAMTEL (0.12) : textes posés sur les fonds de marque (barre latérale, bandeaux, boutons en dégradé).
+BRAND = [  # (texte, fond, usage) — fond = teinte la plus claire réellement sous le texte
+    ("#FFFFFF", "#1A6FD6", "haut du dégradé des boutons pleins"),
+    ("#C9D7EA", "#0B2447", "libellé de navigation, barre latérale"),
+    ("#7F9AC0", "#0B2447", "titre de groupe, barre latérale"),
+    ("#9DB4D3", "#061530", "rôle en pied de barre latérale"),
+    ("#C3D7F0", "#0047A0", "sous-titre du bandeau du tableau de bord"),
+    ("#8FB8EA", "#0B2447", "date du bandeau"),
+    ("#0057B8", "#FFFFFF", "bouton blanc du bandeau"),
+]
+for fg, bg, usage in BRAND:
+    r = ratio(fg, bg)
+    ok = r >= 4.5
+    failures += not ok
+    print(f"{'OK ' if ok else 'ÉCHEC'} marque {fg} sur {bg} {r:5.2f}:1 (seuil 4.5) — {usage}")
 sys.exit(1 if failures else 0)

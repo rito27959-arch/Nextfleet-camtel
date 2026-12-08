@@ -332,7 +332,7 @@ public final class Ui {
         // iOS 26 : boutons en capsules ; l'action principale est la seule pleine de l'écran
         android.graphics.drawable.Drawable fillBg = rounded(c, bg, 999);
         if (style == Style.FILLED) {   // action principale : dégradé bleu CAMTEL
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BLUE_BRIGHT, ACCENT});
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1A6FD6, ACCENT});
             g.setCornerRadius(dp(c, 999));
             fillBg = g;
         }

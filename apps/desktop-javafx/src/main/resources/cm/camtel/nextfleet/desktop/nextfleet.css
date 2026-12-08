@@ -1052,7 +1052,7 @@
 /* =====================================================================================================================
  * CHARTE CAMTEL (0.12) — bleu CAMTEL ESTIMÉ (aucune valeur officielle publiée) : pour l'aligner sur la charte réelle,
  * modifier ce bloc de jetons et les constantes de ui/Brand.java, rien d'autre. Logo officiel : voir brand/LISEZMOI.txt.
- * Bleu #0057B8 (blanc dessus : 7,1:1) · vif #1F7AE0 · cyan de signature #2BB3F3 · nuit #0B2447 · encre #061830.
+ * Bleu #0057B8 (blanc dessus : 6,9:1, vérifié par tools/check_contrast.py) · vif #1F7AE0 · cyan de signature #2BB3F3 · nuit #0B2447 · encre #061830.
  * Ces règles viennent en dernier et priment.
  * ===================================================================================================================== */
 .root {
@@ -1115,15 +1115,15 @@
 
 /* ---------- boutons : bleu CAMTEL en dégradé, lueur douce */
 .btn-primary, .btn-filled {
-    -fx-background-color: linear-gradient(to bottom, #1F7AE0, #0057B8);
+    -fx-background-color: linear-gradient(to bottom, #1A6FD6, #0057B8);
     -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.32), 14, 0, 0, 4);
 }
 .btn-primary:hover, .btn-filled:hover {
-    -fx-background-color: linear-gradient(to bottom, #3389EA, #0A62C6);
+    -fx-background-color: linear-gradient(to bottom, #1A6FD6, #004FA8);
     -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.42), 18, 0, 0, 6);
 }
 .btn-primary:pressed, .btn-filled:pressed { -fx-background-color: #00489A; -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.25), 8, 0, 0, 2); }
-.root.dark .btn-primary, .root.dark .btn-filled { -fx-background-color: linear-gradient(to bottom, #2A7FE6, #1A6FD6); }
+.root.dark .btn-primary, .root.dark .btn-filled { -fx-background-color: linear-gradient(to bottom, #1A6FD6, #155FBA); }
 
 /* ---------- barre latérale : bleu nuit CAMTEL dans les deux thèmes, sélection en gélule lumineuse */
 .sidebar, .root.opaque .sidebar {
