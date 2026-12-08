@@ -46,7 +46,7 @@ final class AuditView extends ScrollPane {
         this.shell = shell;
         setFitToWidth(true);
         col.getStyleClass().add("content");
-        col.setMaxWidth(1100);
+        col.setMaxWidth(1360);
         StackPane center = new StackPane(col);
         center.setAlignment(Pos.TOP_CENTER);
         setContent(center);

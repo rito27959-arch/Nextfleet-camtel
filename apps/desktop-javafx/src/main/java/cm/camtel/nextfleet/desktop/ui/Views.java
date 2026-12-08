@@ -32,9 +32,9 @@ final class Views {
 
     /** Page défilante centrée (largeur de lecture 1100 px) ; renvoie la colonne à remplir. */
     static VBox page(ScrollPane host) {
-        VBox col = new VBox(22);
+        VBox col = new VBox(18);
         col.getStyleClass().add("content");
-        col.setMaxWidth(1100);
+        col.setMaxWidth(1360);   // même largeur que la console (design v5)
         StackPane center = new StackPane(col);
         center.setAlignment(Pos.TOP_CENTER);
         host.setFitToWidth(true);
@@ -71,7 +71,8 @@ final class Views {
     }
 
     static VBox tile(String value, String caption, String cls) {
-        VBox t = new VBox(2, Ui.label(value, "summary-value"), Ui.label(caption, "category-label"));
+        // même lecture que les indicateurs de la console : libellé, puis chiffre
+        VBox t = new VBox(4, Ui.label(caption, "category-label", "kpi-label"), Ui.label(value, "summary-value"));
         t.getStyleClass().addAll("summary-tile", cls);
         t.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(t, Priority.ALWAYS);

@@ -1750,3 +1750,11 @@
 .nav-scroll, .nav-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
 .nav-scroll .scroll-bar:vertical { -fx-pref-width: 6; -fx-opacity: 0.5; }
 .nav-scroll .scroll-bar .thumb { -fx-background-color: rgba(255, 255, 255, 0.18); }
+/* tuiles de synthèse des anciens écrans : même lecture que les indicateurs (libellé puis chiffre) */
+.summary-tile .category-label.kpi-label { -fx-font-size: 12px; -fx-font-weight: 600; -fx-text-fill: -nf-muted; }
+.summary-expire .category-label.kpi-label { -fx-text-fill: -nf-red-text; }
+.summary-soon .category-label.kpi-label { -fx-text-fill: -nf-orange-text; }
+.segmented { -fx-background-radius: 8; -fx-background-color: -nf-fill; }
+.segmented-thumb { -fx-background-radius: 6; }
+.sidebar .nav-item { -fx-min-height: 30; -fx-pref-height: 30; }
+.sidebar .section-title { -fx-padding: 12 12 4 12; }

@@ -46,7 +46,7 @@ final class Vehicle360View extends ScrollPane {
         this.shell = shell;
         this.v = v;
         col = Views.page(this);
-        col.setMaxWidth(1180);
+        col.setMaxWidth(1360);
         load();
     }
 

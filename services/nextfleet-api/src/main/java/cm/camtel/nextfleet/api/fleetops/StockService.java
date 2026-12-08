@@ -86,6 +86,7 @@ public class StockService {
         AuthenticatedUser me = access.currentUser();
         List<UUID> scope = access.scopeFor("stock:write");
         UUID org = c.orgUnitId();
+        if (scope.isEmpty()) access.require("stock:write", me.orgUnitId(), "part", "new");   // 403 journalisé
         if (org == null) {
             if (scope.size() != 1) throw new IllegalArgumentException("Précisez l'entité du magasin.");
             org = scope.get(0);
