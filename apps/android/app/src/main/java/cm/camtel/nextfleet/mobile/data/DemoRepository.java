@@ -248,6 +248,51 @@ public final class DemoRepository implements Repository {
         return finish(missionId);
     }
 
+    // ---------------------------------------------------------------- carburant (données fictives, rien n'est envoyé)
+
+    @Override
+    public java.util.List<Models.VehicleRef> vehicles() {
+        require();
+        return java.util.List.of(new Models.VehicleRef("veh-7302", "CE 7302 RT", "Isuzu D-Max", "AVAILABLE"),
+                new Models.VehicleRef("veh-5520", "LT 5520 CE", "Renault Duster", "ON_MISSION"));
+    }
+
+    @Override
+    public java.util.List<Models.Supplier> suppliers() {
+        require();
+        return java.util.List.of(new Models.Supplier("sup-1", "Station Nlongkak (fictive)", "STATION"),
+                new Models.Supplier("sup-2", "Station Mvan (fictive)", "STATION"));
+    }
+
+    @Override
+    public java.util.List<Models.FuelOrder> fuelOrders() {
+        require();
+        return java.util.List.of(new Models.FuelOrder("fo-1", "BON-DEMO-0001", "veh-7302", "CE 7302 RT", "sup-1", "Station Nlongkak (fictive)",
+                "APPROVED", 60, 0, java.time.LocalDate.now(clock.getZone()).plusDays(5)));
+    }
+
+    @Override
+    public Models.FuelOrder requestFuel(String vehicleId, String supplierId, double liters, double amountXaf, java.time.LocalDate validUntil, String reason) {
+        require();
+        if (liters <= 0 || amountXaf <= 0) throw new RepositoryException(RepositoryException.Kind.VALIDATION, "Litres et montant doivent être positifs.");
+        return new Models.FuelOrder("fo-new", "BON-DEMO-0002", vehicleId, "CE 7302 RT", supplierId, "Station (fictive)", "SUBMITTED",
+                liters, 0, validUntil);
+    }
+
+    @Override
+    public void recordFill(String requestKey, String fuelOrderId, String exceptionReason, String vehicleId, String supplierId,
+                           java.time.Instant filledAt, Double odometerKm, double liters, double unitPriceXaf, boolean fullTank,
+                           String receiptReference, String receiptFileId) {
+        require();
+        if (liters <= 0 || unitPriceXaf <= 0) throw new RepositoryException(RepositoryException.Kind.VALIDATION, "Litres et prix doivent être positifs.");
+    }
+
+    @Override
+    public String upload(String purpose, String vehicleId, String fileName, byte[] content) {
+        require();
+        return "demo-file";
+    }
+
     @Override
     public Mission finish(String missionId) {
         Session s = require();
