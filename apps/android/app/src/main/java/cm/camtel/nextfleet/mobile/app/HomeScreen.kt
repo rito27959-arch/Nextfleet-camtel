@@ -63,9 +63,9 @@ enum class Tab(val label: String, val icon: ImageVector) {
 @Composable
 fun HomeScreen(
     session: Session, tab: Tab, onTab: (Tab) -> Unit, openThread: String?, onOpenThread: (String?) -> Unit,
-    onLogout: () -> Unit, onReplayOnboarding: () -> Unit, demoDrive: Boolean, autoStart: Boolean = false,
+    onLogout: () -> Unit, onReplayOnboarding: () -> Unit, demoDrive: Boolean, autoStart: Boolean = false, initialFuel: FuelMode? = null,
 ) {
-    var fuel by remember { mutableStateOf<Pair<FuelMode, String?>?>(null) }
+    var fuel by remember { mutableStateOf<Pair<FuelMode, String?>?>(initialFuel?.let { it to null }) }
     var done by remember { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AnimatedContent(tab, transitionSpec = {

@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         val initialThread = if (debug) intent.getStringExtra("captureThread") else null
         val demoDrive = debug && intent.getBooleanExtra("captureDrive", false)
         val autoStart = debug && intent.getBooleanExtra("captureStartMission", false)
+        val initialFuel = if (debug) FuelMode.entries.firstOrNull { it.name == intent.getStringExtra("captureFuel") } else null
         val start = when {
             captureScreen == "onboarding" -> Stage.ONBOARDING
             captureScreen == "login" -> Stage.LOGIN
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
                             if (session == null) LoginScreen { stage = Stage.HOME }
                             else HomeScreen(session, tab, { tab = it }, thread, { thread = it },
                                 onLogout = { NexFleetApp.get().logout(); stage = Stage.LOGIN },
-                                onReplayOnboarding = { stage = Stage.ONBOARDING }, demoDrive = demoDrive, autoStart = autoStart)
+                                onReplayOnboarding = { stage = Stage.ONBOARDING }, demoDrive = demoDrive, autoStart = autoStart, initialFuel = initialFuel)
                         }
                     }
                 }

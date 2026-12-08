@@ -27,6 +27,7 @@ start --es captureDemoLogin conducteur --ei captureTab 1 --ez captureDrive true;
 start --es captureDemoLogin conducteur --ei captureTab 2; shot 06-messages 5
 start --es captureDemoLogin conducteur --ei captureTab 2 --es captureThread conv-015; shot 07-fil-de-mission 6
 start --es captureDemoLogin conducteur --ei captureTab 3; shot 08-profil 4
+start --es captureDemoLogin conducteur --es captureFuel FILL; shot 08b-saisie-plein 5
 start --es captureDemoLogin gestionnaire --ei captureTab 0; shot 09-gestionnaire-missions 5
 start --es captureDemoLogin gestionnaire --ei captureTab 1; shot 10-conduite-hors-mission 4
 # GPS réel de bout en bout sur l'appareil : démarrage d'une mission (démonstration), positions injectées dans le
