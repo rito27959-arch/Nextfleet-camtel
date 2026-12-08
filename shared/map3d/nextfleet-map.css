@@ -1,0 +1,30 @@
+/* Carte 3D NexFleet : repères véhicules en HTML (lueur, onde, faisceau de cap), sans dépendance. */
+html, body, #map { margin: 0; width: 100%; height: 100%; background: #06101F; overflow: hidden; }
+body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib-inner { background: rgba(4, 11, 24, .72) !important; color: #9DB4D3 !important; font-size: 10px; }
+.maplibregl-ctrl-attrib a { color: #9DB4D3; }
+.maplibregl-ctrl-attrib-button { filter: invert(1); }
+#status { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+  background: rgba(7, 17, 34, .86); color: #CFE2FA; font-size: 12px; font-weight: 600; border: 1px solid rgba(120,180,255,.2); }
+.hidden { display: none; }
+
+.nf-veh { position: relative; width: 0; height: 0; cursor: pointer; }
+.nf-veh .wave, .nf-veh .halo, .nf-veh .core, .nf-veh .cone { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+.nf-veh .halo { width: 30px; height: 30px; background: var(--c); opacity: .28; filter: blur(2px); }
+.nf-veh .core { width: 13px; height: 13px; background: var(--c); border: 2.5px solid #fff; box-shadow: 0 0 14px var(--c), 0 2px 6px rgba(0,0,0,.6); }
+.nf-veh .wave { width: 16px; height: 16px; border: 2px solid var(--c); opacity: 0; }
+.nf-veh.moving .wave { animation: nfwave 1.9s cubic-bezier(.2,.8,.2,1) infinite; }
+@keyframes nfwave { 0% { width: 14px; height: 14px; opacity: .8; } 100% { width: 70px; height: 70px; opacity: 0; } }
+.nf-veh .cone { width: 0; height: 0; border-radius: 0; transform-origin: 0 0; }
+.nf-veh .cone::before { content: ""; position: absolute; left: -16px; top: -46px; width: 32px; height: 46px;
+  background: linear-gradient(to top, var(--c), transparent); clip-path: polygon(50% 100%, 0 0, 100% 0); opacity: .55; }
+.nf-veh .tag { position: absolute; left: 0; top: 16px; transform: translateX(-50%); white-space: nowrap; padding: 3px 10px;
+  border-radius: 999px; background: rgba(6,18,38,.88); border: 1px solid rgba(120,180,255,.28); color: #fff; font-size: 11.5px;
+  font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.45); letter-spacing: .01em; }
+.nf-veh .tag i { font-style: normal; font-weight: 700; color: #8FE8B9; margin-left: 6px; }
+.nf-veh.selected .tag { background: linear-gradient(#1A6FD6, #0057B8); border-color: rgba(255,255,255,.4); }
+.nf-veh.selected .tag i { color: #fff; }
+.nf-veh.selected .halo { width: 44px; height: 44px; opacity: .45; }
+.nf-veh.selected .core { width: 16px; height: 16px; }
+.nf-veh.stale .core { box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .nf-veh.moving .wave { animation: none; } }

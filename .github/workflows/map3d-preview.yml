@@ -1,0 +1,32 @@
+name: carte-3d-captures
+# Captures de la carte 3D (vraies tuiles OpenFreeMap + relief AWS) publiées sur la branche captures-3d.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["shared/map3d/**", "tools/map3d/**", ".github/workflows/map3d-preview.yml"]
+permissions:
+  contents: write
+jobs:
+  captures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Style synchronisé
+        run: python3 tools/map3d_style.py --check
+      - name: Playwright
+        run: |
+          pip install --quiet playwright==1.49.1
+          python3 -m playwright install --with-deps chromium
+      - name: Captures
+        run: python3 tools/map3d/preview.py map3d-shots
+      - name: Publier sur la branche captures-3d
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan captures-3d
+          git rm -rfq --cached . >/dev/null
+          git add -f map3d-shots
+          git commit -qm "Captures 3D ${GITHUB_SHA::7}"
+          git push -qf origin captures-3d
