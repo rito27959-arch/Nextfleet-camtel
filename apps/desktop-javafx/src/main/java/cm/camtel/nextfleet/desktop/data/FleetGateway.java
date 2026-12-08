@@ -461,6 +461,13 @@ public interface FleetGateway {
         throw notYet("L'envoi de pièces jointes");
     }
 
+    // ------------------------------------------------------------------ lot 3 : gestion de parc
+
+    /** Réservations, sinistres, contraventions, magasin, entretien préventif et analyses. */
+    default ParcGateway parc() {
+        throw notYet("La gestion de parc");
+    }
+
     static GatewayException notYet(String what) {
         return new GatewayException(GatewayException.Kind.SERVER, what + " n'est pas disponible dans ce mode.");
     }

@@ -30,7 +30,14 @@ public enum Permission {
     MAINTENANCE_VALIDATE("maintenance:validate", "Valider techniquement une intervention"),
     COST_READ("cost:read", "Consulter coûts et dépenses"),
     REPORT_EXPORT("report:export", "Exporter des rapports"),
-    ASSISTANT_USE("assistant:use", "Interroger l'assistant (lecture seule)");
+    ASSISTANT_USE("assistant:use", "Interroger l'assistant (lecture seule)"),
+    // V11 : gestion de parc
+    BOOKING_REQUEST("booking:request", "Réserver un véhicule de pool"),
+    BOOKING_APPROVE("booking:approve", "Valider les réservations et remettre les clés"),
+    INCIDENT_DECLARE("incident:declare", "Déclarer un sinistre ou un dommage"),
+    INCIDENT_MANAGE("incident:manage", "Instruire les sinistres (expertise, assurance, clôture)"),
+    FINE_MANAGE("fine:manage", "Enregistrer et suivre les contraventions"),
+    STOCK_WRITE("stock:write", "Gérer le stock de pièces détachées");
 
     public final String code;
     public final String label;

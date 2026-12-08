@@ -1306,6 +1306,19 @@ public final class HttpFleetGateway implements FleetGateway {
                 n.path("direction").asText(null), n.path("siteLabel").asText(null));
     }
 
+    private ParcGateway parc;
+
+    @Override
+    public ParcGateway parc() {
+        if (parc == null) parc = new HttpParcGateway(this::call, json);
+        return parc;
+    }
+
+    /** Appel authentifié pour les passerelles annexes (même gestion des erreurs, du cache et de la compression). */
+    JsonNode call(String method, String path, JsonNode body) {
+        return send(method, path, body, true);
+    }
+
     private JsonNode send(String method, String path, JsonNode body, boolean auth) {
         HttpRequest.Builder b = HttpRequest.newBuilder(base.resolve(path))
                 .timeout(Duration.ofSeconds(20))

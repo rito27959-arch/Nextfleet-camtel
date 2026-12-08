@@ -671,6 +671,13 @@ public final class DemoFleetGateway implements FleetGateway {
     // ------------------------------------------------------------------ production (données fictives de formation)
 
     private DemoProduction prod;
+    private DemoParc parc;
+
+    @Override
+    public ParcGateway parc() {
+        if (parc == null) parc = new DemoParc(clock, vehicles, drivers, () -> session, this::pause);
+        return parc;
+    }
 
     private DemoProduction prod() {
         if (prod == null) prod = new DemoProduction(clock, vehicles);
