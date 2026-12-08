@@ -1,6 +1,14 @@
 package cm.camtel.nextfleet.mobile.app
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -57,18 +65,29 @@ fun HomeScreen(
     session: Session, tab: Tab, onTab: (Tab) -> Unit, openThread: String?, onOpenThread: (String?) -> Unit,
     onLogout: () -> Unit, onReplayOnboarding: () -> Unit, demoDrive: Boolean, autoStart: Boolean = false,
 ) {
+    var fuel by remember { mutableStateOf<Pair<FuelMode, String?>?>(null) }
+    var done by remember { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AnimatedContent(tab, transitionSpec = {
             (fadeIn(tween(220)) + scaleIn(initialScale = 0.98f, animationSpec = tween(260))) togetherWith fadeOut(tween(120))
         }, label = "tab") { t ->
             when (t) {
-                Tab.MISSIONS -> MissionsScreen(session, onDrive = { onTab(Tab.DRIVE) }, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) }, autoStart = autoStart)
+                Tab.MISSIONS -> MissionsScreen(session, onDrive = { onTab(Tab.DRIVE) }, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) }, autoStart = autoStart,
+                    onFuel = { m, reg -> fuel = m to reg })
                 Tab.DRIVE -> DriveScreen(demoDrive)
                 Tab.MESSAGES -> MessagesScreen(openThread, onOpenThread)
                 Tab.PROFILE -> ProfileScreen(session, onLogout, onReplayOnboarding)
             }
         }
         TabBar(tab, onTab, dark = tab == Tab.DRIVE, modifier = Modifier.align(Alignment.BottomCenter))
+        AnimatedVisibility(fuel != null, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            val f = fuel
+            if (f != null) FuelScreen(f.first, f.second) { msg -> fuel = null; done = msg }
+        }
+    }
+    done?.let { msg ->
+        AlertDialog(onDismissRequest = { done = null }, confirmButton = { TextButton({ done = null }) { Text("OK") } },
+            title = { Text("C'est fait") }, text = { Text(msg) })
     }
 }
 

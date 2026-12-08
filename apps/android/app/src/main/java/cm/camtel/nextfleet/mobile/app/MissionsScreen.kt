@@ -73,7 +73,7 @@ private val WHEN = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", Locale.FRAN
  * Démarrage : information explicite sur la localisation + relevé du compteur, puis autorisations Android.
  */
 @Composable
-fun MissionsScreen(session: Session, onDrive: () -> Unit, onThread: (String) -> Unit, autoStart: Boolean = false) {
+fun MissionsScreen(session: Session, onDrive: () -> Unit, onThread: (String) -> Unit, autoStart: Boolean = false, onFuel: (FuelMode, String?) -> Unit = { _, _ -> }) {
     val ctx = LocalContext.current
     val activity = ctx as Activity
     val scope = rememberCoroutineScope()
@@ -161,7 +161,7 @@ fun MissionsScreen(session: Session, onDrive: () -> Unit, onThread: (String) -> 
                 if (session.can(Permission.MISSION_DRIVE) && active == null) TintedButton("Démarrer") { starting = m }
             })
         }
-        item { FieldTiles(session, active?.registration ?: authorized.firstOrNull()?.registration, activity) }
+        item { FieldTiles(session, active?.registration ?: authorized.firstOrNull()?.registration, activity) { onFuel(it, active?.registration ?: authorized.firstOrNull()?.registration) } }
         if (others.isNotEmpty()) item { SectionTitle("Historique") }
         items(others, key = { it.id }) { m -> MissionCard(m, trailing = {}) }
     }
@@ -283,13 +283,11 @@ private fun MissionCard(m: Models.Mission, trailing: @Composable () -> Unit) {
 }
 
 @Composable
-private fun FieldTiles(session: Session, registration: String?, activity: Activity) {
+private fun FieldTiles(session: Session, registration: String?, activity: Activity, onFuel: (FuelMode) -> Unit) {
     data class T(val label: String, val sub: String, val color: Color, val glyph: String, val go: () -> Unit)
     val tiles = buildList {
-        if (session.can(Permission.FUEL_ORDER_CREATE)) add(T("Bon carburant", "demander un bon", Color(0xFF1A6FD6), "⛽") {
-            activity.startActivity(FieldActivity.open(activity, FieldActivity.FUEL)) })
-        if (session.can(Permission.FUEL_FILL_CREATE)) add(T("Saisir un plein", "compteur et reçu", Color(0xFF16A34A), "＋") {
-            activity.startActivity(FieldActivity.open(activity, FieldActivity.FILL)) })
+        if (session.can(Permission.FUEL_ORDER_CREATE)) add(T("Bon carburant", "demander un bon", Color(0xFF1A6FD6), "⛽") { onFuel(FuelMode.ORDER) })
+        if (session.can(Permission.FUEL_FILL_CREATE)) add(T("Saisir un plein", "compteur et reçu", Color(0xFF16A34A), "＋") { onFuel(FuelMode.FILL) })
         if (session.can(Permission.MISSION_DRIVE) || session.can(Permission.MAINTENANCE_WRITE)) add(T("Signaler une panne", "à l'atelier", Color(0xFFE8692A), "!") {
             activity.startActivity(FieldActivity.open(activity, FieldActivity.WORK)) })
         if (session.can(Permission.MISSION_DRIVE) || session.can(Permission.MAINTENANCE_WRITE)) add(T("Contrôle", "avant départ", Color(0xFF5B3FD6), "✓") {
