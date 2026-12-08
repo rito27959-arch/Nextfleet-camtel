@@ -183,6 +183,10 @@ public final class Map3DView extends StackPane {
         js("nf.select(" + q(id) + "," + fly + ");");
     }
 
+    public void fitTrack() {
+        js("nf.fitTrack();");
+    }
+
     public void fitAll() {
         js("nf.fitAll();");
     }

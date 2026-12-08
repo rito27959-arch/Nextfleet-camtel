@@ -27,6 +27,7 @@
   const vehicles = new Map();   // id -> {marker, el, data}
   let selected = null;
   let padding = { top: 40, right: 40, bottom: 40, left: 40 };
+  let lastTrack = [];
 
   map.on("error", (e) => {
     const m = (e && e.error && e.error.message) || "";
@@ -138,6 +139,7 @@
     setTrack(latLons) {
       whenReady(() => {
         const coords = latLons.map((p) => [p[1], p[0]]);
+        lastTrack = coords;
         map.getSource("track").setData(coords.length > 1 ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } } : empty());
       });
     },
@@ -161,6 +163,16 @@
         const b = new maplibregl.LngLatBounds();
         vehicles.forEach((r) => b.extend([r.data.lon, r.data.lat]));
         map.fitBounds(b, { padding, maxZoom: 12.5, pitch: 50, bearing: 0, duration: reduced ? 0 : 2400 });
+      });
+    },
+    /** Cadre la trace de mission (inclinée) ; sans trace, ne fait rien. */
+    fitTrack() {
+      whenReady(() => {
+        const coords = lastTrack;
+        if (!coords || coords.length < 2) return;
+        const b = new maplibregl.LngLatBounds();
+        coords.forEach((c) => b.extend(c));
+        map.fitBounds(b, { padding, maxZoom: 16, pitch: 58, bearing: -20, duration: reduced ? 0 : 2600 });
       });
     },
     /** Marges réservées aux panneaux de l'hôte posés sur la carte. */

@@ -53,7 +53,18 @@ final class AssistantView extends BorderPane {
         badges.setAlignment(Pos.CENTER_LEFT);
         Label sub = Ui.label("Réponses chiffrées, avec période, filtres et sources. L'assistant ne modifie jamais NexFleet.", "body", "muted");
         sub.setWrapText(true);
-        VBox head = new VBox(8, title, badges, sub);
+        // orbe de l'assistant : sphère bleue lumineuse qui respire (décor ; aucune donnée)
+        javafx.scene.shape.Circle orb = new javafx.scene.shape.Circle(26);
+        orb.getStyleClass().add("assistant-orb");
+        javafx.scene.shape.Circle orbGlow = new javafx.scene.shape.Circle(34);
+        orbGlow.getStyleClass().add("assistant-orb-glow");
+        StackPane orbPane = new StackPane(orbGlow, orb, Icons.stroke(Icons.SPARK, 22, "white"));
+        orbPane.setMinSize(72, 72);
+        orbPane.setMaxSize(72, 72);
+        if (!Motion.isReduced()) Motion.pulse(orbGlow, 0.35, javafx.util.Duration.millis(2200));
+        HBox titleRow = new HBox(16, orbPane, new VBox(6, title, badges));
+        titleRow.setAlignment(Pos.CENTER_LEFT);
+        VBox head = new VBox(10, titleRow, sub);
         head.setPadding(new Insets(28, 32, 12, 32));
         head.setMaxWidth(820);
         StackPane headWrap = new StackPane(head);
@@ -77,10 +88,14 @@ final class AssistantView extends BorderPane {
         feed.heightProperty().addListener((o, a, b) -> scroll.setVvalue(1.0));
         setCenter(scroll);
 
-        FlowPane chips = new FlowPane(8, 8);
+        javafx.scene.layout.TilePane chips = new javafx.scene.layout.TilePane(10, 10);
+        chips.setPrefColumns(2);
+        chips.setPrefTileWidth(390);
         for (String s : SUGGESTIONS) {
-            Button b = new Button(s);
-            b.getStyleClass().add("suggestion");
+            Button b = new Button(s, Icons.stroke(Icons.SPARK, 15, "-nf-accent-text"));
+            b.getStyleClass().addAll("suggestion", "suggestion-card");
+            b.setMaxWidth(Double.MAX_VALUE);
+            b.setWrapText(true);
             b.setOnAction(e -> ask(s));
             Motion.pressable(b);
             chips.getChildren().add(b);
@@ -106,12 +121,12 @@ final class AssistantView extends BorderPane {
         });
         Motion.pressable(send);
         HBox composer = new HBox(10, input, send);
-        composer.getStyleClass().add("composer");
+        composer.getStyleClass().addAll("composer", "composer-capsule");
         composer.setMaxWidth(820);
         StackPane cw = new StackPane(composer);
         cw.getStyleClass().add("composer");
         cw.setPadding(Insets.EMPTY);
-        composer.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;");
+        cw.setStyle("-fx-padding: 8 32 18 32;");
         setBottom(cw);
         Platform.runLater(input::requestFocus);
     }

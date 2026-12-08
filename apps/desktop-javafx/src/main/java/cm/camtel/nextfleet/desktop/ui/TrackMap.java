@@ -139,6 +139,47 @@ final class TrackMap extends StackPane {
         setAccessibleText("Carte du trajet de la mission");
     }
 
+    /** Vue 3D (Chromium intégré) superposée pendant une mission EN COURS ; la relecture des missions terminées reste en 2D. */
+    private cm.camtel.nextfleet.desktop.map3d.Map3DView map3d;
+    private boolean map3dTried;
+
+    private void update3d() {
+        if (!live || fixes.isEmpty()) {
+            if (map3d != null) map3d.setVisible(false);
+            return;
+        }
+        if (map3d == null && !map3dTried) {
+            map3dTried = true;
+            map3d = cm.camtel.nextfleet.desktop.map3d.Map3DView.create();
+            if (map3d != null) {
+                getChildren().add(1, map3d);
+                map3d.setPadding(70, 60, 60, 60);
+                map3d.onFailure(msg -> map3d.setVisible(false));
+                javafx.application.Platform.runLater(map3d::start);
+            }
+        }
+        if (map3d == null) return;
+        map3d.setVisible(true);
+        Object key = fixes.get(0).recordedAt();
+        if (!key.equals(track3dKey)) {
+            track3dKey = key;
+            animateNext3d = true;
+        }
+        List<double[]> pts = new ArrayList<>();
+        for (GpsFix f : fixes) pts.add(new double[]{f.latitude(), f.longitude()});
+        GpsFix last = fixes.get(fixes.size() - 1);
+        map3d.setTrack(pts);
+        map3d.setVehicles(List.of(new cm.camtel.nextfleet.desktop.map3d.Map3DView.Vehicle("mission", "Position actuelle", last.latitude(), last.longitude(),
+                last.speedMps() == null ? null : last.speedMps() * 3.6, null, "EN_MOUVEMENT", "En mouvement")));
+        if (animateNext3d) {
+            animateNext3d = false;
+            map3d.fitTrack();
+        }
+    }
+
+    private boolean animateNext3d = true;
+    private Object track3dKey;
+
     void setTrack(List<GpsFix> fixes, List<TrackAnalyzer.Stop> stops, boolean live, String statusText) {
         boolean first = this.fixes.isEmpty() && animateNext;
         this.fixes = List.copyOf(fixes);
@@ -152,6 +193,7 @@ final class TrackMap extends StackPane {
         status.setGraphicTextGap(6);
         redraw(first && !fixes.isEmpty());
         if (!fixes.isEmpty()) animateNext = false;
+        update3d();
     }
 
     private static Circle liveDot() {

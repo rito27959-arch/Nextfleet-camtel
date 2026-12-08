@@ -1439,3 +1439,16 @@
 .chart-series-area-fill { -fx-fill: linear-gradient(to bottom, rgba(31, 122, 224, 0.26), rgba(31, 122, 224, 0.0)); }
 .chart-series-line { -fx-stroke: #1F7AE0; }
 .root.dark { -nf-glass-accent: #6CB4FF; }
+
+/* ---------- assistant */
+.assistant-orb { -fx-fill: radial-gradient(center 35% 30%, radius 75%, #8FDBFF 0%, #1F7AE0 45%, #0B2447 100%);
+                 -fx-effect: dropshadow(gaussian, rgba(31, 122, 224, 0.6), 24, 0.2, 0, 4); }
+.assistant-orb-glow { -fx-fill: rgba(43, 179, 243, 0.22); }
+.suggestion-card {
+    -fx-background-color: -nf-surface; -fx-background-radius: 18; -fx-border-color: -nf-border; -fx-border-radius: 18;
+    -fx-padding: 14 16; -fx-alignment: center-left; -fx-font-size: 14px; -fx-font-weight: 600; -fx-text-fill: -nf-text;
+    -fx-min-height: 64; -fx-graphic-text-gap: 12; -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(10, 40, 90, 0.06), 14, 0, 0, 3);
+}
+.suggestion-card:hover { -fx-border-color: -nf-accent; -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.16), 20, 0, 0, 6); }
+.answer-card { -fx-background-radius: 22; -fx-border-radius: 22; }
