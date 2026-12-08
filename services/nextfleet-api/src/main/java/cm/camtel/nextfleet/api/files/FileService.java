@@ -40,13 +40,17 @@ public class FileService {
             "INSPECTION", List.of("maintenance:write"),
             "FUEL_RECEIPT", List.of("fuel_fill:create", "fuel_order:approve"),
             "VEHICLE_DOCUMENT", List.of("vehicle:write"),
-            "DRIVER_DOCUMENT", List.of("driver:write"));
+            "DRIVER_DOCUMENT", List.of("driver:write"),
+            "INCIDENT", List.of("incident:declare", "incident:manage"),
+            "FINE", List.of("fine:manage"));
     private static final Map<String, List<String>> READ = Map.of(
             "MAINTENANCE", List.of("vehicle:read", "maintenance:write", "cost:read"),
             "INSPECTION", List.of("vehicle:read", "maintenance:write"),
             "FUEL_RECEIPT", List.of("fuel_order:approve", "cost:read", "audit:read"),
             "VEHICLE_DOCUMENT", List.of("vehicle:read"),
-            "DRIVER_DOCUMENT", List.of("driver:read"));
+            "DRIVER_DOCUMENT", List.of("driver:read"),
+            "INCIDENT", List.of("vehicle:read", "incident:manage"),
+            "FINE", List.of("fine:manage", "cost:read", "audit:read"));
 
     private final NamedParameterJdbcTemplate jdbc;
     private final AccessService access;

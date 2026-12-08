@@ -387,6 +387,86 @@ SELECT pg_temp.expect_error('NF-26 réimport de la même ligne sans doublon',
    VALUES (2026, '00000000-0000-0000-0000-0000000000a1', 'FREINAGE', 'x', 'plan_2026.xlsx', 12, gen_random_uuid())$$,
  'budget_plan_line_fiscal_year_org_unit_id_source_file_source_key');
 
+-- ------------------------------------------------------------------ V11 réservations, sinistres, amendes, pièces, plans
+INSERT INTO vehicle_booking(id, reference, vehicle_id, org_unit_id, requested_by, driver_id, period, purpose, is_demo) VALUES
+ ('00000000-0000-0000-0000-000000000b01','RES-T-1','00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a1',
+  '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-0000000000c1', tstzrange('2027-01-10 08:00+01','2027-01-10 18:00+01'), 'Réunion Mbalmayo', true),
+ ('00000000-0000-0000-0000-000000000b02','RES-T-2','00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a1',
+  '00000000-0000-0000-0000-000000000001', NULL, tstzrange('2027-01-10 14:00+01','2027-01-11 10:00+01'), 'Visite de site', true);
+SELECT pg_temp.expect_error('RES-01 le demandeur ne valide pas sa propre réservation',
+ $$UPDATE vehicle_booking SET status = 'APPROUVEE', decided_by = requested_by, decided_at = now() WHERE reference = 'RES-T-1'$$, 'check');
+UPDATE vehicle_booking SET status = 'APPROUVEE', decided_by = '00000000-0000-0000-0000-000000000001', decided_at = now() WHERE reference = 'RES-T-1';
+SELECT pg_temp.expect_error('RES-02 deux réservations validées du même véhicule ne se chevauchent pas',
+ $$UPDATE vehicle_booking SET status = 'APPROUVEE', decided_by = '00000000-0000-0000-0000-000000000002', decided_at = now() WHERE reference = 'RES-T-2'$$,
+ 'ex_booking_overlap');
+SELECT pg_temp.expect_error('RES-03 refus sans motif interdit',
+ $$UPDATE vehicle_booking SET status = 'REFUSEE', decided_by = '00000000-0000-0000-0000-000000000002', decided_at = now() WHERE reference = 'RES-T-2'$$, 'check');
+UPDATE vehicle_booking SET status = 'REMISE', handed_over_at = '2027-01-10 08:05+01', handed_over_by = '00000000-0000-0000-0000-000000000001',
+       odometer_out_km = 45100, fuel_out_pct = 80 WHERE reference = 'RES-T-1';
+SELECT pg_temp.expect_error('RES-04 retour avec un compteur qui recule refusé',
+ $$UPDATE vehicle_booking SET status = 'RETOURNEE', returned_at = '2027-01-10 17:00+01', odometer_in_km = 45000 WHERE reference = 'RES-T-1'$$, 'check');
+UPDATE vehicle_booking SET status = 'RETOURNEE', returned_at = '2027-01-10 17:00+01', odometer_in_km = 45230, fuel_in_pct = 55 WHERE reference = 'RES-T-1';
+SELECT pg_temp.expect_true('RES-05 une réservation rendue libère le créneau',
+ (SELECT count(*) = 1 FROM vehicle_booking WHERE status = 'RETOURNEE'));
+SELECT pg_temp.expect_error('RES-06 réservation non effaçable', $$DELETE FROM vehicle_booking$$, 'ajout seul');
+
+INSERT INTO vehicle_incident(id, reference, vehicle_id, org_unit_id, driver_id, kind, severity, occurred_at, description, declared_by, is_demo) VALUES
+ ('00000000-0000-0000-0000-000000000c01','SIN-T-1','00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a1',
+  '00000000-0000-0000-0000-0000000000c1','DOMMAGE','MINEUR', now() - interval '2 days', 'Rétroviseur gauche cassé en stationnement', '00000000-0000-0000-0000-000000000003', true);
+SELECT pg_temp.expect_error('SIN-01 tiers impliqué sans coordonnées refusé',
+ $$UPDATE vehicle_incident SET third_party = true WHERE reference = 'SIN-T-1'$$, 'check');
+SELECT pg_temp.expect_error('SIN-02 clôture sans coût final refusée',
+ $$UPDATE vehicle_incident SET status = 'CLOS', closed_by = '00000000-0000-0000-0000-000000000001', closed_at = now() WHERE reference = 'SIN-T-1'$$, 'check');
+SELECT pg_temp.expect_error('SIN-03 remboursement de l''assureur supérieur au coût refusé',
+ $$UPDATE vehicle_incident SET final_cost_xaf = 50000, insurer_paid_xaf = 60000 WHERE reference = 'SIN-T-1'$$, 'check');
+UPDATE vehicle_incident SET status = 'CLOS', final_cost_xaf = 45000, closed_by = '00000000-0000-0000-0000-000000000001', closed_at = now()
+ WHERE reference = 'SIN-T-1';
+SELECT pg_temp.expect_error('SIN-04 sinistre non effaçable', $$DELETE FROM vehicle_incident$$, 'ajout seul');
+
+INSERT INTO traffic_fine(vehicle_id, org_unit_id, driver_id, driver_source, offence_at, offence, amount_xaf, notice_number, recorded_by, is_demo)
+VALUES ('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000c1','RESERVATION',
+        '2027-01-10 11:00+01','Excès de vitesse', 25000, 'PV-T-1', '00000000-0000-0000-0000-000000000001', true);
+SELECT pg_temp.expect_error('AMD-01 même avis de contravention saisi deux fois refusé',
+ $$INSERT INTO traffic_fine(vehicle_id, org_unit_id, driver_source, offence_at, offence, amount_xaf, notice_number, recorded_by, is_demo)
+   VALUES ('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a1','INCONNU', now(), 'Stationnement', 5000, 'PV-T-1',
+           '00000000-0000-0000-0000-000000000001', true)$$, 'ux_fine_notice');
+SELECT pg_temp.expect_error('AMD-02 « payée » exige la date de paiement',
+ $$UPDATE traffic_fine SET status = 'PAYEE' WHERE notice_number = 'PV-T-1'$$, 'check');
+SELECT pg_temp.expect_error('AMD-03 conducteur retrouvé obligatoire sauf « inconnu »',
+ $$INSERT INTO traffic_fine(vehicle_id, org_unit_id, driver_source, offence_at, offence, amount_xaf, recorded_by, is_demo)
+   VALUES ('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a1','MISSION', now(), 'Feu rouge', 25000,
+           '00000000-0000-0000-0000-000000000001', true)$$, 'check');
+
+INSERT INTO part(id, org_unit_id, reference, label, category, min_quantity, is_demo) VALUES
+ ('00000000-0000-0000-0000-000000000e01','00000000-0000-0000-0000-0000000000a1','FH-90915','Filtre à huile Hilux','FILTRE', 4, true);
+SELECT pg_temp.expect_error('STK-01 référence normalisée unique par entité',
+ $$INSERT INTO part(org_unit_id, reference, label, category, is_demo) VALUES ('00000000-0000-0000-0000-0000000000a1','fh 90915','Filtre','FILTRE',true)$$,
+ 'ux_part_reference');
+INSERT INTO part_movement(part_id, kind, quantity, unit_cost_xaf, author_id, is_demo)
+VALUES ('00000000-0000-0000-0000-000000000e01','ENTREE', 6, 7500, '00000000-0000-0000-0000-000000000001', true);
+INSERT INTO part_movement(part_id, kind, quantity, vehicle_id, author_id, is_demo)
+VALUES ('00000000-0000-0000-0000-000000000e01','SORTIE', -4, '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000001', true);
+SELECT pg_temp.expect_error('STK-02 stock jamais négatif',
+ $$INSERT INTO part_movement(part_id, kind, quantity, author_id, is_demo)
+   VALUES ('00000000-0000-0000-0000-000000000e01','SORTIE', -3, '00000000-0000-0000-0000-000000000001', true)$$, 'STOCK_INSUFFISANT');
+SELECT pg_temp.expect_true('STK-03 stock = entrées − sorties ; dernier coût unitaire retenu',
+ (SELECT sum(quantity) = 2 FROM part_movement WHERE part_id = '00000000-0000-0000-0000-000000000e01')
+ AND (SELECT last_unit_cost_xaf = 7500 FROM part WHERE id = '00000000-0000-0000-0000-000000000e01'));
+SELECT pg_temp.expect_error('STK-04 mouvement non modifiable', $$UPDATE part_movement SET quantity = 10$$, 'ajout seul');
+SELECT pg_temp.expect_error('STK-05 ajustement sans motif refusé',
+ $$INSERT INTO part_movement(part_id, kind, quantity, author_id, is_demo)
+   VALUES ('00000000-0000-0000-0000-000000000e01','AJUSTEMENT', 1, '00000000-0000-0000-0000-000000000001', true)$$, 'check');
+
+SELECT pg_temp.expect_error('PLN-01 plan sans périodicité refusé',
+ $$INSERT INTO service_plan(vehicle_id, task, created_by, is_demo)
+   VALUES ('00000000-0000-0000-0000-0000000000b1','Courroie','00000000-0000-0000-0000-000000000001', true)$$, 'check');
+INSERT INTO service_plan(vehicle_id, task, every_km, every_months, created_by, is_demo)
+VALUES ('00000000-0000-0000-0000-0000000000b1','Courroie de distribution', 100000, 60, '00000000-0000-0000-0000-000000000001', true);
+SELECT pg_temp.expect_error('PLN-02 même tâche active en double refusée',
+ $$INSERT INTO service_plan(vehicle_id, task, every_km, created_by, is_demo)
+   VALUES ('00000000-0000-0000-0000-0000000000b1',' courroie de distribution', 90000, '00000000-0000-0000-0000-000000000001', true)$$,
+ 'ux_service_plan_task');
+
 -- ------------------------------------------------------------------ bilan
 \o
 SELECT count(*) AS tests_reussis FROM test_result;

@@ -88,6 +88,9 @@ public class ApiExceptionHandler {
         String detail = msg.contains("ux_vehicle_registration") ? "Cette immatriculation existe déjà (y compris archivée)."
                 : msg.contains("ux_vehicle_vin") ? "Ce numéro de châssis existe déjà."
                 : msg.contains("ux_fuel_fill_receipt") ? "Ce reçu a déjà été saisi pour ce fournisseur (CAR-02)."
+                : msg.contains("ux_fine_notice") ? "Cet avis de contravention a déjà été enregistré."
+                : msg.contains("ux_part_reference") ? "Cette référence de pièce existe déjà dans cette entité."
+                : msg.contains("ux_service_plan_task") ? "Ce véhicule a déjà un plan actif pour cette tâche."
                 : "Cet enregistrement existe déjà.";
         return problem(HttpStatus.CONFLICT, "DUPLICATE", detail);
     }
@@ -97,6 +100,12 @@ public class ApiExceptionHandler {
     ProblemDetail integrity(DataIntegrityViolationException e) {
         String msg = String.valueOf(e.getMostSpecificCause().getMessage());
         String firstLine = msg.lines().findFirst().orElse("").replaceFirst("^ERROR:\\s*", "");
+        if (firstLine.startsWith("STOCK_INSUFFISANT")) {
+            return problem(HttpStatus.CONFLICT, "STOCK", "Stock insuffisant pour cette sortie.");
+        }
+        if (msg.contains("ex_booking_overlap")) {
+            return problem(HttpStatus.CONFLICT, "BOOKING_CONFLICT", "Ce véhicule est déjà réservé sur ce créneau.");
+        }
         boolean businessMessage = firstLine.matches("^(CAR-|GPS|NF-|Transition|Chat|3D).*");
         return problem(HttpStatus.UNPROCESSABLE_ENTITY, "INTEGRITY",
                 businessMessage ? firstLine : "La demande viole une règle d'intégrité des données.");
