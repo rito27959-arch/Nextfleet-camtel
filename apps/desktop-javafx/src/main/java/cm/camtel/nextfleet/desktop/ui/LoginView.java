@@ -47,7 +47,7 @@ public final class LoginView extends StackPane {
         Label sub = Ui.label("Disponibilité, coûts et alertes du parc automobile CAMTEL. L'essentiel, au même endroit.", "body", "muted");
         sub.setWrapText(true);
         Label unit = Ui.label("Business Unit Transport", "footnote", "muted");
-        HBox camtel = new HBox(12, Brand.camtelLogo(22, true), unit);
+        HBox camtel = new HBox(12, Brand.camtelLogo(40, true), unit);
         camtel.setAlignment(Pos.CENTER_LEFT);
         HBox chips = new HBox(8, brandChip("Suivi GPS en mission"), brandChip("Échéances"), brandChip("Coûts"));
         VBox brandContent = new VBox(24, brandRow, Ui.spacer(), pitch, sub, chips, Ui.spacer(), camtel);

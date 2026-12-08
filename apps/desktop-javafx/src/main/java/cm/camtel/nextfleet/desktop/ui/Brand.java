@@ -42,15 +42,18 @@ public final class Brand {
 
     /** Logo officiel CAMTEL s'il a été déposé, sinon le mot « CAMTEL » (texte, pas un dessin du logo). */
     public static Node camtelLogo(double height, boolean onDark) {
-        Image img = load(onDark ? "camtel-logo-blanc.png" : "camtel-logo.png");
-        if (img == null && onDark) img = load("camtel-logo.png");
+        // image rééchantillonnée à la taille d'affichage (×2 pour les écrans haute densité) : un simple
+        // redimensionnement de l'ImageView crénèle fortement ce logo fin
+        double px = Math.ceil(height * 2);
+        Image img = load(onDark ? "camtel-logo-blanc.png" : "camtel-logo.png", px);
+        if (img == null && onDark) img = load("camtel-logo.png", px);
         if (img != null) {
             ImageView v = new ImageView(img);
             v.setPreserveRatio(true);
             v.setSmooth(true);
             v.setFitHeight(height);
             v.setAccessibleText("CAMTEL");
-            if (!onDark || load("camtel-logo-blanc.png") != null) return v;
+            if (!onDark || load("camtel-logo-blanc.png", 0) != null) return v;
             // logo officiel (cyan et gris) posé sur une pastille blanche quand le fond est sombre : jamais recoloré
             javafx.scene.layout.StackPane tile = new javafx.scene.layout.StackPane(v);
             tile.getStyleClass().add("camtel-logo-tile");
@@ -70,10 +73,10 @@ public final class Brand {
         return Brand.class.getResource(DIR + "camtel-logo.png") != null;
     }
 
-    private static Image load(String name) {
+    private static Image load(String name, double size) {
         try (InputStream in = Brand.class.getResourceAsStream(DIR + name)) {
             if (in == null) return null;
-            Image i = new Image(in);
+            Image i = size > 0 ? new Image(in, size, size, true, true) : new Image(in);
             return i.isError() ? null : i;
         } catch (Exception e) {
             return null;

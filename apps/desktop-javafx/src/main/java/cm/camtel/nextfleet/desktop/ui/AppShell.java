@@ -342,7 +342,7 @@ public final class AppShell extends StackPane {
         StackPane mark = Ui.symbolTile(Icons.GAUGE, "tile-mint");
         cm.camtel.nextfleet.domain.security.Role role = session.primaryRole();
         if (role != null) mark = RoleUi.symbol(role);
-        VBox who = new VBox(2, Brand.camtelLogo(20, true), Ui.label(role == null ? "Gestion de flotte" : role.label, "muted", "t-12"));
+        VBox who = new VBox(2, Brand.camtelLogo(30, true), Ui.label(role == null ? "Gestion de flotte" : role.label, "muted", "t-12"));
         HBox footer = new HBox(10, mark, who);
         footer.setAlignment(Pos.CENTER_LEFT);
         footer.getStyleClass().add("sidebar-footer");
