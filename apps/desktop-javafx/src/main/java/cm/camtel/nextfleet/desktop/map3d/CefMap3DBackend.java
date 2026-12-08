@@ -36,7 +36,26 @@ public final class CefMap3DBackend implements Map3DBackend {
     private NfOsrBrowser browser;
     private int[] pixels = new int[0];
 
+    private static volatile Throwable initFailure;
+
+    /** Appelée au démarrage sous Linux (avant GTK/JavaFX) : construit CefApp une fois pour toutes. */
+    public static void preinit() {
+        try {
+            app();
+        } catch (Throwable t) {
+            initFailure = t;
+            System.err.println("Carte 3D : Chromium non initialisé — " + describe(t));
+        }
+    }
+
+    static String describe(Throwable t) {
+        Throwable c = t;
+        while ((c instanceof java.lang.reflect.InvocationTargetException || c.getCause() != null && c.getMessage() == null) && c.getCause() != null) c = c.getCause();
+        return c.getClass().getSimpleName() + (c.getMessage() == null ? "" : " — " + c.getMessage());
+    }
+
     private static synchronized CefApp app() throws Exception {
+        if (initFailure != null) throw new IllegalStateException(describe(initFailure), initFailure);
         if (app == null) {
             File home = new File(System.getProperty("user.home"), ".nexfleet");
             CefAppBuilder b = new CefAppBuilder();
@@ -95,8 +114,8 @@ public final class CefMap3DBackend implements Map3DBackend {
                     browser.setWindowlessFrameRate(60);
                 });
             } catch (Throwable e) {
-                onError.accept("Chromium intégré indisponible : " + e.getClass().getSimpleName()
-                        + (e.getMessage() == null ? "" : " — " + e.getMessage()));
+                e.printStackTrace();
+                onError.accept("Chromium intégré indisponible : " + describe(e));
             }
         }, "nexfleet-carte-3d");
         t.setDaemon(true);

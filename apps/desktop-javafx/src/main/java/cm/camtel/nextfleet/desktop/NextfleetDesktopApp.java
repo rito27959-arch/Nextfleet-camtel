@@ -214,6 +214,11 @@ public class NextfleetDesktopApp extends Application {
     public static void main(String[] args) {
         // dates (sélecteurs, formats) à la française quel que soit le réglage du poste
         java.util.Locale.setDefault(java.util.Locale.FRANCE);
+        // Linux : Chromium (carte 3D) doit s'initialiser AVANT GTK, donc avant JavaFX ; ailleurs, au premier usage.
+        if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")
+                && java.util.Arrays.stream(args).noneMatch("--no3d"::equals)) {
+            cm.camtel.nextfleet.desktop.map3d.Map3DBackend.preinit();
+        }
         launch(args);
     }
 }

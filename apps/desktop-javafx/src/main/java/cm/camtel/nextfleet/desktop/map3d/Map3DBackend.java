@@ -29,6 +29,15 @@ public interface Map3DBackend extends AutoCloseable {
     @Override
     void close();
 
+    /** Initialisation anticipée de Chromium (Linux, avant JavaFX) ; sans effet si JCEF est absent. */
+    static void preinit() {
+        try {
+            Class.forName("cm.camtel.nextfleet.desktop.map3d.CefMap3DBackend").getMethod("preinit").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            System.err.println("Carte 3D : initialisation anticipée impossible — " + e);
+        }
+    }
+
     static Map3DBackend load() {
         if (Boolean.getBoolean("nf.no3d")) return null;
         try {
