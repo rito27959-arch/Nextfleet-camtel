@@ -65,7 +65,9 @@ public final class CefMap3DBackend implements Map3DBackend {
             b.getCefSettings().root_cache_path = new File(home, "jcef-cache").getAbsolutePath();
             b.getCefSettings().locale = "fr-FR";
             // WebGL : processeur graphique si possible, sinon rendu logiciel (postes sans pilote 3D, CI)
-            b.addJcefArgs("--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--enable-webgl");
+            // --no-first-run : depuis Chromium 151, le premier lancement sous Linux attend l'acceptation d'un contrat
+            // (code de sortie 28, « EULA refused ») ; une application intégrée n'affiche pas cet écran.
+            b.addJcefArgs("--no-first-run", "--no-default-browser-check", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--enable-webgl");
             b.setAppHandler(new MavenCefAppHandlerAdapter() { });
             app = b.build();
         }
