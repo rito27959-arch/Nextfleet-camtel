@@ -1,0 +1,20 @@
+name: logo-camtel
+# Récupération ponctuelle du logo officiel publié sur camtel.cm (fichier tel quel, jamais redessiné), pour relecture.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p logo
+          curl -fsSL -A "Mozilla/5.0 NexFleet" -o logo/camtel-logo-site.png https://camtel.cm/images/logo.png
+          file logo/*; sha256sum logo/*
+          curl -fsSL -A "Mozilla/5.0 NexFleet" https://camtel.cm/ | grep -oiE '(src|href)="[^"]*(logo|favicon)[^"]*"' | sort -u > logo/sources.txt || true
+          cat logo/sources.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan brand-camtel && git rm -rfq --cached . >/dev/null
+          git add -f logo && git commit -qm "Logo CAMTEL tel que publié sur camtel.cm" && git push -qf origin brand-camtel
