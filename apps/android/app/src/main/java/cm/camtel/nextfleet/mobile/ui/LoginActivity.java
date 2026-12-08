@@ -75,7 +75,7 @@ public final class LoginActivity extends Activity {
                 android.widget.Toast.makeText(this, "Mode démonstration (formation) disponible.", android.widget.Toast.LENGTH_SHORT).show();
             }
         });
-        col.addView(icon);
+        col.addView(brandHero(icon));
         col.addView(Ui.largeTitle(this, "Bienvenue"));
         col.addView(Ui.muted(this, "NexFleet CAMTEL — missions, carburant, atelier, messages et suivi du parc.", 15));
 
@@ -167,6 +167,41 @@ public final class LoginActivity extends Activity {
         Ui.applyInsets(sv, true, true);
         setContentView(sv);
         setMode(false);
+    }
+
+    /** Bandeau de marque CAMTEL : dégradé encre → bleu, itinéraires animés, logo CAMTEL officiel s'il est fourni. */
+    private View brandHero(ImageView icon) {
+        android.widget.FrameLayout hero = new android.widget.FrameLayout(this);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{Ui.INK, Ui.NAVY, 0xFF0047A0});
+        g.setCornerRadius(Ui.dp(this, 28));
+        hero.setBackground(g);
+        hero.setClipToOutline(true);
+        hero.setElevation(Ui.dp(this, 8));
+        hero.addView(new RouteFieldView(this, 11, 6), new android.widget.FrameLayout.LayoutParams(-1, -1));
+        LinearLayout in = Ui.column(this, 10);
+        in.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 20));
+        in.addView(icon);
+        TextView pitch = Ui.text(this, "Votre flotte,\nen un regard.", 28, android.graphics.Color.WHITE, NexFleetApp.get().display());
+        in.addView(pitch);
+        in.addView(camtelMark());
+        hero.addView(in);
+        return hero;
+    }
+
+    /** Logo officiel (res/drawable/camtel_logo_blanc.png) s'il a été déposé, sinon le mot « CAMTEL » en texte. */
+    private View camtelMark() {
+        int id = getResources().getIdentifier("camtel_logo_blanc", "drawable", getPackageName());
+        if (id != 0) {
+            ImageView v = new ImageView(this);
+            v.setImageResource(id);
+            v.setAdjustViewBounds(true);
+            v.setContentDescription("CAMTEL");
+            v.setLayoutParams(new LinearLayout.LayoutParams(-2, Ui.dp(this, 22)));
+            return v;
+        }
+        TextView t = Ui.text(this, "CAMTEL  ·  Business Unit Transport", 12, 0xFFA9C7EA, NexFleetApp.get().semibold());
+        return t;
     }
 
     private Button segment(String label, View.OnClickListener l) {

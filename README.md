@@ -57,6 +57,7 @@ flowchart LR
 
 | Version | Highlights |
 |:--|:--|
+| **0.12** | **CAMTEL identity.** A CAMTEL-blue redesign (blue *estimated* from public material and adjustable in one place) with a navy sidebar, glowing selection, an animated brand hero on the dashboard, animated splash and sign-in, glowing GPS traces and a navy dark mode; a slot for the official CAMTEL logo file (never redrawn). |
 | **0.11** | **Self-updating clients.** The server announces its version (`GET /api/v1/app/update`); Windows installs the MSI without admin rights, Ubuntu installs the `.deb`, Android downloads the APK and opens the installer. Updating the server now updates every workstation. Odometer corrections from the vehicle sheet, with reason and recalculated oil changes. |
 | **0.10** | **Correct, never erase.** Vehicles, oil changes, documents, drivers and open interventions are editable; vehicles and drivers are archived and restorable for traceability. Mandatory reason, old and new value in the audit log. Fuel fills stay immutable (anti-fraud). |
 | **0.9** | Directorates and sites per vehicle, a dedicated **Oil changes** screen, and **every report exportable to PDF** (A4 landscape, totals, pagination) or CSV. |

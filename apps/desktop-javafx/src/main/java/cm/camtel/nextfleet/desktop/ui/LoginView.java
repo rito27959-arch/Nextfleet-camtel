@@ -46,11 +46,22 @@ public final class LoginView extends StackPane {
         pitch.setWrapText(true);
         Label sub = Ui.label("Disponibilité, coûts et alertes du parc automobile CAMTEL. L'essentiel, au même endroit.", "body", "muted");
         sub.setWrapText(true);
-        Label camtel = Ui.label("CAMTEL · Business Unit Transport", "footnote", "muted");
-        VBox brandPane = new VBox(24, brandRow, Ui.spacer(), pitch, sub, Ui.spacer(), camtel);
+        Label unit = Ui.label("Business Unit Transport", "footnote", "muted");
+        HBox camtel = new HBox(12, Brand.camtelLogo(22, true), unit);
+        camtel.setAlignment(Pos.CENTER_LEFT);
+        HBox chips = new HBox(8, brandChip("Suivi GPS en mission"), brandChip("Échéances"), brandChip("Coûts"));
+        VBox brandContent = new VBox(24, brandRow, Ui.spacer(), pitch, sub, chips, Ui.spacer(), camtel);
+        brandContent.setPadding(new Insets(48));
+        StackPane brandPane = new StackPane(new RouteField(11, 8, 1.0), brandContent);
         brandPane.getStyleClass().add("login-brand");
-        brandPane.setPrefWidth(520);
+        brandPane.setPrefWidth(540);
         brandPane.setMinWidth(380);
+        javafx.scene.shape.Rectangle brandClip = new javafx.scene.shape.Rectangle();
+        brandClip.setArcWidth(56);
+        brandClip.setArcHeight(56);
+        brandClip.widthProperty().bind(brandPane.widthProperty());
+        brandClip.heightProperty().bind(brandPane.heightProperty());
+        brandPane.setClip(brandClip);
 
         StackPane appIcon = new StackPane(Icons.logo(40));
         appIcon.getStyleClass().add("app-glyph");
@@ -130,6 +141,12 @@ public final class LoginView extends StackPane {
         Motion.enter(form, javafx.util.Duration.millis(80), 18);
         Motion.stagger(List.of(brandRow, pitch, sub));
         Motion.pressable(submit);
+    }
+
+    private static Label brandChip(String text) {
+        Label l = new Label(text);
+        l.getStyleClass().add("brand-chip");
+        return l;
     }
 
     /** Six comptes fictifs, un par profil de la matrice des habilitations ; un clic remplit le formulaire. */

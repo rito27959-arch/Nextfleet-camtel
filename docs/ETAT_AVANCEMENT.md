@@ -1,6 +1,6 @@
-# État réel d'avancement — version 0.11.0 (mise à jour automatique, kilométrage)
+# État réel d'avancement — version 0.12.0 (charte CAMTEL)
 
-**18 novembre 2026.** Ce document distingue ce qui a été exécuté et vérifié de ce qui est seulement écrit.
+**8 décembre 2026.** Ce document distingue ce qui a été exécuté et vérifié de ce qui est seulement écrit.
 Aucune autorisation CAMTEL, aucun avis DSIR ou DS et aucune mise en production ne sont revendiqués.
 
 ## Ce qui fonctionne réellement (preuves exécutées)
@@ -25,6 +25,13 @@ résultats sont lisibles dans l'onglet Actions (annotations « bilan »).
 | Contrats OpenAPI | CI | `openapi.yaml` et `openapi-lot2.yaml` (0.3.0, alignés sur l'implémentation) valides |
 | **Refonte « Liquid Glass teinté » (iOS 26)** | CI + `docs/RECHERCHE_DESIGN_IOS26.md` | Bureau et Android redessinés écran par écran (verre teinté sur la navigation seulement, capsules, rayons concentriques, typographie iOS, alertes iOS 26, réglage « Réduire la transparence »). Contrastes du verre au pire cas vérifiés par `tools/check_contrast.py` ; captures bureau dans `docs/design-reference/captures-v2-ios26/` ; captures Android prises sur émulateur (Pixel 7, API 34) par la CI, branche `captures-android` |
 | Captures | `tools/screenshots.sh` | Lot 2 : 22 captures + 2 GIF, dont `23-catalogue-3d.png` (rendu 3D JavaFX réel) |
+
+### Refonte à la charte CAMTEL (0.12.0)
+
+- **Bleu CAMTEL estimé** : CAMTEL ne publie ni valeur hexadécimale ni police. Le bleu `#0057B8` (vif `#1F7AE0`, cyan `#2BB3F3`, nuit `#0B2447`) est une estimation, réglable en un seul endroit par plateforme : bloc « CHARTE CAMTEL » de `nextfleet.css` + `ui/Brand.java` (bureau), `res/values/colors.xml` + `Ui.java` (Android). Aucune validation de la charte par CAMTEL n'est revendiquée.
+- **Logo CAMTEL** : jamais redessiné. Emplacement prévu pour le fichier officiel (`brand/camtel-logo.png`, `camtel-logo-blanc.png` ; Android `res/drawable/camtel_logo_blanc.png`) ; tant qu'il manque, le mot « CAMTEL » s'affiche en texte. Voir `brand/LISEZMOI.txt`.
+- Bureau : barre latérale bleu nuit avec sélection en gélule lumineuse, boutons en dégradé bleu, bandeau de marque sur le tableau de bord, écran de lancement et panneau de connexion animés (itinéraires et comètes lumineuses, `RouteField` : décoratif, aucune donnée réelle ; image fixe si « réduire les animations »), traces GPS lumineuses cyan → bleu, thème sombre bleu nuit. Vérifié par le parcours de captures (lots 1 et 2, 60 écrans) ; sélection dans `docs/design-reference/captures-v4-camtel/`.
+- Android : palette, boutons principaux en dégradé, écran de lancement en dégradé, bandeau animé sur l'écran de connexion (`RouteFieldView`, fixe si les animations du système sont coupées). Compilé par la CI ; **pas de capture Android vérifiée dans cette version**.
 
 ### Mise à jour automatique et kilométrage (0.11.0)
 

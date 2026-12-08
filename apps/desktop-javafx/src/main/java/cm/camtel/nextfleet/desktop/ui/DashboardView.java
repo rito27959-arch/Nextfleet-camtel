@@ -94,20 +94,48 @@ public final class DashboardView extends ScrollPane {
 
         HBox actions = new HBox(10);
         if (shell.visible(AppShell.Section.REPORTS)) {
-            Button export = new Button("Rapports", Icons.stroke(Icons.DOWNLOAD, 16, "-nf-text"));
-            export.getStyleClass().add("btn-secondary");
+            Button export = new Button("Rapports", Icons.stroke(Icons.DOWNLOAD, 16, "white"));
+            export.getStyleClass().add("btn-hero-ghost");
             export.setOnAction(e -> shell.show(AppShell.Section.REPORTS));
             actions.getChildren().add(export);
         }
-        Button search = new Button("Rechercher", Icons.stroke(Icons.SEARCH, 16, "white"));
-        search.getStyleClass().add("btn-primary");
+        Button search = new Button("Rechercher", Icons.stroke(Icons.SEARCH, 16, "#0057B8"));
+        search.getStyleClass().add("btn-hero");
         search.setTooltip(new Tooltip("Recherche universelle (Ctrl+K)"));
         search.setOnAction(e -> shell.openSearch(""));
         actions.getChildren().add(search);
         actions.setAlignment(Pos.CENTER_RIGHT);
-        HBox h = new HBox(left, Ui.spacer(), actions);
+        HBox stats = new HBox(10);
+        if (d != null) {
+            int avail = available >= 0 ? available : d.activeVehicles();
+            stats.getChildren().add(heroStat(avail + " / " + d.totalVehicles(), "véhicules disponibles"));
+        }
+        if (pending >= 0) stats.getChildren().add(heroStat(String.valueOf(pending), pending > 1 ? "éléments à traiter" : "élément à traiter"));
+        VBox text = new VBox(14, left, stats);
+        HBox h = new HBox(text, Ui.spacer(), actions);
         h.setAlignment(Pos.BOTTOM_LEFT);
-        return h;
+        h.setPadding(new javafx.geometry.Insets(28, 30, 26, 30));
+        // bandeau de marque : dégradé CAMTEL et itinéraires lumineux décoratifs derrière le texte
+        StackPane hero = new StackPane(new RouteField(23, 6, 0.8).keepLeftClear(0.45), h);
+        hero.getStyleClass().add("dash-hero");
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.setArcWidth(44);
+        clip.setArcHeight(44);
+        clip.widthProperty().bind(hero.widthProperty());
+        clip.heightProperty().bind(hero.heightProperty());
+        hero.setClip(clip);
+        StackPane host = new StackPane(hero);
+        host.getStyleClass().add("dash-hero-host");
+        return host;
+    }
+
+    private static Node heroStat(String value, String label) {
+        Label v = Ui.label(value, "hero-stat-value");
+        Label l = Ui.label(label, "hero-stat-label");
+        HBox b = new HBox(8, v, l);
+        b.setAlignment(Pos.BASELINE_LEFT);
+        b.getStyleClass().add("hero-stat");
+        return b;
     }
 
     private static String availability(DashboardData d, int available) {

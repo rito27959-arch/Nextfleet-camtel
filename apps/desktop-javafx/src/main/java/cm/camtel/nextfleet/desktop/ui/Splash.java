@@ -26,7 +26,7 @@ import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 
 /**
- * Écran de lancement (≈ 1,3 s) : fond bleu nuit, les quatre pétales du logo se déploient en ressort, un halo respire,
+ * Écran de lancement (≈ 1,3 s) : fond bleu CAMTEL parcouru d'itinéraires lumineux ({@link RouteField}), les quatre pétales du logo se déploient en ressort, un halo respire,
  * le nom monte, une fine ligne de chargement balaie la base. Puis fondu vers la connexion. Avec la réduction de
  * mouvement : logo fixe, 0,4 s.
  */
@@ -36,7 +36,9 @@ public final class Splash {
 
     public static Parent create(Runnable onDone) {
         StackPane root = new StackPane();
-        root.setStyle("-fx-background-color: radial-gradient(center 50% 42%, radius 75%, #0E3A3C 0%, #08202A 48%, #050E14 100%);");
+        root.setStyle("-fx-background-color: radial-gradient(center 50% 40%, radius 80%, #0B4F9E 0%, #0B2447 45%, #061830 100%);");
+        RouteField field = new RouteField(7, 9, 1.0);
+        root.getChildren().add(field);
 
         // logo : quatre pétales dessinés séparément pour se déployer depuis le centre
         String[] petals = {
@@ -49,7 +51,7 @@ public final class Splash {
         for (int i = 0; i < 4; i++) {
             SVGPath p = new SVGPath();
             p.setContent(petals[i]);
-            p.setFill(Color.web(i % 3 == 0 ? "#2AD4BC" : "#00B39C"));
+            p.setFill(Color.web(i % 3 == 0 ? "#5CC8FF" : "#2B8CF0"));
             parts[i] = p;
             logo.getChildren().add(p);
         }
@@ -59,15 +61,15 @@ public final class Splash {
         mark.setMinSize(120, 120);
         mark.setMaxSize(120, 120);
 
-        Circle halo = new Circle(70, Color.web("#2AD4BC", 0.0));
-        halo.setStroke(Color.web("#2AD4BC", 0.35));
+        Circle halo = new Circle(70, Color.web("#2BB3F3", 0.0));
+        halo.setStroke(Color.web("#2BB3F3", 0.45));
         halo.setStrokeWidth(1.5);
         StackPane emblem = new StackPane(halo, mark);
 
         Label name = new Label("NexFleet");
         name.setStyle("-fx-text-fill: white; -fx-font-family: 'Inter Display'; -fx-font-size: 44px; -fx-font-weight: 800;");
         Label tag = new Label("Gestion de flotte · CAMTEL");
-        tag.setStyle("-fx-text-fill: #8FB3B8; -fx-font-family: 'Inter'; -fx-font-size: 15px; -fx-font-weight: 500;");
+        tag.setStyle("-fx-text-fill: #A9C7EA; -fx-font-family: 'Inter'; -fx-font-size: 15px; -fx-font-weight: 500;");
         VBox words = new VBox(6, name, tag);
         words.setAlignment(Pos.CENTER);
 
@@ -80,7 +82,7 @@ public final class Splash {
         rail.setMaxSize(220, 3);
         rail.setMinSize(220, 3);
         Region sweep = new Region();
-        sweep.setStyle("-fx-background-color: linear-gradient(to right, transparent, #2AD4BC, transparent); -fx-background-radius: 2;");
+        sweep.setStyle("-fx-background-color: linear-gradient(to right, transparent, #5CC8FF, transparent); -fx-background-radius: 2;");
         sweep.setMaxSize(70, 3);
         sweep.setMinSize(70, 3);
         StackPane bar = new StackPane(rail, sweep);
@@ -96,7 +98,11 @@ public final class Splash {
         StackPane.setAlignment(legal, Pos.BOTTOM_CENTER);
         StackPane.setMargin(legal, new javafx.geometry.Insets(0, 0, 36, 0));
 
-        root.getChildren().addAll(center, bar, legal);
+        javafx.scene.Node camtel = Brand.camtelLogo(22, true);
+        camtel.setOpacity(0.85);
+        StackPane.setAlignment(camtel, Pos.TOP_CENTER);
+        StackPane.setMargin(camtel, new javafx.geometry.Insets(40, 0, 0, 0));
+        root.getChildren().addAll(center, bar, legal, camtel);
 
         if (Motion.isReduced()) {
             PauseTransition p = new PauseTransition(Duration.millis(400));

@@ -25,7 +25,7 @@ final class CataloguePage implements Page {
         // liste groupée à la manière de l'App Store : pastille, nom, catégorie, chevron vers la vue 3D
         LinearLayout group = Ui.group(a);
         int i = 0;
-        int[] tiles = {0xFF00A592, 0xFF0088FF, 0xFF6155F5, 0xFFFF8D28, 0xFF34C759, 0xFF8E8E93};
+        int[] tiles = {0xFF0057B8, 0xFF0088FF, 0xFF6155F5, 0xFFFF8D28, 0xFF34C759, 0xFF8E8E93};
         for (Catalogue.Entry e : NexFleetApp.get().catalogue().entries) {
             if (i > 0) group.addView(Ui.separator(a, 58));
             LinearLayout row = Ui.groupRow(a, cm.camtel.nextfleet.mobile.R.drawable.ic_tab_cube, tiles[i % tiles.length], e.label,

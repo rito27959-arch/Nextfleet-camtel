@@ -208,7 +208,7 @@ final class MissionsPage implements Page, TrackingBus.Listener {
         h.setPadding(Ui.dp(a, 22), Ui.dp(a, 20), Ui.dp(a, 22), Ui.dp(a, 22));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                active ? new int[]{0xFF00715F, 0xFF009B87} : new int[]{0xFF0E2430, 0xFF143A40});
+                active ? new int[]{0xFF0047A0, 0xFF1F7AE0} : new int[]{0xFF061830, 0xFF0B2447});
         bg.setCornerRadius(Ui.dp(a, 28));
         h.setBackground(bg);
         h.setElevation(Ui.dp(a, 10));
@@ -233,7 +233,7 @@ final class MissionsPage implements Page, TrackingBus.Listener {
 
         // véhicule de la mission, lisible d'un coup d'œil
         LinearLayout veh = Ui.row(a, 10);
-        TextView plate = Ui.text(a, m.registration, 15, 0xFF0A1620, NexFleetApp.get().semibold());
+        TextView plate = Ui.text(a, m.registration, 15, Ui.TEXT, NexFleetApp.get().semibold());
         plate.setPadding(Ui.dp(a, 10), Ui.dp(a, 4), Ui.dp(a, 10), Ui.dp(a, 4));
         plate.setBackground(Ui.rounded(a, 0xF2FFFFFF, 8));
         veh.addView(plate);

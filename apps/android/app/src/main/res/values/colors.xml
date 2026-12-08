@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Jetons NexFleet × Apple HIG (shared/ui-tokens/tokens.json) -->
+<!-- Charte CAMTEL (0.12) : bleu CAMTEL ESTIMÉ, aucune valeur officielle publiée. À aligner ici, dans Ui.java
+     et côté bureau (nextfleet.css « CHARTE CAMTEL », ui/Brand.java) dès réception de la charte officielle. -->
 <resources>
-    <color name="nf_navy">#102631</color>
-    <color name="nf_splash">#08202A</color>
-    <color name="nf_brand">#009B87</color>
-    <color name="nf_accent">#008575</color>
-    <color name="nf_bg">#F2F4F7</color>
+    <color name="nf_navy">#0B2447</color>
+    <color name="nf_splash">#061830</color>
+    <color name="nf_brand">#0057B8</color>
+    <color name="nf_accent">#0057B8</color>
+    <color name="nf_bg">#F2F5FA</color>
     <color name="nf_surface">#FFFFFF</color>
-    <color name="nf_text">#102434</color>
-    <color name="nf_muted">#616E78</color>
+    <color name="nf_text">#0A1B33</color>
+    <color name="nf_muted">#52617A</color>
 </resources>

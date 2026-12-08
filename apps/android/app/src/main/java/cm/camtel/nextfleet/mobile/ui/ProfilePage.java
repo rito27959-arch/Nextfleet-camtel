@@ -70,7 +70,7 @@ final class ProfilePage implements Page {
         // apparence
         col.addView(header("Apparence"));
         LinearLayout look = Ui.group(a);
-        LinearLayout opaque = Ui.groupRow(a, R.drawable.ic_tab_cube, 0xFF00A592, "Réduire la transparence", null, null);
+        LinearLayout opaque = Ui.groupRow(a, R.drawable.ic_tab_cube, 0xFF0057B8, "Réduire la transparence", null, null);
         Switch sw = new Switch(a);
         sw.setChecked(Ui.opaque());
         sw.setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
@@ -93,7 +93,7 @@ final class ProfilePage implements Page {
         device.addView(Ui.groupRow(a, R.drawable.ic_tab_map, 0xFF6155F5, "Environnement", s.demo ? "Démonstration"
                 : android.net.Uri.parse(cm.camtel.nextfleet.mobile.data.ServerConfig.url(a)).getHost(), null));
         device.addView(Ui.separator(a, 58));
-        device.addView(Ui.groupRow(a, R.drawable.ic_tab_profile, 0xFF8E8E93, "Version", "0.11.0", null));
+        device.addView(Ui.groupRow(a, R.drawable.ic_tab_profile, 0xFF8E8E93, "Version", "0.12.0", null));
         col.addView(device);
         col.addView(footer("Police Inter (SIL OFL 1.1) · 3D Google Filament (Apache 2.0) · cartes MapLibre (BSD) et OpenStreetMap."));
 

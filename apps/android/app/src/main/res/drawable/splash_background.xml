@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Écran de lancement (Android 8 à 11) : fond bleu nuit et logo centré -->
+<!-- Écran de lancement (Android 8 à 11) : dégradé encre → bleu CAMTEL et logo centré -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/nf_splash" />
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="45" android:startColor="#061830" android:centerColor="#0B2447" android:endColor="#0047A0" />
+        </shape>
+    </item>
     <item android:width="96dp" android:height="96dp" android:gravity="center" android:drawable="@drawable/nf_logo" />
 </layer-list>

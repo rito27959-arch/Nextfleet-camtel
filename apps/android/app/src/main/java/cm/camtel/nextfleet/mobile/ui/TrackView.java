@@ -27,7 +27,7 @@ public final class TrackView extends View {
         super(c);
         grid.setColor(0x0F102434);
         grid.setStrokeWidth(1);
-        halo.setColor(0x38009B87);
+        halo.setColor(0x382BB3F3);
         halo.setStyle(Paint.Style.STROKE);
         halo.setStrokeWidth(Ui.dp(c, 9));
         halo.setStrokeCap(Paint.Cap.ROUND);

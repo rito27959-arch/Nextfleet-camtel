@@ -1048,3 +1048,165 @@
 .oil-fill.oil-warning { -fx-background-color: -nf-orange; }
 .oil-fill.oil-danger { -fx-background-color: -nf-red; }
 .oil-fill.oil-neutral { -fx-background-color: -nf-muted; }
+
+/* =====================================================================================================================
+ * CHARTE CAMTEL (0.12) — bleu CAMTEL ESTIMÉ (aucune valeur officielle publiée) : pour l'aligner sur la charte réelle,
+ * modifier ce bloc de jetons et les constantes de ui/Brand.java, rien d'autre. Logo officiel : voir brand/LISEZMOI.txt.
+ * Bleu #0057B8 (blanc dessus : 7,1:1) · vif #1F7AE0 · cyan de signature #2BB3F3 · nuit #0B2447 · encre #061830.
+ * Ces règles viennent en dernier et priment.
+ * ===================================================================================================================== */
+.root {
+    -nf-navy: #0B2447;
+    -nf-navy-2: #061830;
+    -nf-brand: #0057B8;
+    -nf-accent: #0057B8;
+    -nf-accent-hover: #0A62C6;
+    -nf-accent-pressed: #00489A;
+    -nf-accent-text: #0057B8;
+    -nf-accent-tint: rgba(0, 87, 184, 0.09);
+    -nf-accent-tint-hover: rgba(0, 87, 184, 0.15);
+    -nf-focus: rgba(31, 122, 224, 0.55);
+    -nf-select: rgba(0, 87, 184, 0.07);
+    -nf-glass-accent: #0057B8;
+    -nf-on-navy-muted: #9DB4D3;
+    -nf-backdrop: #F2F5FA;
+    -nf-bg: #F2F5FA;
+    -nf-text: #0A1B33;
+    -nf-muted: #52617A;
+    -nf-tertiary: #8A97AB;
+    -nf-separator: rgba(10, 27, 51, 0.09);
+    -nf-border: rgba(10, 27, 51, 0.07);
+    -nf-card-shadow: rgba(10, 40, 90, 0.06);
+    -nf-glass-shadow: rgba(10, 40, 90, 0.10);
+    -fx-accent: #0057B8;
+}
+.root.dark {
+    -nf-navy: #071530;
+    -nf-navy-2: #040E22;
+    -nf-brand: #2B8CF0;
+    -nf-accent: #1A6FD6;
+    -nf-accent-hover: #2A7FE6;
+    -nf-accent-pressed: #155FBA;
+    -nf-accent-text: #6CB4FF;
+    -nf-accent-tint: rgba(92, 170, 255, 0.15);
+    -nf-accent-tint-hover: rgba(92, 170, 255, 0.22);
+    -nf-select: rgba(108, 180, 255, 0.12);
+    -nf-glass-accent: #6CB4FF;
+    -nf-backdrop: #060C17;
+    -nf-bg: #060C17;
+    -nf-surface: #0E1626;
+    -nf-surface-2: #142036;
+    -nf-text: #EEF3FA;
+    -nf-muted: #9FB0C8;
+    -nf-tertiary: #6A7B94;
+    -nf-separator: rgba(160, 190, 230, 0.10);
+    -nf-border: rgba(160, 190, 230, 0.08);
+    -nf-glass: linear-gradient(to bottom, rgba(22, 34, 56, 0.95), rgba(14, 22, 38, 0.90));
+    -nf-overlay-surface: rgba(20, 30, 50, 0.97);
+    -nf-material: rgba(14, 22, 38, 0.88);
+}
+
+/* ---------- marque */
+.camtel-wordmark { -fx-font-family: "Inter Display"; -fx-font-weight: 800; }
+.camtel-wordmark.on-dark { -fx-text-fill: white; }
+.camtel-wordmark.on-light { -fx-text-fill: -nf-accent-text; }
+.app-glyph { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #0B2447, #0057B8); }
+.tile-mint { -fx-background-color: linear-gradient(to bottom, #2B8CF0, #0057B8); }
+
+/* ---------- boutons : bleu CAMTEL en dégradé, lueur douce */
+.btn-primary, .btn-filled {
+    -fx-background-color: linear-gradient(to bottom, #1F7AE0, #0057B8);
+    -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.32), 14, 0, 0, 4);
+}
+.btn-primary:hover, .btn-filled:hover {
+    -fx-background-color: linear-gradient(to bottom, #3389EA, #0A62C6);
+    -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.42), 18, 0, 0, 6);
+}
+.btn-primary:pressed, .btn-filled:pressed { -fx-background-color: #00489A; -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.25), 8, 0, 0, 2); }
+.root.dark .btn-primary, .root.dark .btn-filled { -fx-background-color: linear-gradient(to bottom, #2A7FE6, #1A6FD6); }
+
+/* ---------- barre latérale : bleu nuit CAMTEL dans les deux thèmes, sélection en gélule lumineuse */
+.sidebar, .root.opaque .sidebar {
+    -fx-background-color: linear-gradient(to bottom, #0B2447 0%, #081D3C 55%, #061530 100%);
+    -fx-background-insets: 0;
+    -fx-background-radius: 24;
+    -fx-effect: dropshadow(gaussian, rgba(6, 24, 48, 0.35), 30, 0, 0, 10);
+}
+.sidebar .brand-name { -fx-text-fill: white; }
+.sidebar .section-title, .sidebar .muted { -fx-text-fill: #7F9AC0; }
+.sidebar .nav-item, .sidebar .nav-item .label { -fx-text-fill: #C9D7EA; }
+.sidebar .nav-item .icon { -fx-stroke: #8FA9CC; }
+.sidebar .nav-item:hover { -fx-background-color: rgba(255, 255, 255, 0.06); }
+.sidebar .nav-item:selected, .sidebar .nav-item:selected .label { -fx-text-fill: white; -fx-font-weight: 700; }
+.sidebar .nav-item:selected .icon { -fx-stroke: white; }
+.sidebar .nav-indicator, .nav-indicator {
+    -fx-background-color: linear-gradient(to right, #1F7AE0, #0057B8);
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(31, 122, 224, 0.55), 18, 0, 0, 4);
+}
+.sidebar .nav-count { -fx-background-color: rgba(255, 255, 255, 0.14); -fx-text-fill: white; }
+.sidebar .nav-count-alert { -fx-background-color: -nf-red; }
+.sidebar .sidebar-footer { -fx-border-color: rgba(255, 255, 255, 0.08) transparent transparent transparent; }
+.sidebar .sidebar-footer .label { -fx-text-fill: white; }
+.sidebar .sidebar-footer .muted { -fx-text-fill: #9DB4D3; }
+
+/* ---------- connexion : panneau de marque animé */
+.login-brand {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #061830 0%, #0B2447 38%, #0047A0 78%, #0B6BD3 100%);
+    -fx-padding: 0;
+    -fx-background-radius: 28;
+    -fx-effect: dropshadow(gaussian, rgba(6, 24, 48, 0.35), 34, 0, 0, 12);
+}
+.login-brand .label { -fx-text-fill: white; }
+.login-brand .muted { -fx-text-fill: #A9C7EA; }
+.brand-chip {
+    -fx-background-color: rgba(255, 255, 255, 0.10); -fx-border-color: rgba(255, 255, 255, 0.20);
+    -fx-background-radius: 999; -fx-border-radius: 999; -fx-padding: 6 12;
+    -fx-font-size: 12px; -fx-font-weight: 600;
+}
+
+/* ---------- tableau de bord : bandeau de marque */
+.dash-hero-host { -fx-effect: dropshadow(gaussian, rgba(0, 71, 160, 0.28), 30, 0, 0, 12); }
+.dash-hero { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #061830 0%, #0B2447 38%, #0047A0 78%, #0B6BD3 100%); -fx-min-height: 168; }
+.dash-hero .label { -fx-text-fill: white; }
+.dash-hero .overline { -fx-text-fill: #8FB8EA; }
+.dash-hero .muted { -fx-text-fill: #C3D7F0; }
+.hero-stat {
+    -fx-background-color: rgba(255, 255, 255, 0.10); -fx-border-color: rgba(255, 255, 255, 0.16);
+    -fx-background-radius: 999; -fx-border-radius: 999; -fx-padding: 6 14;
+}
+.dash-hero .hero-stat-value { -fx-font-family: "Inter Display"; -fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: white; }
+.dash-hero .hero-stat-label { -fx-font-size: 12.5px; -fx-text-fill: #C3D7F0; }
+.btn-hero {
+    -fx-background-color: white; -fx-text-fill: #0057B8; -fx-background-radius: 999; -fx-min-height: 40; -fx-pref-height: 40;
+    -fx-padding: 0 18; -fx-font-weight: 700; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 16, 0, 0, 4);
+}
+.btn-hero .label { -fx-text-fill: #0057B8; }
+.btn-hero:hover { -fx-background-color: #EAF3FF; }
+.btn-hero-ghost {
+    -fx-background-color: rgba(255, 255, 255, 0.12); -fx-border-color: rgba(255, 255, 255, 0.24); -fx-border-radius: 999;
+    -fx-background-radius: 999; -fx-text-fill: white; -fx-min-height: 40; -fx-pref-height: 40; -fx-padding: 0 18;
+}
+.btn-hero-ghost .label { -fx-text-fill: white; }
+.btn-hero-ghost:hover { -fx-background-color: rgba(255, 255, 255, 0.20); }
+
+/* ---------- cartes : survol qui décolle, ombre bleutée */
+.card:hover { -fx-effect: dropshadow(gaussian, rgba(10, 60, 140, 0.11), 26, 0, 0, 8); }
+.clickable-tile.tile-selected { -fx-border-color: -nf-accent; }
+
+/* ---------- cartes de suivi : traces lumineuses (cyan → bleu CAMTEL) */
+.track-halo { -fx-stroke: rgba(43, 179, 243, 0.22); -fx-stroke-width: 10; }
+.track-line {
+    -fx-stroke: linear-gradient(to right, #2BB3F3, #0057B8);
+    -fx-stroke-width: 4;
+    -fx-effect: dropshadow(gaussian, rgba(43, 179, 243, 0.65), 10, 0.25, 0, 0);
+}
+.track-replay {
+    -fx-stroke: linear-gradient(to right, #5CC8FF, #1F7AE0);
+    -fx-effect: dropshadow(gaussian, rgba(43, 179, 243, 0.70), 12, 0.3, 0, 0);
+}
+.marker-replay, .marker-live { -fx-fill: #1F7AE0; -fx-effect: dropshadow(gaussian, rgba(31, 122, 224, 0.6), 12, 0.2, 0, 0); }
+.marker-live-halo { -fx-fill: rgba(43, 179, 243, 0.25); }
+.marker-end { -fx-fill: #0B2447; }
+.scrub-fill { -fx-background-color: linear-gradient(to right, #2BB3F3, #0057B8); }
+.replay-play { -fx-background-color: linear-gradient(to bottom, #1F7AE0, #0057B8); -fx-effect: dropshadow(gaussian, rgba(0, 87, 184, 0.4), 10, 0, 0, 3); }

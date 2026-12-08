@@ -103,7 +103,8 @@ public final class Icons {
                 + "M12 10.6 C14.8 7.2 16.4 3.8 18.6 4.6 C20.8 5.4 19.8 8.8 14.2 12 "
                 + "M12 13.4 C9.2 16.8 7.6 20.2 5.4 19.4 C3.2 18.6 4.2 15.2 9.8 12 "
                 + "M12 13.4 C14.8 16.8 16.4 20.2 18.6 19.4 C20.8 18.6 19.8 15.2 14.2 12 Z");
-        p.setStyle("-fx-fill: #00B39C; -fx-stroke: transparent;");
+        p.getStyleClass().add("nf-emblem");
+        p.setStyle("-fx-fill: linear-gradient(from 0% 0% to 100% 100%, #5CC8FF, #1F7AE0); -fx-stroke: transparent;");
         double scale = size / 24.0;
         p.setScaleX(scale);
         p.setScaleY(scale);

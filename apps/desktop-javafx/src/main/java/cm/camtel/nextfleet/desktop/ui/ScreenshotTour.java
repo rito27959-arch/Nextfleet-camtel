@@ -196,7 +196,7 @@ public final class ScreenshotTour {
                 .findFirst().ifPresent(n -> ((javafx.scene.control.Button) n).fire()));
         add(() -> shot("35h-archiver-vehicule"));
         add(() -> shell().closeSheet());
-        add(() -> UpdateDialog.show(app.stage(), new cm.camtel.nextfleet.desktop.data.Updater.Info("0.11.0", null, null,
+        add(() -> UpdateDialog.show(app.stage(), new cm.camtel.nextfleet.desktop.data.Updater.Info("0.12.0", null, null,
                 "https://github.com/rito27959-arch/Nextfleet-camtel/releases"), false));
         add(() -> { });
         add(() -> shotWindow("36-mise-a-jour"));

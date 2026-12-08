@@ -128,7 +128,7 @@ final class MapPage implements Page {
         style.addSource(source);
         style.addSource(selectedSource);
         style.addLayer(new CircleLayer("nf-selected-ring", SRC_SEL).withProperties(
-                PropertyFactory.circleRadius(19f), PropertyFactory.circleColor("#008575"), PropertyFactory.circleOpacity(0.25f)));
+                PropertyFactory.circleRadius(19f), PropertyFactory.circleColor("#1F7AE0"), PropertyFactory.circleOpacity(0.25f)));
         style.addLayer(new CircleLayer("nf-vehicle-halo", SRC).withProperties(
                 PropertyFactory.circleRadius(14f), PropertyFactory.circleColor(Expression.toColor(Expression.get("color"))),
                 PropertyFactory.circleOpacity(0.22f)));
@@ -138,7 +138,7 @@ final class MapPage implements Page {
         style.addLayer(new SymbolLayer("nf-vehicle-label", SRC).withProperties(
                 PropertyFactory.textField(Expression.get("label")), PropertyFactory.textFont(new String[]{"Noto Sans Bold"}),
                 PropertyFactory.textSize(12f), PropertyFactory.textOffset(new Float[]{0f, 1.6f}), PropertyFactory.textAnchor(org.maplibre.android.style.layers.Property.TEXT_ANCHOR_TOP),
-                PropertyFactory.textColor("#102631"), PropertyFactory.textHaloColor("#FFFFFF"), PropertyFactory.textHaloWidth(1.6f),
+                PropertyFactory.textColor("#0B2447"), PropertyFactory.textHaloColor("#FFFFFF"), PropertyFactory.textHaloWidth(1.6f),
                 PropertyFactory.textAllowOverlap(true)));
         render();
     }

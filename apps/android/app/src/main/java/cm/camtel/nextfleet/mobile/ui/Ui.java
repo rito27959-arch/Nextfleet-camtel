@@ -34,14 +34,16 @@ import java.util.function.Supplier;
  */
 public final class Ui {
 
-    public static final int NAVY = 0xFF102631, BRAND = 0xFF009B87, ACCENT = 0xFF008575, ACCENT_TEXT = 0xFF007A6A;
-    public static final int BG = 0xFFF2F4F7, SURFACE = 0xFFFFFFFF, TEXT = 0xFF0A1620, MUTED = 0xFF56636D, TERTIARY = 0xFF8D979F;
+    public static final int NAVY = 0xFF0B2447, BRAND = 0xFF0057B8, ACCENT = 0xFF0057B8, ACCENT_TEXT = 0xFF0057B8;
+    /** Charte CAMTEL (bleu ESTIMÉ, voir res/values/colors.xml) : bleu vif, cyan de signature, encre. */
+    public static final int BLUE_BRIGHT = 0xFF1F7AE0, SKY = 0xFF2BB3F3, INK = 0xFF061830;
+    public static final int BG = 0xFFF2F5FA, SURFACE = 0xFFFFFFFF, TEXT = 0xFF0A1B33, MUTED = 0xFF52617A, TERTIARY = 0xFF8A97AB;
     public static final int FILL = 0x1F767680, SEPARATOR = 0x1F102434, RED = 0xFFE9152D, ORANGE = 0xFFC55300, GREEN = 0xFF008932;
     public static final int BLUE = 0xFF1E6EF4;
-    /** Sélection teintée (menthe à 13 %) et ombre des panneaux de verre. */
-    public static final int SELECT = 0x21008575;
+    /** Sélection teintée (bleu CAMTEL à 10 %) et ombre des panneaux de verre. */
+    public static final int SELECT = 0x1A0057B8;
     /** Texte secondaire et accent sur verre : contraste ≥ 4,5:1 au pire cas (verre à 90 % sur fond noir). */
-    public static final int GLASS_MUTED = 0xFF525D66, GLASS_ACCENT = 0xFF00695B;
+    public static final int GLASS_MUTED = 0xFF525D66, GLASS_ACCENT = 0xFF0057B8;
     /** Espace réservé sous le contenu pour la barre d'onglets flottante. */
     public static final float TAB_CLEARANCE = 112;
 
@@ -320,7 +322,7 @@ public final class Ui {
         int bg, fg;
         switch (style) {
             case FILLED: bg = ACCENT; fg = Color.WHITE; break;
-            case TINTED: bg = 0x1F009B87; fg = ACCENT_TEXT; break;
+            case TINTED: bg = 0x1A0057B8; fg = ACCENT_TEXT; break;
             case GRAY: bg = FILL; fg = TEXT; break;
             case ON_DARK: bg = Color.WHITE; fg = NAVY; break;
             case GLASS: bg = 0x2EFFFFFF; fg = Color.WHITE; break;
@@ -328,7 +330,13 @@ public final class Ui {
         }
         b.setTextColor(fg);
         // iOS 26 : boutons en capsules ; l'action principale est la seule pleine de l'écran
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), rounded(c, bg, 999), rounded(c, Color.BLACK, 999)));
+        android.graphics.drawable.Drawable fillBg = rounded(c, bg, 999);
+        if (style == Style.FILLED) {   // action principale : dégradé bleu CAMTEL
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BLUE_BRIGHT, ACCENT});
+            g.setCornerRadius(dp(c, 999));
+            fillBg = g;
+        }
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), fillBg, rounded(c, Color.BLACK, 999)));
         if (style == Style.FILLED) b.setElevation(dp(c, 2));
         b.setOnClickListener(onClick);
         Motion.pressable(b);
