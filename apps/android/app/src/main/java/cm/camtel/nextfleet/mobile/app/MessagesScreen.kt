@@ -126,10 +126,11 @@ private fun Avatar(title: String, kind: Chat.Kind?, size: Int = 46) {
         Chat.Kind.SERVICE, Chat.Kind.VEHICLE -> Brush.linearGradient(listOf(Color(0xFFFFAA5C), Color(0xFFE8692A)))
         else -> Brush.linearGradient(listOf(Color(0xFF8B7CFF), Color(0xFF5B3FD6)))
     }
-    val initials = title.split(' ', '·', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase(Locale.FRANCE)
+    val initials = title.split(' ', '·', '-').filter { it.isNotBlank() && it[0].isLetter() }.take(2).joinToString("") { it.take(1) }.uppercase(Locale.FRANCE)
     Box(Modifier.size(size.dp).clip(if (kind == Chat.Kind.DIRECT) CircleShape else RoundedCornerShape((size * 0.3f).dp)).background(brush),
         contentAlignment = Alignment.Center) {
-        Text(initials, color = Color.White, style = MaterialTheme.typography.labelLarge)
+        if (kind == Chat.Kind.MISSION) Emblem((size * 0.58f).dp)
+        else Text(initials.ifEmpty { "•" }, color = Color.White, style = MaterialTheme.typography.labelLarge)
     }
 }
 

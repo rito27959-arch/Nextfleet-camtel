@@ -14,8 +14,11 @@ start() { timeout 60 adb shell am start -W -S -n "$PKG/.app.MainActivity" "$@" >
 
 adb shell pm clear "$PKG" >/dev/null; adb install -r -g "$APK" >/dev/null
 # lancement réel (premier démarrage) : écran de lancement animé puis présentation
-timeout 60 adb shell am start -n "$PKG/.app.MainActivity" >/dev/null; shot 01-lancement 1.2
-shot 01b-lancement-fin 1.0
+# l'émulateur de la CI coupe les animations : on les rétablit le temps de capturer l'écran de lancement animé
+adb shell settings put global animator_duration_scale 1
+timeout 60 adb shell am start -W -n "$PKG/.app.MainActivity" >/dev/null; shot 01-lancement 0.9
+shot 01b-lancement-fin 0.9
+adb shell settings put global animator_duration_scale 0
 start --es captureScreen onboarding; shot 02-presentation 3
 adb shell input swipe 900 1400 150 1400 250; shot 02b-presentation-gps 2
 start --es captureScreen login; shot 03-connexion 3
