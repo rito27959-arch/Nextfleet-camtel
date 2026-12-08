@@ -58,6 +58,8 @@ final class MessagesView extends BorderPane {
     private List<ChatLine> lastLines = List.of();
     private GatewayException lastError;
     private String selected;
+    /** Nombre de messages déjà affichés par conversation : seuls les nouveaux entrent en animation. */
+    private final Map<String, Integer> shown = new java.util.HashMap<>();
 
     private record Pending(String clientId, String conversationId, String body, Instant at, boolean failed, java.nio.file.Path file) { }
 
@@ -237,15 +239,17 @@ final class MessagesView extends BorderPane {
         renderList();
         Conversation c = conversations.stream().filter(x -> x.id().equals(id)).findFirst().orElse(null);
         if (c == null) return;
-        Label title = Ui.label(c.title(), "headline");
+        Label title = Ui.label(c.title(), "thread-title");
         String sub = c.kind() == Chat.Kind.DIRECT ? c.subtitle()
                 : c.participants().size() + " participants · " + c.subtitle();
-        VBox t = new VBox(1, title, Ui.label(sub, "footnote", "muted"));
-        HBox head = new HBox(12, avatar(c, 36), t, Ui.spacer());
-        if (c.kind() == Chat.Kind.MISSION) head.getChildren().add(Ui.label("Mission", "pill", "pill-ok"));
+        VBox t = new VBox(2, title, Ui.label(sub, "footnote", "muted"));
+        HBox head = new HBox(14, avatar(c, 44), t, Ui.spacer());
+        if (c.kind() != Chat.Kind.DIRECT && !c.participants().isEmpty()) head.getChildren().add(faces(c.participants()));
+        if (c.kind() == Chat.Kind.MISSION) head.getChildren().add(Ui.label("Mission", "pill", "thread-kind"));
         head.getStyleClass().add("thread-header");
-        HBox line = new HBox(10, attach, input, send);
+        HBox line = new HBox(8, attach, input, send);
         line.setAlignment(Pos.CENTER_LEFT);
+        line.getStyleClass().add("composer-capsule");
         VBox composer = new VBox(6, attachChip, line);
         composer.getStyleClass().add("composer");
         thread.setTop(head);
@@ -254,6 +258,24 @@ final class MessagesView extends BorderPane {
         reloadThread(true);
         refresh.play();
         Platform.runLater(input::requestFocus);
+    }
+
+    /** Pile d'initiales des participants (au plus 4, puis « +n »). */
+    private Node faces(List<String> names) {
+        HBox h = new HBox(-8);
+        h.setAlignment(Pos.CENTER_RIGHT);
+        int n = Math.min(4, names.size());
+        for (int i = 0; i < n; i++) {
+            StackPane a = Ui.avatar(initials(names.get(i)), Math.abs(names.get(i).hashCode()));
+            a.getStyleClass().add("face");
+            h.getChildren().add(a);
+        }
+        if (names.size() > n) {
+            StackPane more = new StackPane(Ui.label("+" + (names.size() - n), "face-more-label"));
+            more.getStyleClass().addAll("face", "face-more");
+            h.getChildren().add(more);
+        }
+        return h;
     }
 
     private void reloadThread(boolean markRead) {
@@ -285,32 +307,56 @@ final class MessagesView extends BorderPane {
         List<Node> nodes = new ArrayList<>();
         Conversation c = conversations.stream().filter(x -> x.id().equals(selected)).findFirst().orElse(null);
         boolean group = c != null && c.kind() != Chat.Kind.DIRECT;
-        Instant prevAt = null;
-        String prevSender = null;
         int lastMine = -1;
         for (int i = 0; i < lines.size(); i++) if (lines.get(i).mine()) lastMine = i;
+        int before = shown.getOrDefault(selected, -1);
+        List<Node> fresh = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             ChatLine l = lines.get(i);
-            if (prevAt == null || java.time.Duration.between(prevAt, l.at()).toMinutes() >= 30) {
-                nodes.add(separator(l.at()));
-                prevSender = null;
-            }
-            if (group && !l.mine() && !java.util.Objects.equals(senderKey(l), prevSender)) nodes.add(Ui.label(l.senderName(), "bubble-sender"));
-            nodes.add(bubble(l.body(), l.mine(), false, false));
+            ChatLine prev = i > 0 ? lines.get(i - 1) : null;
+            ChatLine next = i + 1 < lines.size() ? lines.get(i + 1) : null;
+            boolean newDay = prev == null || java.time.Duration.between(prev.at(), l.at()).toMinutes() >= 30;
+            if (newDay) nodes.add(separator(l.at()));
+            // regroupement : même expéditeur, moins de 3 min d'écart, pas de séparateur entre les deux
+            boolean joinPrev = !newDay && prev != null && java.util.Objects.equals(senderKey(prev), senderKey(l))
+                    && java.time.Duration.between(prev.at(), l.at()).toMinutes() < 3;
+            boolean joinNext = next != null && java.util.Objects.equals(senderKey(next), senderKey(l))
+                    && java.time.Duration.between(l.at(), next.at()).toMinutes() < 3
+                    && java.time.Duration.between(l.at(), next.at()).toMinutes() < 30;
+            Node msg = message(l.body(), l.mine(), l.at(), group && !l.mine() ? l.senderName() : null, !joinPrev, !joinNext,
+                    false, false, i == lastMine && l.state() != null ? l.state() : null);
+            nodes.add(msg);
             if (!l.attachments().isEmpty()) nodes.add(attachments(l));
-            if (i == lastMine && l.state() != null) nodes.add(meta(l.state().label, false, null));
-            prevAt = l.at();
-            prevSender = senderKey(l);
+            if (before >= 0 && i >= before) fresh.add(msg);
         }
         for (Pending p : pending.values()) {
             if (!p.conversationId().equals(selected)) continue;
-            nodes.add(bubble(p.body() + (p.file() != null ? "\n📎 " + p.file().getFileName() : ""), true, !p.failed(), p.failed()));
+            Node msg = message(p.body() + (p.file() != null ? "\n📎 " + p.file().getFileName() : ""), true, p.at(), null, true, true,
+                    !p.failed(), p.failed(), null);
+            nodes.add(msg);
             nodes.add(p.failed() ? meta(Chat.DeliveryState.ECHEC.label + " · Toucher pour réessayer", true, () -> retry(p))
                     : meta(Chat.DeliveryState.EN_ATTENTE.label, false, null));
+            if (!p.failed()) fresh.add(msg);
         }
         if (nodes.isEmpty()) nodes.add(Ui.statePanel(Icons.BUBBLE, "Aucun message", "Écrivez le premier message de cette conversation."));
         if (lastError != null) nodes.add(0, Ui.errorBanner(lastError, () -> reloadThread(false)));
         body.getChildren().setAll(nodes);
+        shown.put(selected, lines.size());
+        if (!Motion.isReduced()) for (Node n : fresh) popIn(n);
+    }
+
+    /** Arrivée d'un message : léger ressort depuis le bas, comme une bulle qui se pose. */
+    private static void popIn(Node n) {
+        n.setOpacity(0);
+        n.setTranslateY(14);
+        n.setScaleX(0.96);
+        n.setScaleY(0.96);
+        javafx.animation.Timeline t = new javafx.animation.Timeline(new KeyFrame(Duration.millis(380),
+                new javafx.animation.KeyValue(n.opacityProperty(), 1, Motion.EASE_OUT),
+                new javafx.animation.KeyValue(n.translateYProperty(), 0, Motion.SPRING),
+                new javafx.animation.KeyValue(n.scaleXProperty(), 1, Motion.SPRING),
+                new javafx.animation.KeyValue(n.scaleYProperty(), 1, Motion.SPRING)));
+        t.play();
     }
 
     private static String senderKey(ChatLine l) {
@@ -325,20 +371,65 @@ final class MessagesView extends BorderPane {
         Label l = Ui.label(day + " " + z.format(DateTimeFormatter.ofPattern("HH:mm")), "time-separator");
         HBox h = new HBox(l);
         h.setAlignment(Pos.CENTER);
+        h.setPadding(new Insets(14, 0, 6, 0));
         return h;
     }
 
-    private Node bubble(String text, boolean mine, boolean pendingState, boolean failed) {
-        Label b = new Label(text);
-        b.getStyleClass().addAll("bubble", failed ? "bubble-failed" : mine ? "bubble-out" : "bubble-in");
+    /**
+     * Un message : avatar et nom de l'expéditeur au début d'un groupe (conversations à plusieurs), bulle aux coins
+     * resserrés du côté de l'expéditeur quand les messages s'enchaînent, heure discrète dans la bulle, état de
+     * distribution sous le dernier message envoyé.
+     */
+    private Node message(String text, boolean mine, Instant at, String sender, boolean first, boolean last,
+                         boolean pendingState, boolean failed, Chat.DeliveryState state) {
+        Label txt = new Label(text);
+        txt.getStyleClass().add("bubble-text");
+        txt.setWrapText(true);
+        txt.setMinHeight(Region.USE_PREF_SIZE);
+        Label time = Ui.label(at == null ? "" : at.atZone(DLA).format(DateTimeFormatter.ofPattern("HH:mm")), "bubble-time");
+        HBox foot = new HBox(4, time);
+        foot.setAlignment(Pos.CENTER_RIGHT);
+        if (state != null) foot.getChildren().add(Ui.label(ticks(state), "bubble-ticks", state == Chat.DeliveryState.LU ? "read" : "sent"));
+        VBox b = new VBox(2, txt, foot);
+        b.getStyleClass().addAll("bubble", failed ? "bubble-failed" : mine ? "bubble-out" : "bubble-in",
+                "pos-" + (first && last ? "single" : first ? "first" : last ? "last" : "middle"));
         if (pendingState) b.getStyleClass().add("bubble-pending");
-        b.maxWidthProperty().bind(bodyScroll.widthProperty().multiply(0.66));
-        b.setMinHeight(Region.USE_PREF_SIZE);
-        HBox h = new HBox(b);
-        h.setAlignment(mine ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
-        h.setPadding(new Insets(1, 0, 1, 0));
-        b.setAccessibleText((mine ? "Vous : " : "") + text);
+        b.maxWidthProperty().bind(bodyScroll.widthProperty().multiply(0.62));
+        b.setMaxHeight(Region.USE_PREF_SIZE);
+        b.setAccessibleText((mine ? "Vous : " : sender != null ? sender + " : " : "") + text
+                + (state != null ? ". " + state.label : ""));
+        HBox h = new HBox(10);
+        h.setAlignment(mine ? Pos.BOTTOM_RIGHT : Pos.BOTTOM_LEFT);
+        h.setPadding(new Insets(first ? 6 : 1, 0, last ? 4 : 1, 0));
+        if (sender != null) {
+            Node face;
+            if (last) {
+                StackPane a = Ui.avatar(initials(sender), Math.abs(sender.hashCode()));
+                a.getStyleClass().add("msg-avatar");
+                face = a;
+            } else {
+                Region spacer = new Region();
+                spacer.setMinWidth(30);
+                spacer.setPrefWidth(30);
+                face = spacer;
+            }
+            VBox col = new VBox(3);
+            if (first) col.getChildren().add(Ui.label(sender, "bubble-sender"));
+            col.getChildren().add(b);
+            h.getChildren().addAll(face, col);
+        } else {
+            h.getChildren().add(b);
+        }
         return h;
+    }
+
+    private static String ticks(Chat.DeliveryState s) {
+        return switch (s) {
+            case LU -> "✓✓ Lu";
+            case DISTRIBUE -> "✓✓";
+            case ENVOYE -> "✓";
+            default -> s.label;
+        };
     }
 
     private Node attachments(ChatLine l) {

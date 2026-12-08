@@ -55,8 +55,19 @@ public final class TileMapView extends StackPane {
         }
     }
 
+    /** Style du fond : « Nuit » (vectoriel embarqué, hors ligne) ou « Plan » (tuiles du serveur configuré). */
+    public enum Style { NIGHT, PLAN }
+
+    private static volatile Style preferredStyle = Style.NIGHT;
+
     private final TileSource source;
     private final Pane fallback = new Pane();
+    private final javafx.scene.canvas.Canvas base = new javafx.scene.canvas.Canvas();
+    private final javafx.scene.canvas.Canvas trailCanvas = new javafx.scene.canvas.Canvas();
+    private final Map<String, Object[]> trails = new LinkedHashMap<>();
+    private final Polyline trackHalo = new Polyline();
+    private Style style = preferredStyle;
+    private final javafx.scene.layout.HBox styleSwitch = new javafx.scene.layout.HBox();
     private final Pane tiles = new Pane();
     /** Repères affichés SOUS les tuiles : visibles seulement tant que le fond de carte n'est pas chargé (hors ligne). */
     private static final Object[][] PLACES = {
@@ -94,10 +105,17 @@ public final class TileMapView extends StackPane {
         tiles.setManaged(false);
         fallback.setManaged(false);
         fallback.setMouseTransparent(true);
+        base.setManaged(false);
+        base.setMouseTransparent(true);
+        trailCanvas.setManaged(false);
+        trailCanvas.setMouseTransparent(true);
         overlay.setManaged(false);
+        overlay.setPickOnBounds(false);
         track.getStyleClass().add("map-track");
         track.setMouseTransparent(true);
-        overlay.getChildren().add(track);
+        trackHalo.getStyleClass().add("map-track-halo");
+        trackHalo.setMouseTransparent(true);
+        overlay.getChildren().addAll(trackHalo, track);
 
         attribution = new Label(source.attribution());
         attribution.getStyleClass().add("map-attribution");
@@ -108,8 +126,8 @@ public final class TileMapView extends StackPane {
         VBox scale = new VBox(3, scaleLabel, scaleBar);
         scale.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         scale.setMouseTransparent(true);
-        StackPane.setAlignment(scale, Pos.BOTTOM_LEFT);
-        StackPane.setMargin(scale, new Insets(0, 0, 14, 16));
+        StackPane.setAlignment(scale, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(scale, new Insets(0, 0, 14, 0));
 
         Button plus = zoomButton("+", "Zoomer", 1);
         Button minus = zoomButton("−", "Dézoomer", -1);
@@ -124,7 +142,15 @@ public final class TileMapView extends StackPane {
         StackPane.setAlignment(offlineBadge, Pos.TOP_CENTER);
         StackPane.setMargin(offlineBadge, new Insets(14));
 
-        getChildren().addAll(fallback, tiles, overlay, scale, attribution, zoomBox, offlineBadge);
+        styleSwitch.getStyleClass().add("map-style-switch");
+        styleSwitch.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        StackPane.setAlignment(styleSwitch, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(styleSwitch, new Insets(0, 62, 34, 0));
+        javafx.scene.layout.Pane trailHost = new javafx.scene.layout.Pane(trailCanvas);
+        trailHost.setManaged(false);
+        trailHost.setMouseTransparent(true);
+        getChildren().addAll(base, fallback, tiles, trailHost, overlay, scale, attribution, zoomBox, styleSwitch, offlineBadge);
+        applyStyle(style);
         setCenter(3.8667, 11.5167);   // Yaoundé, en attendant les données
 
         setOnMousePressed(e -> {
@@ -151,6 +177,37 @@ public final class TileMapView extends StackPane {
         heightProperty().addListener((o, a, b) -> relayout());
         setFocusTraversable(true);
         setAccessibleText("Carte : glisser pour déplacer, molette ou double-clic pour zoomer");
+    }
+
+    /** Change le fond (le choix est retenu pour les cartes suivantes pendant la session). */
+    public void setStyle(Style st) {
+        applyStyle(st);
+        preferredStyle = st;
+        relayout();
+    }
+
+    public Style style() {
+        return style;
+    }
+
+    private void applyStyle(Style st) {
+        style = st;
+        boolean night = st == Style.NIGHT;
+        tiles.setVisible(!night);
+        getStyleClass().removeAll("map-night", "map-plan");
+        getStyleClass().add(night ? "map-night" : "map-plan");
+        attribution.setText(night ? "Fond : Natural Earth (domaine public)" : source.attribution());
+        offlineBadge.setVisible(!night && source.offline());
+        styleSwitch.getChildren().setAll(styleButton("Nuit", Style.NIGHT), styleButton("Plan", Style.PLAN));
+    }
+
+    private Button styleButton(String text, Style st) {
+        Button b = new Button(text);
+        b.getStyleClass().add("map-style-button");
+        if (st == style) b.getStyleClass().add("selected");
+        b.setAccessibleText("Fond de carte : " + text);
+        b.setOnAction(e -> setStyle(st));
+        return b;
     }
 
     private Button zoomButton(String text, String help, int delta) {
@@ -292,6 +349,54 @@ public final class TileMapView extends StackPane {
         relayout();
     }
 
+    /**
+     * Traînée lumineuse d'un véhicule (positions récentes, de la plus ancienne à la plus récente) : la ligne
+     * s'éclaircit et s'épaissit vers la position actuelle.
+     */
+    public void setTrail(String id, List<double[]> points, javafx.scene.paint.Color color) {
+        if (points == null || points.size() < 2) trails.remove(id);
+        else trails.put(id, new Object[]{List.copyOf(points), color});
+        drawTrails();
+    }
+
+    public void keepTrails(Set<String> ids) {
+        trails.keySet().retainAll(ids);
+        drawTrails();
+    }
+
+    private void drawTrails() {
+        double w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        if (trailCanvas.getWidth() != w || trailCanvas.getHeight() != h) {
+            trailCanvas.setWidth(w);
+            trailCanvas.setHeight(h);
+        }
+        var g = trailCanvas.getGraphicsContext2D();
+        g.clearRect(0, 0, w, h);
+        g.setLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+        double ox = originX(), oy = originY();
+        for (Object[] t : trails.values()) {
+            @SuppressWarnings("unchecked") List<double[]> pts = (List<double[]>) t[0];
+            javafx.scene.paint.Color c = (javafx.scene.paint.Color) t[1];
+            int n = pts.size();
+            double[] prev = null;
+            for (int i = 0; i < n; i++) {
+                double x = WebMercator.lonToX(pts.get(i)[1], zoom) - ox;
+                double y = WebMercator.latToY(pts.get(i)[0], zoom) - oy;
+                if (prev != null) {
+                    double f = (double) i / (n - 1);
+                    g.setStroke(c.deriveColor(0, 1, 1, 0.10 * f));
+                    g.setLineWidth(9 * f + 1);
+                    g.strokeLine(prev[0], prev[1], x, y);
+                    g.setStroke(c.deriveColor(0, 1, 1, 0.15 + 0.75 * f * f));
+                    g.setLineWidth(1 + 2.4 * f);
+                    g.strokeLine(prev[0], prev[1], x, y);
+                }
+                prev = new double[]{x, y};
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ rendu
 
     private double originX() {
@@ -323,7 +428,7 @@ public final class TileMapView extends StackPane {
         int x1 = (int) Math.floor((ox + w) / WebMercator.TILE);
         int y1 = (int) Math.floor((oy + h) / WebMercator.TILE);
         Set<String> wanted = new HashSet<>();
-        for (int tx = x0; tx <= x1; tx++) {
+        for (int tx = x0; tx <= (style == Style.PLAN ? x1 : x0 - 1); tx++) {
             for (int ty = Math.max(0, y0); ty <= Math.min(n - 1, y1); ty++) {
                 int wx = Math.floorMod(tx, n);   // la longitude boucle
                 String key = zoom + "/" + tx + "/" + ty;
@@ -344,7 +449,7 @@ public final class TileMapView extends StackPane {
                         int z = zoom;
                         source.load(z, wx, ty).whenComplete((img, err) -> Platform.runLater(() -> {
                             if (img != null) target.setImage(img);
-                            offlineBadge.setVisible(source.offline());
+                            offlineBadge.setVisible(style == Style.PLAN && source.offline());
                         }));
                     }
                 }
@@ -362,14 +467,25 @@ public final class TileMapView extends StackPane {
             pts[2 * i + 1] = WebMercator.latToY(trackPoints.get(i)[0], zoom) - oy;
         }
         track.getPoints().setAll(pts);
+        trackHalo.getPoints().setAll(pts);
         markers.values().forEach(this::place);
         drawFallback(ox, oy, w, h);
+        drawTrails();
         updateScale();
     }
 
     /** Quadrillage géographique et villes de référence, sous les tuiles (contexte quand le fond est absent). */
     private void drawFallback(double ox, double oy, double w, double h) {
         fallback.getChildren().clear();
+        VectorBasemap vb = VectorBasemap.get();
+        if (vb != null) {
+            base.setWidth(w);
+            base.setHeight(h);
+            int z = zoom;
+            vb.draw(base.getGraphicsContext2D(), (lat, lon) -> new double[]{WebMercator.lonToX(lon, z) - ox, WebMercator.latToY(lat, z) - oy},
+                    w, h, Math.max(0, Math.min(1, (zoom - 6) / 4.0)));
+            return;
+        }
         double step = zoom >= 13 ? 0.01 : zoom >= 11 ? 0.05 : zoom >= 9 ? 0.25 : zoom >= 7 ? 1 : 5;
         double lonL = WebMercator.xToLon(ox, zoom), lonR = WebMercator.xToLon(ox + w, zoom);
         double latT = WebMercator.yToLat(oy, zoom), latB = WebMercator.yToLat(oy + h, zoom);

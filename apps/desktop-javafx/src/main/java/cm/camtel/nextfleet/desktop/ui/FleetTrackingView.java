@@ -49,6 +49,9 @@ public final class FleetTrackingView extends HBox {
     private final Label connection = Ui.label("Connexion…", "live-chip");
     private final TextField search = new TextField();
     private final Map<String, Ops.VehicleLive> vehicles = new LinkedHashMap<>();
+    /** Positions récentes par véhicule (traînées lumineuses), issues de la trace de mission puis du temps réel. */
+    private final Map<String, List<double[]>> history = new LinkedHashMap<>();
+    private final javafx.scene.layout.TilePane legendRow = new javafx.scene.layout.TilePane(6, 6);
     private String selected;
     private boolean fitted;
     private AutoCloseable subscription;
@@ -73,7 +76,7 @@ public final class FleetTrackingView extends HBox {
         search.setPromptText("Immatriculation, conducteur, mission");
         search.getStyleClass().add("search-field");
         search.textProperty().addListener((o, a, b) -> renderList());
-        VBox titles = new VBox(4, Ui.label("Suivi GPS", "large-title"), connection);
+        VBox titles = new VBox(8, Ui.label("Suivi GPS", "large-title"), connection, legend());
         ScrollPane listScroll = new ScrollPane(list);
         listScroll.setFitToWidth(true);
         listScroll.getStyleClass().add("split-list");
@@ -99,7 +102,8 @@ public final class FleetTrackingView extends HBox {
         StackPane.setAlignment(right, Pos.TOP_RIGHT);
         StackPane.setMargin(right, new Insets(14));
 
-        StackPane center = new StackPane(map, legend(), left, right);
+        StackPane center = new StackPane(map, left, right);
+        center.getStyleClass().add("tracking-stage");
         HBox.setHgrow(center, Priority.ALWAYS);
         center.setMinWidth(600);
         setPadding(new Insets(4, 22, 22, 4));
@@ -117,21 +121,28 @@ public final class FleetTrackingView extends HBox {
         });
     }
 
+    /** Compteurs par état, en tête de carte : la couleur est toujours doublée du libellé et du nombre. */
     private Node legend() {
-        HBox row = new HBox(8);
+        legendRow.getStyleClass().add("fleet-counters");
+        renderLegend();
+        return legendRow;
+    }
+
+    private void renderLegend() {
+        legendRow.getChildren().clear();
         for (Ops.LiveState st : Ops.LiveState.values()) {
-            Circle c = new Circle(5);
+            long n = vehicles.values().stream().filter(v -> v.state() == st).count();
+            Circle c = new Circle(4.5);
             c.getStyleClass().addAll("live-dot-shape", st.styleClass);
-            HBox chip = new HBox(6, c, Ui.label(st.label, "caption1"));
-            chip.setAlignment(Pos.CENTER_LEFT);
-            chip.getStyleClass().add("map-chip");
-            row.getChildren().add(chip);
+            Label count = Ui.label(String.valueOf(n), "fleet-counter-value");
+            HBox top = new HBox(7, c, count);
+            top.setAlignment(Pos.CENTER_LEFT);
+            VBox chip = new VBox(1, top, Ui.label(st.label, "fleet-counter-label"));
+            chip.setPrefWidth(135);
+            chip.getStyleClass().add("fleet-counter");
+            if (n == 0) chip.setOpacity(0.55);
+            legendRow.getChildren().add(chip);
         }
-        row.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        row.setMouseTransparent(true);
-        StackPane.setAlignment(row, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(row, new Insets(0, 0, 40, 0));
-        return row;
     }
 
     // ------------------------------------------------------------------ données
@@ -151,6 +162,8 @@ public final class FleetTrackingView extends HBox {
             keep.add(v.vehicleId());
         }
         vehicles.keySet().retainAll(keep);
+        history.keySet().retainAll(keep);
+        loadHistories();
         renderList();
         renderMarkers(false);
         if (!fitted && !vehicles.isEmpty()) {
@@ -160,6 +173,43 @@ public final class FleetTrackingView extends HBox {
         if (selected == null && !vehicles.isEmpty()) select(vehicles.keySet().iterator().next(), false);
         else if (selected != null && vehicles.containsKey(selected)) renderPanel(vehicles.get(selected));
         if (subscription == null) startLive();
+    }
+
+    /** Traînées : on part de la trace réelle de chaque mission (limitée aux 15 premiers véhicules, 60 derniers points). */
+    private void loadHistories() {
+        int n = 0;
+        for (Ops.VehicleLive v : vehicles.values()) {
+            if (history.containsKey(v.vehicleId()) || n++ >= 15) continue;
+            history.put(v.vehicleId(), new ArrayList<>(List.of(new double[]{v.lat(), v.lon()})));
+            try {
+                java.util.UUID mission = java.util.UUID.fromString(v.missionId());
+                Ui.async(() -> shell.gateway().missionTrack(mission), fixes -> {
+                    List<double[]> pts = new ArrayList<>();
+                    for (var f : fixes) pts.add(new double[]{f.latitude(), f.longitude()});
+                    if (pts.size() > 60) pts = new ArrayList<>(pts.subList(pts.size() - 60, pts.size()));
+                    history.put(v.vehicleId(), pts);
+                    drawTrail(v.vehicleId());
+                }, err -> { });
+            } catch (IllegalArgumentException ignored) {
+                // mission sans identifiant valide : pas de traînée
+            }
+        }
+        map.keepTrails(vehicles.keySet());
+    }
+
+    private void drawTrail(String id) {
+        Ops.VehicleLive v = vehicles.get(id);
+        if (v == null) return;
+        map.setTrail(id, history.getOrDefault(id, List.of()), trailColor(v.state()));
+    }
+
+    private static javafx.scene.paint.Color trailColor(Ops.LiveState st) {
+        return switch (st) {
+            case EN_MOUVEMENT -> javafx.scene.paint.Color.web("#2BB3F3");
+            case ARRET -> javafx.scene.paint.Color.web("#5C9DFF");
+            case SIGNAL_ANCIEN -> javafx.scene.paint.Color.web("#8A97AB");
+            case A_VERIFIER -> javafx.scene.paint.Color.web("#FF9F43");
+        };
     }
 
     private void startLive() {
@@ -197,6 +247,10 @@ public final class FleetTrackingView extends HBox {
                 v.missionRef(), v.missionStatus(), v.driverName(), v.origin(), v.destination(), e.lat(), e.lon(), v.accuracyM(),
                 e.speedKmh(), v.bearingDeg(), e.recordedAt(), age, st, st.label, v.startedAt(), v.distanceKm(), v.openAnomalies());
         vehicles.put(v.vehicleId(), nv);
+        List<double[]> h = history.computeIfAbsent(nv.vehicleId(), k -> new ArrayList<>());
+        h.add(new double[]{nv.lat(), nv.lon()});
+        if (h.size() > 60) h.remove(0);
+        drawTrail(nv.vehicleId());
         map.putMarker(nv.vehicleId(), nv.lat(), nv.lon(), marker(nv), true);
         renderList();
         if (nv.vehicleId().equals(selected)) {
@@ -236,13 +290,16 @@ public final class FleetTrackingView extends HBox {
             String hay = (v.registration() + " " + v.driverName() + " " + v.missionRef() + " " + v.destination()).toLowerCase(Locale.ROOT);
             if (!q.isEmpty() && !hay.contains(q)) continue;
             Circle dot = new Circle(5);
-            dot.getStyleClass().addAll("live-dot-shape", v.state().styleClass);
-            Label reg = Ui.label(v.registration(), "headline");
+            dot.getStyleClass().addAll("live-dot-shape", "live-dot-glow", v.state().styleClass);
+            Label reg = Ui.label(v.registration(), "tracking-reg");
             Label sub = Ui.label(v.driverName() + " · " + v.missionRef(), "footnote", "muted");
-            Label state = Ui.label(v.stateLabel() + (v.speedKmh() != null && v.state() == Ops.LiveState.EN_MOUVEMENT
-                    ? " · " + Math.round(v.speedKmh()) + " km/h" : ""), "caption2", v.state().styleClass + "-text");
+            Label state = Ui.label(v.stateLabel(), "caption2", v.state().styleClass + "-text");
             VBox text = new VBox(2, reg, sub, state);
-            HBox row = new HBox(12, dot, text);
+            boolean moving = v.speedKmh() != null && v.state() == Ops.LiveState.EN_MOUVEMENT;
+            Label speed = Ui.label(moving ? String.valueOf(Math.round(v.speedKmh())) : "—", "tracking-speed");
+            VBox speedBox = new VBox(-2, speed, Ui.label("km/h", "tracking-speed-unit"));
+            speedBox.setAlignment(Pos.CENTER_RIGHT);
+            HBox row = new HBox(12, dot, text, Ui.spacer(), speedBox);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("tracking-row");
             if (v.vehicleId().equals(selected)) row.getStyleClass().add("tracking-row-selected");
@@ -253,32 +310,68 @@ public final class FleetTrackingView extends HBox {
     }
 
     private void renderMarkers(boolean animate) {
-        for (Ops.VehicleLive v : vehicles.values()) map.putMarker(v.vehicleId(), v.lat(), v.lon(), marker(v), animate);
+        for (Ops.VehicleLive v : vehicles.values()) {
+            map.putMarker(v.vehicleId(), v.lat(), v.lon(), marker(v), animate);
+            drawTrail(v.vehicleId());
+        }
         map.removeMarkersExcept(vehicles.keySet());
+        renderLegend();
     }
 
+    /**
+     * Repère de véhicule : cœur à la couleur de l'état cerclé de blanc, onde qui se propage tant que le véhicule
+     * roule, faisceau de cap dégradé, étiquette « immatriculation · vitesse ». L'animation s'arrête dès que le repère
+     * est remplacé (il quitte la scène).
+     */
     private Node marker(Ops.VehicleLive v) {
-        Circle halo = new Circle(14);
+        boolean sel = v.vehicleId().equals(selected);
+        boolean moving = v.state() == Ops.LiveState.EN_MOUVEMENT;
+        Circle wave = new Circle(10);
+        wave.getStyleClass().addAll("live-wave", v.state().styleClass);
+        Circle halo = new Circle(sel ? 17 : 13);
         halo.getStyleClass().addAll("live-halo", v.state().styleClass);
-        Circle dot = new Circle(7);
+        Circle dot = new Circle(sel ? 8 : 6.5);
         dot.getStyleClass().addAll("live-marker", v.state().styleClass);
-        StackPane pin = new StackPane(halo, dot);
-        if (v.state() == Ops.LiveState.EN_MOUVEMENT && v.bearingDeg() != null) {
-            // flèche de cap hors du point, tournée autour du centre du marqueur
-            SVGPath arrow = new SVGPath();
-            arrow.setContent("M0 -21 L5 -14 L-5 -14 Z");
-            arrow.getStyleClass().addAll("live-arrow", v.state().styleClass);
-            Circle bounds = new Circle(21);
-            bounds.setFill(javafx.scene.paint.Color.TRANSPARENT);
-            javafx.scene.Group heading = new javafx.scene.Group(bounds, arrow);
+        Circle bounds = new Circle(34);
+        bounds.setFill(javafx.scene.paint.Color.TRANSPARENT);
+        bounds.setMouseTransparent(true);
+        StackPane pin = new StackPane(bounds, wave, halo);
+        if (moving && v.bearingDeg() != null) {
+            SVGPath cone = new SVGPath();
+            cone.setContent("M0 0 L-11 -30 A32 32 0 0 1 11 -30 Z");
+            cone.getStyleClass().add("live-cone");
+            Circle cb = new Circle(32);
+            cb.setFill(javafx.scene.paint.Color.TRANSPARENT);
+            javafx.scene.Group heading = new javafx.scene.Group(cb, cone);
             heading.setRotate(v.bearingDeg());
+            heading.setMouseTransparent(true);
             pin.getChildren().add(heading);
         }
-        Label tag = Ui.label(v.registration(), "live-tag");
-        VBox box = new VBox(2, pin, tag);
+        pin.getChildren().add(dot);
+        if (moving && !Motion.isReduced()) {
+            javafx.animation.Timeline t = new javafx.animation.Timeline(
+                    new javafx.animation.KeyFrame(javafx.util.Duration.ZERO, new javafx.animation.KeyValue(wave.radiusProperty(), 8),
+                            new javafx.animation.KeyValue(wave.opacityProperty(), 0.7)),
+                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(1800), new javafx.animation.KeyValue(wave.radiusProperty(), 32, Motion.EASE_OUT),
+                            new javafx.animation.KeyValue(wave.opacityProperty(), 0)));
+            t.setCycleCount(javafx.animation.Animation.INDEFINITE);
+            pin.sceneProperty().addListener((o, a, sc) -> {
+                if (sc == null) t.stop();
+                else t.play();
+            });
+        } else {
+            wave.setOpacity(0);
+        }
+        Label reg = Ui.label(v.registration(), "live-tag-reg");
+        HBox tag = new HBox(6, reg);
+        if (moving && v.speedKmh() != null) tag.getChildren().add(Ui.label(Math.round(v.speedKmh()) + " km/h", "live-tag-speed"));
+        tag.setAlignment(Pos.CENTER);
+        tag.getStyleClass().add("live-tag");
+        tag.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        VBox box = new VBox(-12, pin, tag);
         box.setAlignment(Pos.CENTER);
         box.setPickOnBounds(false);
-        if (v.vehicleId().equals(selected)) box.getStyleClass().add("live-selected");
+        if (sel) box.getStyleClass().add("live-selected");
         box.setOnMouseClicked(e -> select(v.vehicleId(), false));
         box.setAccessibleText(v.registration() + " : " + v.stateLabel());
         return box;
@@ -313,20 +406,20 @@ public final class FleetTrackingView extends HBox {
 
     private void renderPanel(Ops.VehicleLive v) {
         Label pill = Ui.label(v.stateLabel(), "pill", v.state().styleClass + "-pill");
-        VBox head = new VBox(6, Ui.label(v.registration(), "title2"), Ui.label(v.vehicleLabel() + (v.category().isBlank() ? "" : " · " + v.category()),
+        VBox head = new VBox(6, Ui.label(v.registration(), "tracking-title"), Ui.label(v.vehicleLabel() + (v.category().isBlank() ? "" : " · " + v.category()),
                 "body", "muted"), pill);
+        long minutes = v.startedAt() == null ? -1 : Duration.between(v.startedAt(), "FINISHED".equals(v.missionStatus()) && v.recordedAt() != null
+                ? v.recordedAt() : Instant.now()).toMinutes();
+        HBox stats = new HBox(8,
+                bigStat(v.speedKmh() == null ? "—" : String.valueOf(Math.round(v.speedKmh())), "km/h", "Vitesse"),
+                bigStat(v.distanceKm() == null ? "—" : String.format(Locale.FRANCE, "%.1f", v.distanceKm()), "km", "Parcourus"),
+                bigStat(minutes < 0 ? "—" : (minutes / 60) + "h" + String.format("%02d", minutes % 60), "", "En mission"));
         List<Node> rows = new ArrayList<>();
         rows.add(Ui.listRow(Ui.symbolTile(Icons.ROUTE, "tile-navy"), "Mission", v.missionRef(), null, null));
         rows.add(Ui.listRow(Ui.symbolTile(Icons.USER, "tile-blue"), "Conducteur", v.driverName(), null, null));
         rows.add(Ui.listRow(Ui.symbolTile(Icons.MAP_PIN, "tile-mint"), "Destination", v.destination(), null, null));
-        rows.add(Ui.listRow(Ui.symbolTile(Icons.GAUGE, "tile-indigo"), "Vitesse",
-                v.speedKmh() == null ? "non mesurée" : Math.round(v.speedKmh()) + " km/h", null, null));
-        rows.add(Ui.listRow(Ui.symbolTile(Icons.CHART, "tile-green"), "Distance (trace GPS)",
-                v.distanceKm() == null ? "—" : String.format(Locale.FRANCE, "%.1f km", v.distanceKm()), null, null));
         if (v.startedAt() != null) {
-            long min = Duration.between(v.startedAt(), "FINISHED".equals(v.missionStatus()) && v.recordedAt() != null ? v.recordedAt() : Instant.now()).toMinutes();
-            rows.add(Ui.listRow(Ui.symbolTile(Icons.CLOCK, "tile-orange"), "Durée", (min / 60) + " h " + String.format("%02d", min % 60)
-                    + " · départ " + HM.format(v.startedAt()), null, null));
+            rows.add(Ui.listRow(Ui.symbolTile(Icons.CLOCK, "tile-orange"), "Départ", HM.format(v.startedAt()), null, null));
         }
         rows.add(Ui.listRow(Ui.symbolTile(Icons.LOCATION, "tile-gray"), "Dernier signal",
                 (v.recordedAt() == null ? "—" : Ui.relativeTime(v.recordedAt(), Instant.now()) + " · ± " + Math.round(v.accuracyM()) + " m"), null, null));
@@ -344,6 +437,21 @@ public final class FleetTrackingView extends HBox {
         recenter.getStyleClass().addAll("btn-secondary", "btn-small");
         recenter.setOnAction(e -> map.fit(List.of(new double[]{v.lat(), v.lon()}), 40, 400, 80, 340));
         HBox actions = new HBox(8, recenter, mission);
-        panel.getChildren().setAll(head, group, actions);
+        mission.getStyleClass().removeAll("btn-secondary");
+        mission.getStyleClass().add("btn-primary");
+        panel.getChildren().setAll(head, stats, group, actions);
+        Motion.enter(stats);
+    }
+
+    private static Node bigStat(String value, String unit, String label) {
+        Label v = Ui.label(value, "tracking-stat-value");
+        Label u = Ui.label(unit, "tracking-stat-unit");
+        HBox top = new HBox(3, v, u);
+        top.setAlignment(Pos.BASELINE_LEFT);
+        VBox b = new VBox(2, top, Ui.label(label, "tracking-stat-label"));
+        b.getStyleClass().add("tracking-stat");
+        HBox.setHgrow(b, Priority.ALWAYS);
+        b.setMaxWidth(Double.MAX_VALUE);
+        return b;
     }
 }

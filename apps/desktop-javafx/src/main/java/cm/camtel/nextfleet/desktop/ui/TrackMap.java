@@ -56,7 +56,7 @@ final class TrackMap extends StackPane {
     private final Polyline replayTrail = new Polyline();
 
     TrackMap() {
-        getStyleClass().add("map-card");
+        getStyleClass().addAll("map-card", "map-night");
         setMinHeight(300);
         Rectangle clip = new Rectangle();
         clip.setArcWidth(32);
@@ -78,7 +78,7 @@ final class TrackMap extends StackPane {
         StackPane.setAlignment(status, Pos.TOP_LEFT);
         StackPane.setMargin(status, new Insets(14, 0, 0, 14));
 
-        Label note = Ui.label("Fond de carte non chargé · serveur de tuiles à désigner par la DSIR", "map-note");
+        Label note = Ui.label("Fond : Natural Earth (domaine public) · précision ≈ 1 km", "map-note");
         StackPane.setAlignment(note, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(note, new Insets(0, 16, 14, 0));
 
@@ -168,9 +168,19 @@ final class TrackMap extends StackPane {
         canvas.resize(w, h);
         if (pulse != null) pulse.stop();
         canvas.getChildren().clear();
-        for (double x = 0; x < w; x += 44) canvas.getChildren().add(gridLine(x, 0, x, h));
-        for (double y = 0; y < h; y += 44) canvas.getChildren().add(gridLine(0, y, w, y));
+        cm.camtel.nextfleet.desktop.map.VectorBasemap vb = cm.camtel.nextfleet.desktop.map.VectorBasemap.get();
+        javafx.scene.canvas.Canvas base = new javafx.scene.canvas.Canvas(w, h);
+        canvas.getChildren().add(base);
+        if (vb == null) {
+            for (double x = 0; x < w; x += 44) canvas.getChildren().add(gridLine(x, 0, x, h));
+            for (double y = 0; y < h; y += 44) canvas.getChildren().add(gridLine(0, y, w, y));
+        }
         if (fixes.isEmpty()) {
+            if (vb != null) {   // vue d'ensemble du pays en attendant les premières positions
+                double k0 = Math.cos(Math.toRadians(7.0));
+                double sc = Math.min(w / (9.0 * k0), h / 11.5);
+                vb.draw(base.getGraphicsContext2D(), (lat, lon) -> new double[]{w / 2 + (lon - 12.6) * k0 * sc, h / 2 - (lat - 7.2) * sc}, w, h, 0);
+            }
             Label empty = Ui.label("Aucune position · la collecte ne commence qu'au démarrage de la mission", "map-note");
             empty.layoutXProperty().bind(widthProperty().subtract(empty.widthProperty()).divide(2));
             empty.layoutYProperty().bind(heightProperty().divide(2).subtract(8));
@@ -200,6 +210,7 @@ final class TrackMap extends StackPane {
         final double fMinLon = minLon, fMaxLat = maxLat;
         java.util.function.BiFunction<Double, Double, double[]> project = (lat, lon) ->
                 new double[]{offX + (lon - fMinLon) * k * scale, offY + (fMaxLat - lat) * scale};
+        if (vb != null) vb.draw(base.getGraphicsContext2D(), (lat, lon) -> project.apply(lat, lon), w, h, 1);
 
         Polyline halo = new Polyline();
         Polyline line = new Polyline();
