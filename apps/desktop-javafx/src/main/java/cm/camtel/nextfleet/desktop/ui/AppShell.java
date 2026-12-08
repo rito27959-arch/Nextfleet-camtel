@@ -46,6 +46,8 @@ public final class AppShell extends StackPane {
         ASSISTANT("Assistant", Icons.SPARK), VEHICLES("Véhicules", Icons.CAR), DUE("Échéances", Icons.CALENDAR), OIL("Vidanges", Icons.DROP),
         DRIVERS("Conducteurs", Icons.USER), CATALOGUE("Catalogue 3D", Icons.CUBE), AUDIT("Journal d'audit", Icons.LIST), MAINTENANCE("Entretiens", Icons.WRENCH),
         FUEL("Carburant", Icons.FUEL), COSTS("Coûts", Icons.CHART), REPORTS("Rapports", Icons.REPORT),
+        BOOKINGS("Réservations", Icons.KEY), INCIDENTS("Sinistres", Icons.ALERT), FINES("Contraventions", Icons.TICKET),
+        STOCK("Magasin", Icons.BOX), PREVENTIVE("Entretien préventif", Icons.SHIELD), ANALYTICS("Analyses", Icons.BARS_UP),
         SETTINGS("Réglages", Icons.GEAR);
 
         final String label;
@@ -76,6 +78,8 @@ public final class AppShell extends StackPane {
 
     private final java.util.function.BooleanSupplier isDark;
     private final Label bellBadge = Ui.label("", "notif-badge");
+    private final Label crumbGroup = Ui.label("", "crumb-group");
+    private final Label crumbPage = Ui.label("", "crumb-page");
     private Node sidePanel;
 
     public AppShell(FleetGateway gateway, Session session, Runnable onLogout, Runnable onToggleTheme,
@@ -147,6 +151,12 @@ public final class AppShell extends StackPane {
             case FUEL -> session.can(FUEL_ORDER_CREATE) || session.can(FUEL_ORDER_APPROVE) || session.can(FUEL_FILL_CREATE);
             case COSTS -> session.can(COST_READ);
             case REPORTS -> session.can(REPORT_EXPORT);
+            case BOOKINGS -> session.can(BOOKING_REQUEST) || session.can(BOOKING_APPROVE);
+            case INCIDENTS -> session.can(INCIDENT_DECLARE) || session.can(INCIDENT_MANAGE) || (session.can(VEHICLE_READ) && session.can(COST_READ));
+            case FINES -> session.can(FINE_MANAGE) || session.can(COST_READ);
+            case STOCK -> session.can(STOCK_WRITE) || session.can(MAINTENANCE_WRITE) || session.can(COST_READ);
+            case PREVENTIVE -> session.can(VEHICLE_WRITE) || session.can(MAINTENANCE_WRITE);
+            case ANALYTICS -> session.can(COST_READ) || session.can(GPS_READ);
             case SETTINGS -> true;
         };
     }
@@ -169,9 +179,12 @@ public final class AppShell extends StackPane {
     /** Groupes de la barre latérale, dans l'ordre d'affichage (et des raccourcis Ctrl+1…9). */
     static final Map<String, List<Section>> GROUPS = new LinkedHashMap<>();
     static {
-        GROUPS.put("OPÉRATIONS", List.of(Section.OVERVIEW, Section.MY_MISSIONS, Section.TRACKING, Section.MISSIONS, Section.MESSAGES, Section.ASSISTANT));
-        GROUPS.put("PARC", List.of(Section.VEHICLES, Section.DRIVERS, Section.DUE, Section.OIL, Section.MAINTENANCE, Section.WORKSHOP, Section.FUEL, Section.CATALOGUE));
-        GROUPS.put("PILOTAGE", List.of(Section.COSTS, Section.REPORTS, Section.USERS, Section.AUDIT));
+        GROUPS.put("OPÉRATIONS", List.of(Section.OVERVIEW, Section.MY_MISSIONS, Section.TRACKING, Section.MISSIONS, Section.BOOKINGS,
+                Section.MESSAGES, Section.ASSISTANT));
+        GROUPS.put("PARC", List.of(Section.VEHICLES, Section.DRIVERS, Section.DUE, Section.INCIDENTS, Section.FINES, Section.FUEL,
+                Section.CATALOGUE));
+        GROUPS.put("ATELIER", List.of(Section.WORKSHOP, Section.MAINTENANCE, Section.PREVENTIVE, Section.OIL, Section.STOCK));
+        GROUPS.put("PILOTAGE", List.of(Section.ANALYTICS, Section.COSTS, Section.REPORTS, Section.USERS, Section.AUDIT));
     }
 
     /** Sections visibles pour ce profil, regroupées ; les groupes vides disparaissent. */
@@ -307,9 +320,11 @@ public final class AppShell extends StackPane {
     // ------------------------------------------------------------------ barre latérale
 
     private VBox sidebar() {
-        HBox brand = new HBox(10, Icons.logo(28), Ui.label("NexFleet", "brand-name"));
-        brand.setAlignment(Pos.CENTER_LEFT);
-        brand.setStyle("-fx-padding: 4 8 8 8;");
+        // marque : logo NexFleet + nom du produit, logo officiel CAMTEL dans le pied de la barre
+        VBox names = new VBox(0, Ui.label("NexFleet", "brand-name"), Ui.label("GESTION DE FLOTTE", "brand-sub"));
+        names.setAlignment(Pos.CENTER_LEFT);
+        HBox brand = new HBox(10, Icons.logo(26), names);
+        brand.getStyleClass().add("sidebar-brand");
 
         // navigation regroupée par intention (Opérations · Parc · Pilotage) plutôt qu'une liste à plat
         VBox items = new VBox(2);
@@ -337,13 +352,19 @@ public final class AppShell extends StackPane {
         StackPane navStack = new StackPane(indicatorLayer, items);
         navStack.setAlignment(Pos.TOP_LEFT);
 
-        VBox box = new VBox(brand, navStack, Ui.spacer(), navButton(Section.SETTINGS));
+        // navigation défilante : tous les modules restent accessibles sur un écran de 768 px
+        javafx.scene.control.ScrollPane navScroll = new javafx.scene.control.ScrollPane(navStack);
+        navScroll.setFitToWidth(true);
+        navScroll.getStyleClass().add("nav-scroll");
+        navScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        navScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        VBox.setVgrow(navScroll, javafx.scene.layout.Priority.ALWAYS);
+        VBox box = new VBox(brand, navScroll, navButton(Section.SETTINGS));
         box.getStyleClass().add("sidebar");
-        StackPane mark = Ui.symbolTile(Icons.GAUGE, "tile-mint");
         cm.camtel.nextfleet.domain.security.Role role = session.primaryRole();
-        if (role != null) mark = RoleUi.symbol(role);
-        VBox who = new VBox(2, Brand.camtelLogo(30, true), Ui.label(role == null ? "Gestion de flotte" : role.label, "muted", "t-12"));
-        HBox footer = new HBox(10, mark, who);
+        VBox who = new VBox(1, Ui.label("Une solution CAMTEL", "brand-sub"), Ui.label(role == null ? "Gestion de flotte" : role.label, "muted", "t-12"));
+        who.setAlignment(Pos.CENTER_LEFT);
+        HBox footer = new HBox(10, Brand.camtelLogo(30, true), who);
         footer.setAlignment(Pos.CENTER_LEFT);
         footer.getStyleClass().add("sidebar-footer");
         box.getChildren().add(footer);
@@ -426,6 +447,7 @@ public final class AppShell extends StackPane {
         search.setAccessibleText("Recherche globale");
         StackPane searchBox = new StackPane(search, Icons.stroke(Icons.SEARCH, 16, "-nf-muted"));
         searchBox.getStyleClass().addAll("glass", "search-capsule");
+        searchBox.setMaxHeight(34);
         StackPane.setAlignment(searchBox.getChildren().get(1), Pos.CENTER_LEFT);
         searchBox.getChildren().get(1).setTranslateX(12);
         searchBox.getChildren().get(1).setMouseTransparent(true);
@@ -435,7 +457,10 @@ public final class AppShell extends StackPane {
         StackPane.setAlignment(kbd, Pos.CENTER_RIGHT);
         StackPane.setMargin(kbd, new Insets(0, 10, 0, 0));
 
-        HBox bar = session.can(VEHICLE_READ) ? new HBox(searchBox, Ui.spacer()) : new HBox(Ui.spacer());
+        // fil d'Ariane : groupe › écran (mis à jour à chaque navigation)
+        HBox crumbs = new HBox(8, crumbGroup, Icons.stroke(Icons.CHEVRON_RIGHT, 11, "-nf-tertiary"), crumbPage);
+        crumbs.setAlignment(Pos.CENTER_LEFT);
+        HBox bar = session.can(VEHICLE_READ) ? new HBox(crumbs, Ui.spacer(), searchBox) : new HBox(crumbs, Ui.spacer());
         bar.getStyleClass().add("topbar");
         if (gateway.isDemo()) {
             Label demo = Ui.label("DÉMO", "badge-demo");
@@ -480,7 +505,9 @@ public final class AppShell extends StackPane {
         HBox account = new HBox(user);
         account.getStyleClass().addAll("glass", "toolbar-group");
         account.setAlignment(Pos.CENTER);
-        bar.getChildren().addAll(tools, account);
+        Region sep = new Region();
+        sep.getStyleClass().add("toolbar-sep");
+        bar.getChildren().addAll(tools, sep, account);
         return bar;
     }
 
@@ -492,6 +519,7 @@ public final class AppShell extends StackPane {
         ToggleButton b = nav.get(s);
         if (b != null) b.setSelected(true);
         currentSection = s;
+        updateCrumbs(s);
         Node view = switch (s) {
             case MY_MISSIONS -> new DriverHomeView(this);
             case WORKSHOP, MAINTENANCE -> new WorkOrdersView(this, s);
@@ -511,9 +539,21 @@ public final class AppShell extends StackPane {
             case DRIVERS -> new DriversView(gateway, this);
             case CATALOGUE -> new CatalogueView(this);
             case SETTINGS -> new SettingsView(gateway, session, this);
+            case BOOKINGS -> new ReservationsView(this);
+            case INCIDENTS -> new IncidentsView(this);
+            case FINES -> new FinesView(this);
+            case STOCK -> new StockView(this);
+            case PREVENTIVE -> new PreventiveView(this);
+            case ANALYTICS -> new AnalyticsView(this);
             default -> unavailable(s);
         };
         setContent(view);
+    }
+
+    private void updateCrumbs(Section s) {
+        String g = GROUPS.entrySet().stream().filter(e -> e.getValue().contains(s)).map(Map.Entry::getKey).findFirst().orElse("NEXFLEET");
+        crumbGroup.setText(g.charAt(0) + g.substring(1).toLowerCase(java.util.Locale.FRANCE));
+        crumbPage.setText(s.label);
     }
 
     /** Ouvre la messagerie sur une conversation donnée (depuis une mission). */
@@ -522,6 +562,7 @@ public final class AppShell extends StackPane {
         closeSidePanelNow();
         nav.get(Section.MESSAGES).setSelected(true);
         currentSection = Section.MESSAGES;
+        updateCrumbs(Section.MESSAGES);
         setContent(new MessagesView(this, conversationId));
     }
 
@@ -530,6 +571,7 @@ public final class AppShell extends StackPane {
         closeSidePanelNow();
         nav.get(Section.VEHICLES).setSelected(true);
         currentSection = Section.VEHICLES;
+        updateCrumbs(Section.VEHICLES);
         setContent(new VehiclesView(gateway, session, query, this));
     }
 
@@ -539,6 +581,7 @@ public final class AppShell extends StackPane {
         closeSidePanelNow();
         nav.get(Section.VEHICLES).setSelected(true);
         currentSection = Section.VEHICLES;
+        updateCrumbs(Section.VEHICLES);
         setContent(new Vehicle360View(this, v));
     }
 
@@ -547,6 +590,7 @@ public final class AppShell extends StackPane {
         closeSidePanelNow();
         nav.get(Section.DRIVERS).setSelected(true);
         currentSection = Section.DRIVERS;
+        updateCrumbs(Section.DRIVERS);
         DriversView dv = new DriversView(gateway, this);
         dv.query(query);
         setContent(dv);
@@ -557,6 +601,7 @@ public final class AppShell extends StackPane {
         closeSidePanelNow();
         nav.get(Section.MISSIONS).setSelected(true);
         currentSection = Section.MISSIONS;
+        updateCrumbs(Section.MISSIONS);
         MissionsView mv = new MissionsView(this);
         setContent(mv);
         mv.focus(id);

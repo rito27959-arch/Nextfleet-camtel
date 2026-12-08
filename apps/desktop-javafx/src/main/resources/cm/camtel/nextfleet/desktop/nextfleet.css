@@ -1457,3 +1457,296 @@
 .camtel-logo-tile { -fx-background-color: white; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 14, 0, 0, 3); }
 .bubble-sticker { -fx-background-color: transparent; -fx-padding: 4; }
 .bubble-sticker .bubble-time { -fx-text-fill: -nf-muted; }
+
+/* =====================================================================================================================
+ * DESIGN v5 — « Console NexFleet » (0.13) : langage des grandes consoles de flotte et des outils de pilotage
+ * (Samsara, Geotab MyGeotab, Fleetio, Linear, Stripe). Densité professionnelle, surfaces plates à filet fin, une seule
+ * couleur d'action (bleu CAMTEL) et une couleur de signature (cyan du logo CAMTEL #00AEEF) réservée à la navigation
+ * et aux données ; hiérarchie par la taille et la graisse, pas par les ombres. Ces règles viennent en dernier et priment.
+ * ===================================================================================================================== */
+.root {
+    -nf-bg: #F4F6F9;
+    -nf-backdrop: #F4F6F9;
+    -nf-surface: #FFFFFF;
+    -nf-surface-2: #F8FAFC;
+    -nf-text: #0B1323;
+    -nf-muted: #586274;
+    -nf-tertiary: #8A94A6;
+    -nf-separator: #E6E9EF;
+    -nf-border: #E3E7ED;
+    -nf-select: rgba(0, 87, 184, 0.06);
+    -nf-fill: #EEF1F5;
+    -nf-fill-strong: #E3E8EF;
+    -nf-signature: #00AEEF;
+    -nf-signature-tint: rgba(0, 174, 239, 0.12);
+    -nf-ink: #08121F;
+    -nf-card-shadow: rgba(16, 24, 40, 0.04);
+    -fx-font-size: 13.5px;
+}
+.root.dark {
+    -nf-bg: #0A0F18;
+    -nf-backdrop: #0A0F18;
+    -nf-surface: #101826;
+    -nf-surface-2: #142033;
+    -nf-text: #ECF1F8;
+    -nf-muted: #9AA8BC;
+    -nf-tertiary: #67758A;
+    -nf-separator: rgba(255, 255, 255, 0.07);
+    -nf-border: rgba(255, 255, 255, 0.07);
+    -nf-fill: rgba(255, 255, 255, 0.06);
+    -nf-fill-strong: rgba(255, 255, 255, 0.10);
+    -nf-card-shadow: transparent;
+}
+
+/* ---------- fond : plat, sans halo */
+.app-backdrop, .root.dark .app-backdrop { -fx-background-color: -nf-bg; }
+
+/* ---------- typographie : titres nets, texte dense et lisible */
+.large-title, .h1 { -fx-font-family: "Inter Display"; -fx-font-size: 25px; -fx-font-weight: 700; }
+.title1 { -fx-font-size: 22px; -fx-font-weight: 700; }
+.title2 { -fx-font-size: 18px; -fx-font-weight: 700; }
+.title3 { -fx-font-size: 15.5px; -fx-font-weight: 700; }
+.headline, .h2 { -fx-font-size: 14px; -fx-font-weight: 600; }
+.body { -fx-font-size: 13.5px; }
+.callout { -fx-font-size: 13px; }
+.footnote { -fx-font-size: 12px; }
+.row-title { -fx-font-size: 13.5px; -fx-font-weight: 600; }
+.section-header, .overline { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: -nf-tertiary; }
+
+/* ---------- coquille : barre latérale pleine hauteur, encre profonde, accent cyan */
+.sidebar-host { -fx-padding: 0; }
+.sidebar, .root.opaque .sidebar, .root.dark .sidebar {
+    -fx-background-color: #08121F;
+    -fx-background-radius: 0;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent rgba(255, 255, 255, 0.06) transparent transparent;
+    -fx-effect: null;
+    -fx-padding: 16 10 12 10;
+    -fx-pref-width: 236;
+    -fx-min-width: 236;
+}
+.sidebar .brand-name { -fx-font-size: 17px; -fx-font-weight: 800; -fx-text-fill: white; }
+.sidebar .brand-sub { -fx-font-size: 10.5px; -fx-font-weight: 600; -fx-text-fill: #6F86A6; }
+.sidebar .section-title { -fx-text-fill: #5D7290; -fx-font-size: 10.5px; -fx-font-weight: 800; -fx-padding: 16 12 5 12; }
+.sidebar .nav-item {
+    -fx-min-height: 32; -fx-pref-height: 32; -fx-background-radius: 7; -fx-padding: 0 10; -fx-graphic-text-gap: 10;
+    -fx-font-size: 13px; -fx-font-weight: 500;
+}
+.sidebar .nav-item, .sidebar .nav-item .label { -fx-text-fill: #B4C3D8; -fx-font-size: 13px; }
+.sidebar .nav-item .icon { -fx-stroke: #7189AA; -fx-stroke-width: 1.6; }
+.sidebar .nav-item:hover { -fx-background-color: rgba(255, 255, 255, 0.05); }
+.sidebar .nav-item:selected, .sidebar .nav-item:selected .label { -fx-text-fill: white; -fx-font-weight: 600; }
+.sidebar .nav-item:selected .icon { -fx-stroke: #3CC8FF; }
+.sidebar .nav-indicator, .nav-indicator {
+    -fx-background-color: linear-gradient(to right, rgba(0, 174, 239, 0.22), rgba(0, 174, 239, 0.06));
+    -fx-background-radius: 7;
+    -fx-border-color: transparent transparent transparent #00AEEF;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-radius: 7;
+    -fx-effect: null;
+}
+.sidebar .nav-count { -fx-background-color: rgba(255, 255, 255, 0.10); -fx-text-fill: #DCE6F2; -fx-min-height: 17; -fx-font-size: 10.5px; }
+.sidebar .nav-count-alert { -fx-background-color: #E5484D; -fx-text-fill: white; }
+.sidebar .sidebar-footer { -fx-border-color: rgba(255, 255, 255, 0.06) transparent transparent transparent; -fx-padding: 10 4 0 4; }
+.sidebar-brand { -fx-padding: 2 6 10 6; -fx-spacing: 10; -fx-alignment: center-left; }
+.sidebar-brand-tile {
+    -fx-background-color: white; -fx-background-radius: 8; -fx-padding: 5 7;
+}
+
+/* ---------- barre supérieure : pleine largeur, fil d'Ariane, outils groupés */
+.topbar {
+    -fx-background-color: -nf-surface;
+    -fx-border-color: transparent transparent -nf-separator transparent;
+    -fx-padding: 0 22 0 26;
+    -fx-min-height: 54; -fx-pref-height: 54; -fx-max-height: 54;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+}
+.crumb-group { -fx-font-size: 12.5px; -fx-text-fill: -nf-tertiary; -fx-font-weight: 600; }
+.crumb-page { -fx-font-size: 13.5px; -fx-text-fill: -nf-text; -fx-font-weight: 700; }
+.glass.search-capsule, .search-capsule {
+    -fx-background-color: -nf-fill; -fx-background-radius: 8; -fx-border-color: transparent; -fx-effect: null;
+    -fx-pref-width: 300; -fx-max-width: 300; -fx-min-height: 34; -fx-pref-height: 34;
+}
+.search-capsule .search-field, .search-capsule .search-field:focused {
+    -fx-background-color: transparent; -fx-border-color: transparent; -fx-min-height: 34; -fx-pref-height: 34; -fx-font-size: 13px;
+}
+.palette-kbd { -fx-background-color: -nf-surface; -fx-border-color: -nf-border; -fx-border-radius: 5; -fx-background-radius: 5;
+               -fx-padding: 1 6; -fx-font-size: 10.5px; -fx-text-fill: -nf-muted; }
+.glass.toolbar-group, .toolbar-group { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; -fx-padding: 0; }
+.toolbar-group .icon-button { -fx-background-radius: 8; -fx-min-width: 34; -fx-min-height: 34; }
+.toolbar-account { -fx-background-radius: 8; -fx-padding: 0 8 0 4; }
+.toolbar-sep { -fx-min-width: 1; -fx-max-width: 1; -fx-min-height: 22; -fx-max-height: 22; -fx-background-color: -nf-separator; }
+.avatar { -fx-background-color: linear-gradient(to bottom, #1F7AE0, #0B2447); }
+.badge-demo { -fx-background-radius: 6; -fx-padding: 3 8; -fx-font-size: 10.5px; }
+
+/* ---------- contenu : large, aéré mais dense */
+.content { -fx-background-color: transparent; -fx-padding: 24 28 36 28; }
+
+/* ---------- surfaces : plates, filet fin */
+.card, .summary-tile, .inset-group {
+    -fx-background-color: -nf-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -nf-border;
+    -fx-border-radius: 12;
+    -fx-effect: dropshadow(gaussian, -nf-card-shadow, 3, 0, 0, 1);
+}
+.card:hover, .root.dark .card:hover { -fx-effect: dropshadow(gaussian, -nf-card-shadow, 3, 0, 0, 1); }
+.clickable-tile:hover { -fx-border-color: #C9D3E0; }
+.root.dark .clickable-tile:hover { -fx-border-color: rgba(255, 255, 255, 0.16); }
+.summary-tile { -fx-padding: 14 16; }
+.summary-tile .summary-value { -fx-font-family: "Inter Display"; -fx-font-size: 24px; -fx-font-weight: 700; }
+.summary-tile .category-label { -fx-font-size: 12px; }
+.kpi-value { -fx-font-family: "Inter Display"; -fx-font-size: 26px; -fx-font-weight: 700; }
+
+/* ---------- boutons : rectangles arrondis, sans lueur */
+.button, .toggle-button { -fx-background-radius: 8; -fx-border-radius: 8; -fx-min-height: 34; -fx-pref-height: 34; -fx-font-size: 13px; -fx-padding: 0 14; }
+.btn-primary, .btn-filled, .root.dark .btn-primary, .root.dark .btn-filled {
+    -fx-background-color: #0057B8; -fx-effect: dropshadow(gaussian, rgba(0, 60, 130, 0.20), 2, 0, 0, 1);
+}
+.btn-primary:hover, .btn-filled:hover { -fx-background-color: #0A62C6; -fx-effect: dropshadow(gaussian, rgba(0, 60, 130, 0.24), 3, 0, 0, 1); }
+.btn-primary:pressed, .btn-filled:pressed { -fx-background-color: #004A9E; }
+.btn-tinted { -fx-background-color: -nf-surface; -fx-border-color: -nf-border; -fx-text-fill: -nf-text; }
+.btn-tinted:hover { -fx-background-color: -nf-surface-2; -fx-border-color: #C9D3E0; }
+.btn-tinted .icon { -fx-stroke: -nf-muted; }
+.btn-secondary, .btn-gray { -fx-background-color: -nf-surface; -fx-border-color: -nf-border; -fx-text-fill: -nf-text; }
+.btn-secondary:hover, .btn-gray:hover { -fx-background-color: -nf-surface-2; }
+.btn-capsule { -fx-background-radius: 8; -fx-border-radius: 8; }
+.btn-small { -fx-min-height: 28; -fx-pref-height: 28; -fx-font-size: 12px; -fx-padding: 0 10; -fx-background-radius: 7; }
+.btn-large { -fx-min-height: 40; -fx-pref-height: 40; -fx-font-size: 14px; -fx-background-radius: 9; }
+
+/* ---------- champs */
+.text-field, .password-field, .combo-box, .date-picker {
+    -fx-background-color: -nf-surface; -fx-border-color: -nf-border; -fx-border-width: 1; -fx-background-radius: 8;
+    -fx-border-radius: 8; -fx-min-height: 34; -fx-font-size: 13px;
+}
+.text-field:focused, .password-field:focused, .combo-box:focused { -fx-border-color: #3B8BEA; -fx-border-width: 1.5; }
+
+/* ---------- filtres : onglets rectangulaires */
+.chip { -fx-background-radius: 7; -fx-min-height: 30; -fx-pref-height: 30; -fx-padding: 0 12; -fx-font-size: 12.5px;
+        -fx-background-color: -nf-surface; -fx-border-color: -nf-border; -fx-border-radius: 7; }
+.chip:hover { -fx-background-color: -nf-surface-2; }
+.chip:selected { -fx-background-color: #0B1323; -fx-text-fill: white; -fx-border-color: #0B1323; }
+.root.dark .chip:selected { -fx-background-color: #ECF1F8; -fx-text-fill: #0B1323; -fx-border-color: #ECF1F8; }
+
+/* ---------- pastilles */
+.pill { -fx-background-radius: 5; -fx-padding: 2 7 2 6; -fx-font-size: 11.5px; -fx-font-weight: 600; }
+
+/* ---------- tables : lignes compactes, en-têtes discrets */
+.table-view .column-header, .table-view .filler { -fx-size: 36; -fx-background-color: -nf-surface-2; }
+.table-view .column-header .label { -fx-font-size: 11.5px; -fx-font-weight: 700; -fx-text-fill: -nf-muted; }
+.table-view .table-row-cell, .table-row-cell { -fx-cell-size: 46; }
+.table-cell { -fx-font-size: 13px; }
+.list-row { -fx-padding: 9 14; -fx-min-height: 48; }
+
+/* ---------- tableau de bord : bandeau plus sobre */
+.dash-hero { -fx-min-height: 132; }
+.dash-hero-host { -fx-effect: null; }
+
+/* ===================================================================== COMPOSANTS DE LA CONSOLE (lot 3) */
+.page-header { -fx-spacing: 12; -fx-alignment: center-left; }
+.page-sub { -fx-font-size: 13px; -fx-text-fill: -nf-muted; }
+.kpi-strip { -fx-spacing: 12; }
+.kpi {
+    -fx-background-color: -nf-surface; -fx-background-radius: 12; -fx-border-color: -nf-border; -fx-border-radius: 12;
+    -fx-padding: 14 16 12 16; -fx-spacing: 4;
+}
+.kpi-label { -fx-font-size: 12px; -fx-font-weight: 600; -fx-text-fill: -nf-muted; }
+.kpi-figure { -fx-font-family: "Inter Display"; -fx-font-size: 26px; -fx-font-weight: 700; -fx-text-fill: -nf-text; }
+.kpi-unit-small { -fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: -nf-tertiary; }
+.kpi-foot { -fx-font-size: 11.5px; -fx-text-fill: -nf-tertiary; }
+.delta-up { -fx-background-color: rgba(18, 183, 106, 0.12); -fx-text-fill: #0E8A55; -fx-background-radius: 5; -fx-padding: 1 6;
+            -fx-font-size: 11px; -fx-font-weight: 700; }
+.delta-down { -fx-background-color: rgba(229, 72, 77, 0.12); -fx-text-fill: #C4262E; -fx-background-radius: 5; -fx-padding: 1 6;
+              -fx-font-size: 11px; -fx-font-weight: 700; }
+.delta-flat { -fx-background-color: -nf-fill; -fx-text-fill: -nf-muted; -fx-background-radius: 5; -fx-padding: 1 6;
+              -fx-font-size: 11px; -fx-font-weight: 700; }
+.panel { -fx-background-color: -nf-surface; -fx-background-radius: 12; -fx-border-color: -nf-border; -fx-border-radius: 12; }
+.panel-head { -fx-padding: 14 16 10 16; -fx-spacing: 10; -fx-alignment: center-left; }
+.panel-title { -fx-font-size: 14px; -fx-font-weight: 700; }
+.panel-sub { -fx-font-size: 12px; -fx-text-fill: -nf-tertiary; }
+.panel-body { -fx-padding: 0 16 14 16; }
+.grid-head { -fx-background-color: -nf-surface-2; -fx-padding: 8 16; -fx-border-color: -nf-separator transparent -nf-separator transparent; }
+.grid-head .label { -fx-font-size: 11.5px; -fx-font-weight: 700; -fx-text-fill: -nf-muted; }
+.grid-row { -fx-padding: 9 16; -fx-border-color: transparent transparent -nf-separator transparent; -fx-alignment: center-left; -fx-min-height: 46; }
+.grid-row:hover { -fx-background-color: -nf-surface-2; }
+.grid-row.clickable { -fx-cursor: hand; }
+.grid-cell { -fx-font-size: 13px; }
+.grid-strong { -fx-font-size: 13px; -fx-font-weight: 600; }
+.mono { -fx-font-family: "Inter"; -fx-font-weight: 600; }
+.segbar { -fx-background-color: -nf-fill; -fx-background-radius: 3; }
+.legend-dot { -fx-min-width: 8; -fx-min-height: 8; -fx-max-width: 8; -fx-max-height: 8; -fx-background-radius: 2; }
+.legend-label { -fx-font-size: 12px; -fx-text-fill: -nf-muted; }
+.tabs { -fx-spacing: 22; -fx-border-color: transparent transparent -nf-separator transparent; -fx-padding: 0 0 0 2; }
+.tab-link {
+    -fx-background-color: transparent; -fx-background-radius: 0; -fx-padding: 0 0 10 0; -fx-min-height: 30;
+    -fx-text-fill: -nf-muted; -fx-font-size: 13.5px; -fx-font-weight: 600;
+    -fx-border-color: transparent; -fx-border-width: 0 0 2 0;
+}
+.tab-link:hover { -fx-text-fill: -nf-text; -fx-background-color: transparent; }
+.tab-link:selected { -fx-text-fill: -nf-text; -fx-border-color: transparent transparent #0057B8 transparent; -fx-background-color: transparent; }
+.root.dark .tab-link:selected { -fx-border-color: transparent transparent #3CC8FF transparent; }
+.tab-count { -fx-background-color: -nf-fill; -fx-background-radius: 999; -fx-padding: 0 6; -fx-font-size: 11px; -fx-font-weight: 700;
+             -fx-text-fill: -nf-muted; }
+
+/* planning des réservations (diagramme de Gantt) */
+.gantt { -fx-background-color: -nf-surface; }
+.gantt-head { -fx-background-color: -nf-surface-2; -fx-border-color: transparent transparent -nf-separator transparent; }
+.gantt-day { -fx-font-size: 11.5px; -fx-font-weight: 700; -fx-text-fill: -nf-muted; }
+.gantt-day.today { -fx-text-fill: #0057B8; }
+.gantt-vehicle { -fx-font-size: 13px; -fx-font-weight: 600; }
+.gantt-model { -fx-font-size: 11.5px; -fx-text-fill: -nf-tertiary; }
+.gantt-row { -fx-border-color: transparent transparent -nf-separator transparent; }
+.gantt-bar { -fx-background-radius: 6; -fx-padding: 3 8; -fx-cursor: hand; }
+.gantt-bar .label { -fx-font-size: 11.5px; -fx-font-weight: 600; }
+.bar-DEMANDEE { -fx-background-color: rgba(245, 158, 11, 0.16); -fx-border-color: #F59E0B; -fx-border-width: 0 0 0 3; -fx-border-radius: 6; }
+.bar-DEMANDEE .label { -fx-text-fill: #9A5B00; }
+.bar-APPROUVEE { -fx-background-color: rgba(0, 87, 184, 0.13); -fx-border-color: #0057B8; -fx-border-width: 0 0 0 3; -fx-border-radius: 6; }
+.bar-APPROUVEE .label { -fx-text-fill: #00438F; }
+.bar-REMISE { -fx-background-color: linear-gradient(to right, #0057B8, #1F7AE0); }
+.bar-REMISE .label { -fx-text-fill: white; }
+.bar-RETOURNEE { -fx-background-color: -nf-fill-strong; }
+.bar-RETOURNEE .label { -fx-text-fill: -nf-muted; }
+.bar-REFUSEE, .bar-ANNULEE { -fx-background-color: transparent; -fx-border-color: -nf-border; -fx-border-radius: 6; -fx-border-style: segments(4, 3); }
+.bar-REFUSEE .label, .bar-ANNULEE .label { -fx-text-fill: -nf-tertiary; }
+.root.dark .bar-DEMANDEE .label { -fx-text-fill: #FFC266; }
+.root.dark .bar-APPROUVEE .label { -fx-text-fill: #8CC2FF; }
+.gantt-now { -fx-background-color: #E5484D; -fx-min-width: 2; -fx-max-width: 2; }
+.gantt-weekend { -fx-background-color: rgba(11, 19, 35, 0.025); }
+.root.dark .gantt-weekend { -fx-background-color: rgba(255, 255, 255, 0.02); }
+
+/* tableau Kanban des sinistres */
+.kanban-col { -fx-background-color: -nf-surface-2; -fx-background-radius: 12; -fx-border-color: -nf-border; -fx-border-radius: 12;
+              -fx-padding: 10; -fx-spacing: 8; }
+.kanban-head { -fx-spacing: 8; -fx-alignment: center-left; -fx-padding: 2 4 6 4; }
+.kanban-title { -fx-font-size: 12.5px; -fx-font-weight: 800; }
+.kanban-card { -fx-background-color: -nf-surface; -fx-background-radius: 10; -fx-border-color: -nf-border; -fx-border-radius: 10;
+               -fx-padding: 12; -fx-spacing: 6; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(16, 24, 40, 0.05), 4, 0, 0, 1); }
+.kanban-card:hover { -fx-border-color: #B9C6D8; }
+.sev-GRAVE { -fx-background-color: #E5484D; }
+.sev-MOYEN { -fx-background-color: #F59E0B; }
+.sev-MINEUR { -fx-background-color: #94A3B8; }
+.sev-bar { -fx-min-width: 3; -fx-max-width: 3; -fx-background-radius: 2; }
+
+/* jauges */
+.gauge-track { -fx-background-color: -nf-fill; -fx-background-radius: 3; }
+.gauge-fill { -fx-background-radius: 3; -fx-background-color: #12B76A; }
+.gauge-fill.warn { -fx-background-color: #F59E0B; }
+.gauge-fill.bad { -fx-background-color: #E5484D; }
+.gauge-fill.info { -fx-background-color: #1F7AE0; }
+.score-badge { -fx-background-radius: 7; -fx-min-width: 38; -fx-min-height: 26; -fx-alignment: center;
+               -fx-font-family: "Inter Display"; -fx-font-size: 13px; -fx-font-weight: 800; }
+.score-good { -fx-background-color: rgba(18, 183, 106, 0.14); -fx-text-fill: #0E8A55; }
+.score-mid { -fx-background-color: rgba(245, 158, 11, 0.16); -fx-text-fill: #9A5B00; }
+.score-bad { -fx-background-color: rgba(229, 72, 77, 0.14); -fx-text-fill: #C4262E; }
+.root.dark .score-good { -fx-text-fill: #4ADE9A; }
+.root.dark .score-mid { -fx-text-fill: #FFC266; }
+.root.dark .score-bad { -fx-text-fill: #FF7B80; }
+
+/* graphiques dessinés (barres, empilées, anneaux) */
+.viz-axis { -fx-font-size: 11px; -fx-text-fill: -nf-tertiary; }
+.viz-value { -fx-font-size: 11.5px; -fx-font-weight: 700; -fx-text-fill: -nf-text; }
+.viz-grid { -fx-stroke: -nf-separator; }
+.nav-scroll, .nav-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.nav-scroll .scroll-bar:vertical { -fx-pref-width: 6; -fx-opacity: 0.5; }
+.nav-scroll .scroll-bar .thumb { -fx-background-color: rgba(255, 255, 255, 0.18); }

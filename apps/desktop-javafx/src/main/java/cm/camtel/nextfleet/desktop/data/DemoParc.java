@@ -545,6 +545,9 @@ final class DemoParc implements ParcGateway {
         LocalDate today = today();
         LocalDate monday = today.minusDays(today.getDayOfWeek().getValue() - 1L);
         String[] people = {"Félix Kamga (démo)", "Claire Ngono", "Paul Essomba (démo)", "Jean Nguema", "Rose Etoa", "Luc Abena"};
+        List<Vehicle> usable = v.stream().filter(x -> x.status() != Models.VehicleStatus.MAINTENANCE
+                && x.status() != Models.VehicleStatus.OUT_OF_SERVICE).toList();
+        int dow = today.getDayOfWeek().getValue() - 1;
         Object[][] b = {
                 // véhicule, jour (depuis lundi), heure début, durée (h), statut, demandeur, objet, destination
                 {0, 0, 8, 9, "RETOURNEE", 3, "Inspection pylône Nkolbisson", "Nkolbisson"},
@@ -558,11 +561,18 @@ final class DemoParc implements ParcGateway {
                 {11, today.getDayOfWeek().getValue() + 2, 8, 6, "APPROUVEE", 3, "Livraison matériel Ebolowa", "Ebolowa"},
                 {3, today.getDayOfWeek().getValue() + 1, 14, 4, "REFUSEE", 2, "Course personnelle", "Centre-ville"},
                 {5, today.getDayOfWeek().getValue() + 3, 7, 10, "DEMANDEE", 5, "Salon Promote — stand CAMTEL", "Palais des Congrès"},
+                {1, 0, 13, 5, "RETOURNEE", 3, "Livraison routeurs agence Mvan", "Mvan"},
+                {2, 1, 8, 9, "RETOURNEE", 1, "Contrôle antennes Mont Fébé", "Mont Fébé"},
+                {4, 2, 7, 26, "RETOURNEE", 4, "Mission Ebolowa — pylône", "Ebolowa"},
+                {7, dow, 8, 9, "REMISE", 2, "Recette fibre Bonamoussadi", "Bonamoussadi"},
+                {9, dow + 1, 9, 30, "APPROUVEE", 5, "Formation commerciale Garoua", "Garoua"},
+                {2, dow + 2, 14, 4, "APPROUVEE", 0, "Réunion direction régionale", "Centre administratif"},
+                {6, dow + 1, 8, 8, "DEMANDEE", 3, "Inventaire site Obili", "Obili"},
+                {4, dow + 4, 9, 6, "APPROUVEE", 1, "Visite partenaires", "Bonanjo"},
         };
         int n = 1;
         for (Object[] r : b) {
-            Vehicle veh = v.get(Math.min(v.size() - 1, (Integer) r[0]));
-            if (veh.status() == Models.VehicleStatus.MAINTENANCE || veh.status() == Models.VehicleStatus.OUT_OF_SERVICE) veh = v.get(0);
+            Vehicle veh = usable.get(((Integer) r[0]) % usable.size());
             LocalDateTime st = monday.plusDays((Integer) r[1]).atTime((Integer) r[2], 0);
             Instant start = st.atZone(DOUALA).toInstant();
             Instant end = start.plus((Integer) r[3], ChronoUnit.HOURS);
@@ -672,7 +682,7 @@ final class DemoParc implements ParcGateway {
                 Integer km = tk[2].isEmpty() ? null : Integer.valueOf(tk[2]);
                 Integer mo = tk[3].isEmpty() ? null : Integer.valueOf(tk[3]);
                 Random r = rnd(veh, 10 + t);
-                double used = 0.25 + r.nextDouble() * 0.95;   // une partie des tâches dépasse son intervalle
+                double used = 0.3 + r.nextDouble() * 1.15;   // une partie des tâches dépasse son intervalle
                 BigDecimal lastKm = km == null ? null : cur.subtract(BigDecimal.valueOf(Math.round(km * used))).max(BigDecimal.ZERO);
                 LocalDate lastOn = mo == null ? today.minusDays(Math.round(120 * used)) : today.minusDays(Math.round(mo * 30.4 * used));
                 plans.add(plan(UUID.nameUUIDFromBytes(("plan-" + i + "-" + t).getBytes()), veh, tk[0], tk[1], km, mo, lastOn, lastKm));

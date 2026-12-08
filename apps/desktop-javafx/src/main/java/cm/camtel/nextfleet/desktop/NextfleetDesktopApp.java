@@ -75,6 +75,7 @@ public class NextfleetDesktopApp extends Application {
         if (shots != null) {
             ScreenshotTour tour = new ScreenshotTour(this, java.nio.file.Path.of(shots));
             if ("lot2".equals(args.get("tour"))) tour.startLot2();
+            else if ("lot3".equals(args.get("tour"))) tour.startLot3();
             else tour.start();
         }
     }

@@ -32,6 +32,11 @@ public final class Icons {
     public static final String BARS_UP = "M7 18 V13 M12 18 V9 M17 18 V6";
     public static final String MAP_PIN = "M12 21 C12 21 18.5 14.8 18.5 10 A6.5 6.5 0 0 0 5.5 10 C5.5 14.8 12 21 12 21 Z M12 12.5 A2.5 2.5 0 1 0 12 7.5 A2.5 2.5 0 1 0 12 12.5 Z";
     public static final String CHEVRON_RIGHT = "M9.5 6 L15.5 12 L9.5 18";
+    public static final String CHEVRON_LEFT = "M14.5 6 L8.5 12 L14.5 18";
+    public static final String ALERT = "M12 3.5 L21.5 20 L2.5 20 Z M12 9.5 L12 14 M12 17 L12 17.2";
+    public static final String BOX = "M3.5 7.5 L12 3.5 L20.5 7.5 L12 11.5 Z M3.5 7.5 L3.5 16.5 L12 20.5 L20.5 16.5 L20.5 7.5 M12 11.5 L12 20.5";
+    public static final String TICKET = "M6 3.5 L18 3.5 L18 20.5 L15 18.5 L12 20.5 L9 18.5 L6 20.5 Z M9 8.5 L15 8.5 M9 12.5 L15 12.5";
+    public static final String PULSE = "M3 12 L7 12 L9.5 6 L14 18 L16.5 12 L21 12";
     public static final String ARROW_UP = "M12 19 V5 M6.5 10.5 L12 5 L17.5 10.5";
     public static final String ARROW_DOWN = "M12 5 V19 M6.5 13.5 L12 19 L17.5 13.5";
     public static final String DOC = "M7 3.5 H14 L18 7.5 V20.5 H7 Z M10 12 H15 M10 15.5 H15";

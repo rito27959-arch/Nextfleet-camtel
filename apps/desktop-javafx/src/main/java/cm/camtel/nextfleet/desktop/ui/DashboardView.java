@@ -39,7 +39,7 @@ public final class DashboardView extends ScrollPane {
     private final FleetGateway gateway;
     private final Session session;
     private final AppShell shell;
-    private final VBox root = new VBox(20);
+    private final VBox root = new VBox(16);
 
     public DashboardView(FleetGateway gateway, Session session, AppShell shell) {
         this.gateway = gateway;
@@ -57,7 +57,13 @@ public final class DashboardView extends ScrollPane {
                         () -> session.can(Permission.VEHICLE_WRITE) || session.can(Permission.MAINTENANCE_WRITE) ? safe(() -> gateway.workOrders(true)) : List.of(),
                         () -> session.can(Permission.FUEL_ORDER_APPROVE) ? safe(gateway::fuelOrders) : List.of(),
                         () -> session.can(Permission.MISSION_MANAGE) ? safe(gateway::missions) : List.of(),
-                        () -> safe(() -> gateway.vehicles(null, null, 0, 500).items())),
+                        () -> safe(() -> gateway.vehicles(null, null, 0, 500).items()),
+                        () -> session.can(Permission.VEHICLE_READ) ? safe(() -> gateway.parc().utilization(30)) : List.of(),
+                        () -> session.can(Permission.INCIDENT_MANAGE) || session.can(Permission.COST_READ) ? safe(() -> gateway.parc().incidents(true)) : List.of(),
+                        () -> session.can(Permission.BOOKING_APPROVE) ? safe(() -> gateway.parc().bookings(
+                                java.time.LocalDate.now(java.time.ZoneId.of("Africa/Douala")).atStartOfDay(java.time.ZoneId.of("Africa/Douala")).toInstant(),
+                                java.time.LocalDate.now(java.time.ZoneId.of("Africa/Douala")).plusDays(1).atStartOfDay(java.time.ZoneId.of("Africa/Douala")).toInstant(), false))
+                                : List.of()),
                 this::render, this::fail, () -> root.getChildren().setAll(header(null, -1, -1), skeletonGrid()));
     }
 
@@ -81,52 +87,101 @@ public final class DashboardView extends ScrollPane {
     private Node header(DashboardData d, int pending, int available) {
         String first = session.displayName().replaceAll("\\s*\\(.*\\)", "").trim().split("\\s+")[0];
         String today = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Douala"))
-                .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", FR)).toUpperCase(FR);
-        Label overline = Ui.label(today, "overline");
-        Label title = Ui.label((AppShell.greeting().equals("BONSOIR") ? "Bonsoir, " : "Bonjour, ") + first + ".", "large-title");
+                .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", FR));
+        today = Character.toUpperCase(today.charAt(0)) + today.substring(1);
         String summary;
-        if (pending < 0) summary = "Préparation de votre journée…";
-        else if (pending == 0) summary = "Rien ne demande votre attention. " + availability(d, available);
-        else summary = pending + (pending > 1 ? " éléments demandent" : " élément demande") + " votre attention · " + availability(d, available);
-        Label sub = Ui.label(summary, "title3", "muted");
-        sub.setStyle("-fx-font-weight: 500;");
-        VBox left = new VBox(4, overline, title, sub);
-
-        HBox actions = new HBox(10);
+        if (pending < 0) summary = today + " · préparation de votre journée…";
+        else if (pending == 0) summary = today + " · " + (AppShell.greeting().equals("BONSOIR") ? "bonsoir " : "bonjour ") + first + ", rien ne demande votre attention.";
+        else summary = today + " · " + (AppShell.greeting().equals("BONSOIR") ? "bonsoir " : "bonjour ") + first + ", " + pending
+                + (pending > 1 ? " éléments demandent" : " élément demande") + " votre attention.";
+        java.util.List<Node> actions = new java.util.ArrayList<>();
         if (shell.visible(AppShell.Section.REPORTS)) {
-            Button export = new Button("Rapports", Icons.stroke(Icons.DOWNLOAD, 16, "white"));
-            export.getStyleClass().add("btn-hero-ghost");
+            Button export = new Button("Rapports", Icons.stroke(Icons.DOWNLOAD, 15, "-nf-muted"));
+            export.getStyleClass().add("btn-secondary");
             export.setOnAction(e -> shell.show(AppShell.Section.REPORTS));
-            actions.getChildren().add(export);
+            actions.add(export);
         }
-        Button search = new Button("Rechercher", Icons.stroke(Icons.SEARCH, 16, "#0057B8"));
-        search.getStyleClass().add("btn-hero");
-        search.setTooltip(new Tooltip("Recherche universelle (Ctrl+K)"));
-        search.setOnAction(e -> shell.openSearch(""));
-        actions.getChildren().add(search);
-        actions.setAlignment(Pos.CENTER_RIGHT);
-        HBox stats = new HBox(10);
-        if (d != null) {
-            int avail = available >= 0 ? available : d.activeVehicles();
-            stats.getChildren().add(heroStat(avail + " / " + d.totalVehicles(), "véhicules disponibles"));
+        if (shell.visible(AppShell.Section.BOOKINGS)) {
+            actions.add(Views.filled("Réservations", Icons.KEY, () -> shell.show(AppShell.Section.BOOKINGS)));
         }
-        if (pending >= 0) stats.getChildren().add(heroStat(String.valueOf(pending), pending > 1 ? "éléments à traiter" : "élément à traiter"));
-        VBox text = new VBox(14, left, stats);
-        HBox h = new HBox(text, Ui.spacer(), actions);
-        h.setAlignment(Pos.BOTTOM_LEFT);
-        h.setPadding(new javafx.geometry.Insets(28, 30, 26, 30));
-        // bandeau de marque : dégradé CAMTEL et itinéraires lumineux décoratifs derrière le texte
-        StackPane hero = new StackPane(new RouteField(23, 6, 0.8).keepLeftClear(0.45), h);
-        hero.getStyleClass().add("dash-hero");
-        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
-        clip.setArcWidth(44);
-        clip.setArcHeight(44);
-        clip.widthProperty().bind(hero.widthProperty());
-        clip.heightProperty().bind(hero.heightProperty());
-        hero.setClip(clip);
-        StackPane host = new StackPane(hero);
-        host.getStyleClass().add("dash-hero-host");
-        return host;
+        return Console.header("Vue d'ensemble", summary, actions.toArray(Node[]::new));
+    }
+
+    /** Bande d'indicateurs : disponibilité, file à traiter, consommation, coûts, utilisation, sinistres. */
+    private Node kpis(DashboardData d, int pending, long critical, int available, List<cm.camtel.nextfleet.desktop.data.Parc.Utilization> util,
+                      List<cm.camtel.nextfleet.desktop.data.Parc.Incident> incidents) {
+        java.util.List<Node> k = new java.util.ArrayList<>();
+        int total = d.totalVehicles();
+        int avail = available >= 0 ? available : d.activeVehicles();
+        int pct = total == 0 ? 0 : Math.round(100f * avail / total);
+        k.add(Console.kpi("Disponibilité", pct + " %", null, null, avail + " véhicules sur " + total,
+                Console.gauge(pct, pct >= 80 ? "ok" : "warn", 140)));
+        k.add(Console.kpi("À traiter", String.valueOf(pending), null, critical > 0 ? Console.delta(critical + " urgent" + (critical > 1 ? "s" : ""), false)
+                : Console.neutral("à jour"), "Échéances, validations, demandes", null));
+        java.util.List<Double> series = d.consumptionSeries().stream().filter(m -> m.litersPer100Km() != null)
+                .map(m -> m.litersPer100Km().doubleValue()).toList();
+        k.add(Console.kpi("Consommation", d.avgConsumption() == null ? "—" : Ui.decimal(d.avgConsumption(), 1), "L / 100 km",
+                trendBadge(d.consumptionTrendPercent(), true), null, Viz.spark(series, 150, 26, "#0057B8")));
+        k.add(Console.kpi("Coûts du mois", Console.compact(d.monthCostXaf()), "F CFA", trendBadge(d.costTrendPercent(), true),
+                "Carburant et atelier", null));
+        if (!util.isEmpty()) {
+            int u = (int) Math.round(util.stream().mapToInt(cm.camtel.nextfleet.desktop.data.Parc.Utilization::utilizationPct).average().orElse(0));
+            long low = util.stream().filter(x -> "SOUS_UTILISE".equals(x.level())).count();
+            k.add(Console.kpi("Utilisation 30 j", u + " %", null, low > 0 ? Console.neutral(low + " sous-utilisé" + (low > 1 ? "s" : "")) : null,
+                    "Jours d'usage par véhicule", Console.gauge(u, "info", 140)));
+        }
+        if (session.can(Permission.INCIDENT_MANAGE) || session.can(Permission.COST_READ)) {
+            long serious = incidents.stream().filter(i -> "GRAVE".equals(i.severity())).count();
+            k.add(Console.kpi("Sinistres", String.valueOf(incidents.size()), null,
+                    serious > 0 ? Console.delta(serious + " grave" + (serious > 1 ? "s" : ""), false) : null, "Déclarés, en expertise ou en réparation", null));
+        }
+        HBox strip = Console.strip(k.toArray(Node[]::new));
+        strip.getChildren().forEach(n -> ((javafx.scene.layout.Region) n).setMinWidth(140));
+        return strip;
+    }
+
+    private static Node trendBadge(java.math.BigDecimal p, boolean lowerIsBetter) {
+        if (p == null) return null;
+        boolean up = p.signum() > 0;
+        String txt = (up ? "+" : "") + Ui.decimal(p, 1) + " %";
+        if (p.signum() == 0) return Console.neutral(txt);
+        return Console.delta(txt, lowerIsBetter != up);
+    }
+
+    /** Réservations du jour (gestionnaire) : départs et retours attendus. */
+    private Node todayBookings(List<cm.camtel.nextfleet.desktop.data.Parc.Booking> list) {
+        VBox rows = new VBox();
+        java.time.format.DateTimeFormatter h = java.time.format.DateTimeFormatter.ofPattern("HH:mm", FR);
+        for (var b : list.stream().filter(x -> !"REFUSEE".equals(x.status()) && !"ANNULEE".equals(x.status())).limit(6).toList()) {
+            String tone = switch (b.status()) {
+                case "DEMANDEE" -> "warning";
+                case "REMISE", "APPROUVEE" -> "info";
+                case "RETOURNEE" -> "ok";
+                default -> "neutral";
+            };
+            Label time = Ui.label(b.start().atZone(java.time.ZoneId.of("Africa/Douala")).format(h), "grid-strong");
+            time.setMinWidth(52);
+            VBox who = Console.twoLines(b.registration() + " · " + (b.driverName() == null ? b.requestedBy() : b.driverName()),
+                    b.destination() == null ? b.purpose() : b.destination());
+            HBox.setHgrow(who, Priority.ALWAYS);
+            HBox r = new HBox(12, time, who, Views.pill(cm.camtel.nextfleet.desktop.data.Parc.bookingStatus(b.status()), tone));
+            r.setAlignment(Pos.CENTER_LEFT);
+            r.getStyleClass().addAll("grid-row", "clickable");
+            r.setOnMouseClicked(e -> shell.show(AppShell.Section.BOOKINGS));
+            rows.getChildren().add(r);
+        }
+        if (rows.getChildren().isEmpty()) {
+            Label none = Ui.label("Aucune réservation aujourd'hui.", "footnote", "muted");
+            none.setPadding(new javafx.geometry.Insets(6, 16, 16, 16));
+            rows.getChildren().add(none);
+        }
+        Button all = new Button("Planning");
+        all.getStyleClass().addAll("btn-secondary", "btn-small");
+        all.setOnAction(e -> shell.show(AppShell.Section.BOOKINGS));
+        VBox p = Console.panel("Réservations du jour", "Départs et retours de véhicules de pool", rows, all);
+        p.setPrefWidth(420);
+        p.setMinWidth(360);
+        return p;
     }
 
     private static Node heroStat(String value, String label) {
@@ -163,6 +218,9 @@ public final class DashboardView extends ScrollPane {
         List<cm.camtel.nextfleet.desktop.data.Prod.FuelOrder> fuels = (List<cm.camtel.nextfleet.desktop.data.Prod.FuelOrder>) r[3];
         List<cm.camtel.nextfleet.desktop.data.Ops.Mission> missions = (List<cm.camtel.nextfleet.desktop.data.Ops.Mission>) r[4];
         List<Vehicle> vehicles = (List<Vehicle>) r[5];
+        List<cm.camtel.nextfleet.desktop.data.Parc.Utilization> util = (List<cm.camtel.nextfleet.desktop.data.Parc.Utilization>) r[6];
+        List<cm.camtel.nextfleet.desktop.data.Parc.Incident> incidents = (List<cm.camtel.nextfleet.desktop.data.Parc.Incident>) r[7];
+        List<cm.camtel.nextfleet.desktop.data.Parc.Booking> today = (List<cm.camtel.nextfleet.desktop.data.Parc.Booking>) r[8];
         List<Attention.Item> items = Attention.build(dues, works, fuels, missions, session.can(Permission.FUEL_ORDER_APPROVE),
                 session.can(Permission.MISSION_MANAGE), java.time.Instant.now());
         java.util.Map<java.util.UUID, Long> open = new java.util.HashMap<>();
@@ -176,7 +234,13 @@ public final class DashboardView extends ScrollPane {
         Node health = healthCard(vehicles, scores);
         HBox top = new HBox(16, queue, health);
         HBox.setHgrow(queue, Priority.ALWAYS);
-        root.getChildren().setAll(header(d, items.size(), available), top, kpiRow(d), consumptionCard(d), recentTable(d.recentVehicles()), footnote(d));
+        long critical = items.stream().filter(i -> i.rank() == Attention.Rank.CRITICAL).count();
+        Node consumption = consumptionCard(d);
+        HBox middle = new HBox(16, consumption);
+        HBox.setHgrow(consumption, Priority.ALWAYS);
+        if (session.can(Permission.BOOKING_APPROVE)) middle.getChildren().add(todayBookings(today));
+        root.getChildren().setAll(header(d, items.size(), available), kpis(d, items.size(), critical, available, util, incidents), top, middle,
+                recentTable(d.recentVehicles()), footnote(d));
         Motion.stagger(root.getChildren());
     }
 
@@ -343,7 +407,7 @@ public final class DashboardView extends ScrollPane {
         Node c2 = kpi(Icons.WRENCH, "Entretiens à venir", d.upcomingMaintenance(), x -> String.valueOf(Math.round(x)), "",
                 Ui.trend(BigDecimal.valueOf(d.maintenanceDelta()), true, "sur le mois dernier", ""),
                 Ui.symbolTile(Icons.CALENDAR, "tile-orange"), "Échéances à 30 jours");
-        Node c3 = kpi(Icons.FUEL, "Consommation moyenne", d.avgConsumption() == null ? Double.NaN : d.avgConsumption().doubleValue(),
+        Node c3 = kpi(Icons.FUEL, "Consommation", d.avgConsumption() == null ? Double.NaN : d.avgConsumption().doubleValue(),
                 x -> Double.isNaN(x) ? "—" : Ui.decimal(BigDecimal.valueOf(x), 1), " L / 100 km",
                 Ui.trend(d.consumptionTrendPercent(), true, "sur le mois dernier"),
                 Ui.sparkline(d.consumptionSeries().stream().filter(m -> m.litersPer100Km() != null)

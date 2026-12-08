@@ -149,7 +149,7 @@ class FleetOpsIntegrationTest {
         JsonNode seen = body(getJson(controller, "/api/v1/bookings").andExpect(status().isOk()));
         assertThat(seen).hasSize(1);
         assertThat(seen.get(0).get("detailsHidden").asBoolean()).isTrue();
-        assertThat(seen.get(0).get("purpose").isNull()).isTrue();
+        assertThat(seen.get(0).path("purpose").isMissingNode() || seen.get(0).path("purpose").isNull()).isTrue();
         assertThat(seen.get(0).get("requestedBy").asText()).isEqualTo("Réservé");
         // Douala ne voit rien de Yaoundé
         assertThat(body(getJson(dla, "/api/v1/bookings"))).isEmpty();

@@ -241,6 +241,52 @@ public final class ScreenshotTour {
         add(() -> { });
         add(() -> shot("34b-recherche-universelle-saisie"));
         add(() -> shell().closeSearch());
+        // lot 3 : gestion de parc
+        add(() -> shell().show(AppShell.Section.BOOKINGS));
+        add(() -> { });
+        add(() -> shot("40-reservations-planning"));
+        add(() -> find(ReservationsView.class).tab(1));
+        add(() -> shot("40b-reservations-a-valider"));
+        add(() -> find(ReservationsView.class).newForTest());
+        add(() -> { });
+        add(() -> shot("40c-nouvelle-reservation"));
+        add(() -> shell().closeSheet());
+        add(() -> shell().show(AppShell.Section.INCIDENTS));
+        add(() -> shot("41-sinistres"));
+        add(() -> find(IncidentsView.class).openFirstForTest());
+        add(() -> shot("41b-sinistre-detail"));
+        add(() -> shell().closeSheet());
+        add(() -> shell().show(AppShell.Section.FINES));
+        add(() -> shot("42-contraventions"));
+        add(() -> shell().show(AppShell.Section.PREVENTIVE));
+        add(() -> shot("43-entretien-preventif"));
+        add(() -> shell().show(AppShell.Section.ANALYTICS));
+        add(() -> { });
+        add(() -> shot("44-analyses-utilisation"));
+        add(() -> find(AnalyticsView.class).tab(1));
+        add(() -> { });
+        add(() -> shot("44b-analyses-cout-complet"));
+        add(() -> find(AnalyticsView.class).tab(2));
+        add(() -> { });
+        add(() -> shot("44c-analyses-renouvellement"));
+        add(() -> find(AnalyticsView.class).tab(3));
+        add(() -> { });
+        add(() -> shot("44d-analyses-conduite"));
+        add(app::toggleTheme);
+        add(() -> find(AnalyticsView.class).tab(1));
+        add(() -> { });
+        add(() -> shot("44e-analyses-sombre"));
+        add(() -> shell().show(AppShell.Section.BOOKINGS));
+        add(() -> { });
+        add(() -> shot("40d-reservations-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().show(AppShell.Section.OVERVIEW));
+        add(() -> { });
+        add(() -> shot("02c-tableau-de-bord-console"));
+        add(() -> app.showLogin(null));
+        add(() -> login("maintenance"));
+        add(() -> shell().show(AppShell.Section.STOCK));
+        add(() -> shot("45-magasin"));
         add(() -> app.showLogin(null));
         add(() -> login("auditeur"));
         add(() -> shell().show(AppShell.Section.VEHICLES));
@@ -257,6 +303,69 @@ public final class ScreenshotTour {
         next();
     }
 
+    /** Parcours du lot 3 seul (gestion de parc, design console) : utile pour la recette rapide. */
+    public void startLot3() {
+        try {
+            Files.createDirectories(dir);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        add(() -> { });
+        add(() -> login("gestionnaire"));
+        add(() -> { });
+        add(() -> shot("02-tableau-de-bord"));
+        add(() -> shell().show(AppShell.Section.VEHICLES));
+        add(() -> shot("03-liste-vehicules"));
+        // lot 3 : gestion de parc
+        add(() -> shell().show(AppShell.Section.BOOKINGS));
+        add(() -> { });
+        add(() -> shot("40-reservations-planning"));
+        add(() -> find(ReservationsView.class).tab(1));
+        add(() -> shot("40b-reservations-a-valider"));
+        add(() -> find(ReservationsView.class).newForTest());
+        add(() -> { });
+        add(() -> shot("40c-nouvelle-reservation"));
+        add(() -> shell().closeSheet());
+        add(() -> shell().show(AppShell.Section.INCIDENTS));
+        add(() -> shot("41-sinistres"));
+        add(() -> find(IncidentsView.class).openFirstForTest());
+        add(() -> shot("41b-sinistre-detail"));
+        add(() -> shell().closeSheet());
+        add(() -> shell().show(AppShell.Section.FINES));
+        add(() -> shot("42-contraventions"));
+        add(() -> shell().show(AppShell.Section.PREVENTIVE));
+        add(() -> shot("43-entretien-preventif"));
+        add(() -> shell().show(AppShell.Section.ANALYTICS));
+        add(() -> { });
+        add(() -> shot("44-analyses-utilisation"));
+        add(() -> find(AnalyticsView.class).tab(1));
+        add(() -> { });
+        add(() -> shot("44b-analyses-cout-complet"));
+        add(() -> find(AnalyticsView.class).tab(2));
+        add(() -> { });
+        add(() -> shot("44c-analyses-renouvellement"));
+        add(() -> find(AnalyticsView.class).tab(3));
+        add(() -> { });
+        add(() -> shot("44d-analyses-conduite"));
+        add(app::toggleTheme);
+        add(() -> find(AnalyticsView.class).tab(1));
+        add(() -> { });
+        add(() -> shot("44e-analyses-sombre"));
+        add(() -> shell().show(AppShell.Section.BOOKINGS));
+        add(() -> { });
+        add(() -> shot("40d-reservations-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().show(AppShell.Section.OVERVIEW));
+        add(() -> { });
+        add(() -> shot("02c-tableau-de-bord-console"));
+        add(() -> app.showLogin(null));
+        add(() -> login("maintenance"));
+        add(() -> shell().show(AppShell.Section.STOCK));
+        add(() -> shot("45-magasin"));
+        add(Platform::exit);
+        next();
+    }
+
     private void pause(long ms) {
         steps.add(done -> {
             PauseTransition p = new PauseTransition(Duration.millis(ms));
@@ -267,7 +376,13 @@ public final class ScreenshotTour {
 
     private void add(Runnable r) {
         steps.add(done -> {
-            r.run();
+            try {
+                r.run();
+            } catch (RuntimeException | Error e) {
+                // une étape en échec est signalée dans le journal de recette ; le parcours continue
+                System.out.println("ÉTAPE EN ÉCHEC : " + e);
+                e.printStackTrace(System.out);
+            }
             PauseTransition p = new PauseTransition(Duration.millis(1100));
             p.setOnFinished(e -> done.run());
             p.play();
