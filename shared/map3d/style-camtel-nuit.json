@@ -351,7 +351,7 @@
    "type": "line",
    "source": "omt",
    "source-layer": "transportation",
-   "minzoom": 8,
+   "minzoom": 7,
    "filter": [
     "in",
     [
@@ -371,7 +371,19 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#21558F",
+    "line-color": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     "#2C6BB0",
+     13,
+     "#21558F"
+    ],
     "line-width": [
      "interpolate",
      [
@@ -457,7 +469,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#7CD3FF",
+    "line-color": "#8FDBFF",
     "line-width": [
      "interpolate",
      [
@@ -629,7 +641,7 @@
    "type": "symbol",
    "source": "omt",
    "source-layer": "place",
-   "minzoom": 10,
+   "minzoom": 12.5,
    "filter": [
     "in",
     [
@@ -691,7 +703,7 @@
    "type": "symbol",
    "source": "omt",
    "source-layer": "place",
-   "minzoom": 6,
+   "minzoom": 7.5,
    "filter": [
     "==",
     [
