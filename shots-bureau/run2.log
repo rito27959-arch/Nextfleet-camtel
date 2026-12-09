@@ -1,0 +1,53 @@
+
+(NexFleet:3382): dbind-WARNING **: 06:03:18.352: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+déc. 09, 2026 6:03:18 AM me.friwi.jcefmaven.impl.progress.ConsoleProgressHandler handleProgress
+INFOS: LOCATING |> In progress...
+déc. 09, 2026 6:03:18 AM me.friwi.jcefmaven.impl.progress.ConsoleProgressHandler handleProgress
+INFOS: INITIALIZING |> In progress...
+déc. 09, 2026 6:03:18 AM me.friwi.jcefmaven.impl.progress.ConsoleProgressHandler handleProgress
+INFOS: INITIALIZED |> In progress...
+
+(NexFleet:3382): Gdk-WARNING **: 06:03:19.238: XSetErrorHandler() called with a GDK error trap pushed. Don't do that.
+capture 20-connexion-six-profils.png
+initialize on Thread[#59,AWT-EventQueue-0,6,main] with library path /home/runner/.nexfleet/jcef
+Unable to revert mtime: /usr/share/fonts
+Unable to revert mtime: /usr/share/fonts/truetype
+Unable to revert mtime: /usr/share/fonts/truetype/dejavu
+Unable to revert mtime: /usr/share/fonts/truetype/lato
+Unable to revert mtime: /usr/share/fonts/truetype/liberation
+Unable to revert mtime: /usr/share/fonts/truetype/noto
+
+(NexFleet:3382): Gtk-WARNING **: 06:03:24.654: gtk_disable_setlocale() must be called before gtk_init()
+Exception in thread "AWT-EventQueue-0" [3382:3449:1209/060325.412698:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+animation anim-07-trace-mission-en-direct.gif (28 images)
+capture 21-missions-carte-en-direct.png
+capture 21b-mission-terminee.png
+capture 21e-relecture-trajet.png
+capture 21c-missions-sombre.png
+Exception in thread "AWT-EventQueue-0" capture 21d-suivi-gps-flotte.png
+Exception in thread "AWT-EventQueue-0" capture 21f-suivi-gps-3d.png
+capture 21g-suivi-gps-3d-vehicule.png
+capture 23-catalogue-3d.png
+capture 22-messages.png
+capture 22b-message-envoye.png
+capture 22c-message-non-envoye.png
+capture 22d-messages-sombre.png
+capture 23-assistant.png
+capture 23b-assistant-reponse-sources.png
+capture 23c-assistant-refus-ecriture.png
+capture 24-conducteur-mes-missions.png
+animation anim-08-alerte-localisation.gif (14 images)
+capture 24b-alerte-information-localisation.png
+Exception in thread "AWT-EventQueue-0" Exception in thread "AWT-EventQueue-0" capture 24c-conducteur-mission-en-cours.png
+capture 25-maintenance-atelier.png
+capture 25b-atelier-detail-intervention.png
+Exception in thread "AWT-EventQueue-0" Exception in thread "AWT-EventQueue-0" capture 26-controleur-trajets.png
+capture 27-admin-comptes-roles.png
+capture 27b-admin-matrice-habilitations.png
+capture 27c-admin-activation-assistant.png
+capture 28-auditeur-journal-chaine.png
+capture 29-auditeur-reglages-droits.png
+Warning: vkCreateInstance: Found no drivers!
+Warning: vkCreateInstance failed with VK_ERROR_INCOMPATIBLE_DRIVER
+    at CheckVkSuccessImpl (../../third_party/dawn/src/dawn/native/vulkan/VulkanError.cpp:106)
+
