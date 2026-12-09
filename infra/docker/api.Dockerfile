@@ -5,7 +5,8 @@ COPY pom.xml .
 COPY services services
 COPY apps/desktop-javafx/pom.xml apps/desktop-javafx/pom.xml
 COPY infra/db/migrations infra/db/migrations
-RUN mvn -B -ntp -q -pl services/nextfleet-api -am package -DskipTests
+# réseau parfois instable sur les exécuteurs CI : nouvelles tentatives de téléchargement, erreurs visibles
+RUN mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=5 -Daether.connector.http.retryHandler.count=5 -pl services/nextfleet-api -am package -DskipTests | grep -E "ERROR|BUILD" || true; ls services/nextfleet-api/target/nextfleet-api-*.jar > /dev/null 2>&1 || mvn -B -ntp -pl services/nextfleet-api -am package -DskipTests
 
 FROM eclipse-temurin:21-jre
 RUN useradd --system --uid 10001 nexfleet
