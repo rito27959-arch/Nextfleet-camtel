@@ -65,11 +65,14 @@ final class Console {
         l.setMinWidth(0);
         HBox top = new HBox(8, l, Ui.spacer());
         top.setAlignment(Pos.CENTER_LEFT);
+        v.setMinWidth(Region.USE_PREF_SIZE);
+        VBox k = new VBox(4, top, fig);
+        // la variation a sa propre ligne : ni le libellé ni le chiffre ne sont tronqués
         if (badge != null) {
             if (badge instanceof Region r) r.setMinWidth(Region.USE_PREF_SIZE);
-            top.getChildren().add(badge);
+            HBox b = new HBox(badge);
+            k.getChildren().add(b);
         }
-        VBox k = new VBox(4, top, fig);
         if (spark != null) {
             k.getChildren().add(spark);
             VBox.setMargin(spark, new Insets(2, 0, 0, 0));
