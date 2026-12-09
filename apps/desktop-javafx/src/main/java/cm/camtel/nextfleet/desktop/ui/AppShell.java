@@ -520,6 +520,7 @@ public final class AppShell extends StackPane {
         if (b != null) b.setSelected(true);
         currentSection = s;
         updateCrumbs(s);
+        trackOrder(s);
         Node view = switch (s) {
             case MY_MISSIONS -> new DriverHomeView(this);
             case WORKSHOP, MAINTENANCE -> new WorkOrdersView(this, s);
@@ -647,12 +648,20 @@ public final class AppShell extends StackPane {
         content.getChildren().removeIf(n -> n != old);
         old.setMouseTransparent(true);
         content.getChildren().add(view);
-        javafx.animation.FadeTransition out = new javafx.animation.FadeTransition(javafx.util.Duration.millis(140), old);
-        out.setToValue(0);
-        out.setInterpolator(Motion.EASE_OUT);
-        out.setOnFinished(e -> content.getChildren().remove(old));
-        out.play();
-        Motion.enter(view, javafx.util.Duration.millis(40), 8);
+        // sens du mouvement : on descend dans la navigation → l'écran monte ; on remonte → il descend
+        int dir = lastSectionIndex <= sectionIndex ? 1 : -1;
+        Motion.pageOut(old, dir, () -> content.getChildren().remove(old));
+        Motion.pageIn(view, dir);
+    }
+
+    private int sectionIndex;
+    private int lastSectionIndex;
+
+    private void trackOrder(Section s) {
+        int i = 0, found = 0;
+        for (var g : GROUPS.values()) for (Section x : g) { if (x == s) found = i; i++; }
+        lastSectionIndex = sectionIndex;
+        sectionIndex = found;
     }
 
     /** Module non livré dans ce lot : affiché comme tel, jamais simulé (règle du prompt maître). */

@@ -66,6 +66,7 @@ final class Console {
         HBox top = new HBox(8, l, Ui.spacer());
         top.setAlignment(Pos.CENTER_LEFT);
         v.setMinWidth(Region.USE_PREF_SIZE);
+        Motion.countText(v, value, javafx.util.Duration.millis(140));
         VBox k = new VBox(4, top, fig);
         // la variation a sa propre ligne : ni le libellé ni le chiffre ne sont tronqués
         if (badge != null) {
@@ -140,8 +141,48 @@ final class Console {
             });
             bar.getChildren().add(b);
         }
+        // soulignement qui glisse de l'onglet précédent vers l'onglet choisi
+        bar.getStyleClass().add("tabs-sliding");
+        Region line = new Region();
+        line.getStyleClass().add("tab-underline");
+        line.setManaged(false);
+        line.setMouseTransparent(true);
+        bar.getChildren().add(line);
+        String key = String.join("|", labels);
+        Integer from = LAST_TAB.getOrDefault(key, selected);
+        LAST_TAB.put(key, selected);
+        bar.layoutBoundsProperty().addListener(new javafx.beans.value.ChangeListener<>() {
+            boolean done;
+
+            @Override
+            public void changed(javafx.beans.value.ObservableValue<? extends javafx.geometry.Bounds> o, javafx.geometry.Bounds a, javafx.geometry.Bounds b) {
+                if (done || b.getWidth() <= 0 || selected < 0 || selected >= labels.size()) return;
+                done = true;
+                Node start = bar.getChildren().get(Math.max(0, Math.min(labels.size() - 1, from)));
+                Node end = bar.getChildren().get(selected);
+                double y = b.getHeight() - 2;
+                line.resizeRelocate(0, y, 1, 2);
+                line.setTranslateX(start.getBoundsInParent().getMinX());
+                line.setScaleX(1);
+                double w0 = start.getBoundsInParent().getWidth();
+                double w1 = end.getBoundsInParent().getWidth();
+                line.resize(w0, 2);
+                if (Motion.isReduced() || from == selected) {
+                    line.resize(w1, 2);
+                    line.setTranslateX(end.getBoundsInParent().getMinX());
+                    return;
+                }
+                javafx.beans.property.DoubleProperty w = new javafx.beans.property.SimpleDoubleProperty(w0);
+                w.addListener((ob, x, nw) -> line.resize(nw.doubleValue(), 2));
+                new javafx.animation.Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.millis(420),
+                        new javafx.animation.KeyValue(line.translateXProperty(), end.getBoundsInParent().getMinX(), Motion.EMPHASIZED),
+                        new javafx.animation.KeyValue(w, w1, Motion.EMPHASIZED))).play();
+            }
+        });
         return bar;
     }
+
+    private static final java.util.Map<String, Integer> LAST_TAB = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** En-tête de grille : libellés et largeurs (≤ 0 = extensible). */
     static HBox gridHead(String[] labels, double[] widths) {
@@ -198,7 +239,9 @@ final class Console {
         track.setPrefSize(width, 6);
         track.setMaxHeight(6);
         fill.setMaxHeight(6);
-        fill.setMaxWidth(Math.max(p > 0 ? 4 : 0, width * p / 100));
+        double target = Math.max(p > 0 ? 4 : 0, width * p / 100);
+        fill.setMaxWidth(target);
+        Motion.growWidth(fill, target, javafx.util.Duration.millis(180));
         StackPane s = new StackPane(track, fill);
         StackPane.setAlignment(fill, Pos.CENTER_LEFT);
         s.setMaxWidth(width);
@@ -209,6 +252,7 @@ final class Console {
     static Label score(Integer v) {
         Label l = new Label(v == null ? "—" : String.valueOf(v));
         l.getStyleClass().addAll("score-badge", v == null ? "score-mid" : v >= 70 ? "score-good" : v >= 50 ? "score-mid" : "score-bad");
+        Motion.pop(l, javafx.util.Duration.millis(220));
         return l;
     }
 

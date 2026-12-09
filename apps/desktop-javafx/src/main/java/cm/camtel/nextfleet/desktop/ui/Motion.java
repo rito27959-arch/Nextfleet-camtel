@@ -251,4 +251,148 @@ public final class Motion {
         t.setInterpolator(SPRING);
         t.play();
     }
+
+    // ================================================================== console (design v5) : mouvements signature
+
+    /** Courbe « émphatique » (départ vif, longue arrivée) — même famille que les transitions des grandes interfaces. */
+    public static final Interpolator EMPHASIZED = Interpolator.SPLINE(0.05, 0.7, 0.1, 1.0);
+
+    /**
+     * Transition d'écran directionnelle : le nouvel écran arrive du bas (ou du haut si l'on remonte dans la
+     * navigation), légèrement agrandi puis posé à l'échelle 1 ; l'ancien recule et s'efface. 420 ms.
+     */
+    public static void pageIn(Node n, int direction) {
+        if (isReduced()) {
+            n.setOpacity(1);
+            n.setTranslateY(0);
+            n.setScaleX(1);
+            n.setScaleY(1);
+            return;
+        }
+        n.setOpacity(0);
+        n.setTranslateY(22 * direction);
+        n.setScaleX(0.985);
+        n.setScaleY(0.985);
+        Timeline t = new Timeline(new KeyFrame(Duration.millis(440),
+                new KeyValue(n.opacityProperty(), 1, EASE_OUT),
+                new KeyValue(n.translateYProperty(), 0, EMPHASIZED),
+                new KeyValue(n.scaleXProperty(), 1, EMPHASIZED),
+                new KeyValue(n.scaleYProperty(), 1, EMPHASIZED)));
+        t.setDelay(Duration.millis(30));
+        t.play();
+    }
+
+    public static void pageOut(Node n, int direction, Runnable after) {
+        if (isReduced()) {
+            after.run();
+            return;
+        }
+        Timeline t = new Timeline(new KeyFrame(Duration.millis(170),
+                new KeyValue(n.opacityProperty(), 0, EASE_IN_OUT),
+                new KeyValue(n.translateYProperty(), -10 * direction, EASE_IN_OUT),
+                new KeyValue(n.scaleXProperty(), 0.99, EASE_IN_OUT),
+                new KeyValue(n.scaleYProperty(), 0.99, EASE_IN_OUT)));
+        t.setOnFinished(e -> after.run());
+        t.play();
+    }
+
+    /**
+     * Compteur sur un texte déjà formaté (« 83 % », « 1,9 M », « 8,9 ») : seule la partie numérique défile, préfixe et
+     * suffixe restent ; le texte final est exactement celui fourni. Les textes sans nombre sont laissés tels quels.
+     */
+    public static void countText(Label label, String finalText, Duration delay) {
+        label.setText(finalText);
+        if (isReduced() || finalText == null) return;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\D*?)(\\d[\\d\\u202f\\u00a0 ]*(?:,\\d+)?)(.*)$").matcher(finalText);
+        if (!m.matches()) return;
+        String pre = m.group(1), num = m.group(2), post = m.group(3);
+        String digits = num.replaceAll("[\\u202f\\u00a0 ]", "").replace(',', '.');
+        double target;
+        try {
+            target = Double.parseDouble(digits);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        int decimals = digits.contains(".") ? digits.length() - digits.indexOf('.') - 1 : 0;
+        boolean grouped = num.matches(".*\\d[\\u202f\\u00a0 ]\\d.*");
+        java.text.NumberFormat f = java.text.NumberFormat.getNumberInstance(java.util.Locale.FRANCE);
+        f.setMinimumFractionDigits(decimals);
+        f.setMaximumFractionDigits(decimals);
+        f.setGroupingUsed(grouped);
+        DoubleProperty v = new SimpleDoubleProperty(0);
+        v.addListener((o, a, b) -> label.setText(pre + f.format(b.doubleValue()) + post));
+        label.setText(pre + f.format(0) + post);
+        Timeline tl = new Timeline(new KeyFrame(Duration.millis(900), new KeyValue(v, target, EMPHASIZED)));
+        tl.setDelay(delay);
+        tl.setOnFinished(e -> label.setText(finalText));
+        tl.play();
+    }
+
+    /** Une largeur (jauge, barre) qui se remplit depuis la gauche. */
+    public static void growWidth(javafx.scene.layout.Region r, double target, Duration delay) {
+        if (isReduced()) return;
+        r.setMaxWidth(0);
+        r.setPrefWidth(0);
+        Timeline tl = new Timeline(new KeyFrame(Duration.millis(820),
+                new KeyValue(r.maxWidthProperty(), target, EMPHASIZED),
+                new KeyValue(r.prefWidthProperty(), target, EMPHASIZED)));
+        tl.setDelay(delay);
+        tl.play();
+    }
+
+    /** Tracé qui se dessine de gauche à droite (courbes, mini-courbes) grâce à un masque qui s'ouvre. */
+    public static void drawOn(Node n, double width, double height, Duration delay) {
+        if (isReduced()) return;
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(0, -4, 0, height + 8);
+        n.setClip(clip);
+        Timeline tl = new Timeline(new KeyFrame(Duration.millis(1100), new KeyValue(clip.widthProperty(), width + 6, EMPHASIZED)));
+        tl.setDelay(delay);
+        tl.setOnFinished(e -> n.setClip(null));
+        tl.play();
+    }
+
+    /** Apparition « pop » (pastilles, notes) : 0,6 → 1 avec ressort. */
+    public static void pop(Node n, Duration delay) {
+        if (isReduced()) return;
+        n.setScaleX(0.6);
+        n.setScaleY(0.6);
+        n.setOpacity(0);
+        Timeline tl = new Timeline(new KeyFrame(Duration.millis(520),
+                new KeyValue(n.scaleXProperty(), 1, SPRING), new KeyValue(n.scaleYProperty(), 1, SPRING),
+                new KeyValue(n.opacityProperty(), 1, EASE_OUT)));
+        tl.setDelay(delay);
+        tl.play();
+    }
+
+    /** Barre qui s'étire depuis son bord gauche (planning). */
+    public static void stretchX(Node n, Duration delay) {
+        if (isReduced()) return;
+        javafx.scene.transform.Scale sc = new javafx.scene.transform.Scale(0, 1, 0, 0);
+        n.getTransforms().add(sc);
+        n.setOpacity(0);
+        Timeline tl = new Timeline(new KeyFrame(Duration.millis(640),
+                new KeyValue(sc.xProperty(), 1, EMPHASIZED), new KeyValue(n.opacityProperty(), 1, EASE_OUT)));
+        tl.setDelay(delay);
+        tl.setOnFinished(e -> n.getTransforms().remove(sc));
+        tl.play();
+    }
+
+    /** Carte qui se soulève au survol avec une ombre plus profonde. */
+    public static void cardHover(javafx.scene.layout.Region n) {
+        javafx.scene.effect.DropShadow sh = new javafx.scene.effect.DropShadow(javafx.scene.effect.BlurType.GAUSSIAN,
+                javafx.scene.paint.Color.rgb(16, 24, 40, 0.0), 18, 0, 0, 8);
+        n.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_ENTERED, e -> {
+            if (isReduced()) return;
+            n.setEffect(sh);
+            new Timeline(new KeyFrame(Duration.millis(200), new KeyValue(n.translateYProperty(), -3, EASE_OUT),
+                    new KeyValue(sh.colorProperty(), javafx.scene.paint.Color.rgb(16, 24, 40, 0.14), EASE_OUT))).play();
+        });
+        n.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_EXITED, e -> {
+            if (isReduced()) return;
+            Timeline t = new Timeline(new KeyFrame(Duration.millis(240), new KeyValue(n.translateYProperty(), 0, EASE_OUT),
+                    new KeyValue(sh.colorProperty(), javafx.scene.paint.Color.rgb(16, 24, 40, 0.0), EASE_OUT)));
+            t.setOnFinished(x -> n.setEffect(null));
+            t.play();
+        });
+    }
 }

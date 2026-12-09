@@ -254,6 +254,10 @@ final class ReservationsView extends ScrollPane {
                     openDetail(b);
                 });
                 lane.getChildren().add(bar);
+                // première mise en page seulement : les barres s'étirent depuis leur début, ligne après ligne
+                if (!lane.getProperties().containsKey("animated")) {
+                    Motion.stretchX(bar, javafx.util.Duration.millis(220 + 45L * rowIndex(lane) + 30L * list.indexOf(b)));
+                }
             }
             if (now.isAfter(ws) && now.isBefore(ws.plus(7, ChronoUnit.DAYS))) {
                 Region line = new Region();
@@ -263,8 +267,16 @@ final class ReservationsView extends ScrollPane {
                 line.resize(2, ROW);
                 line.setMouseTransparent(true);
                 lane.getChildren().add(line);
+                if (!Motion.isReduced()) Motion.pulse(line, 0.35, javafx.util.Duration.millis(1800));
             }
+            lane.getProperties().put("animated", true);
         }
+    }
+
+    private static int rowIndex(Pane lane) {
+        javafx.scene.Parent row = lane.getParent();
+        if (row == null || row.getParent() == null) return 0;
+        return Math.max(0, ((javafx.scene.layout.Pane) row.getParent()).getChildren().indexOf(row) - 1);
     }
 
     /** Position horizontale : chaque jour montre la plage ouvrée 7 h – 19 h (les nuits sont repliées). */

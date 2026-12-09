@@ -1758,3 +1758,7 @@
 .segmented-thumb { -fx-background-radius: 6; }
 .sidebar .nav-item { -fx-min-height: 30; -fx-pref-height: 30; }
 .sidebar .section-title { -fx-padding: 12 12 4 12; }
+/* onglets : le soulignement glisse (dessiné par le code), la bordure CSS est retirée */
+.tabs-sliding .tab-link:selected { -fx-border-color: transparent; }
+.tab-underline { -fx-background-color: #0057B8; -fx-background-radius: 2; }
+.root.dark .tab-underline { -fx-background-color: #3CC8FF; }

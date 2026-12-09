@@ -85,7 +85,13 @@ final class IncidentsView extends ScrollPane {
             head.getStyleClass().add("kanban-head");
             VBox column = new VBox(8, head);
             column.getStyleClass().add("kanban-col");
-            for (Parc.Incident i : items) column.getChildren().add(card(i));
+            int n = 0;
+            for (Parc.Incident i : items) {
+                Node card = card(i);
+                column.getChildren().add(card);
+                // les cartes tombent en cascade, colonne après colonne
+                Motion.enter(card, javafx.util.Duration.millis(260 + 90L * COLUMNS.indexOf(c0(column, i)) + 60L * n++), 14);
+            }
             if (items.isEmpty()) {
                 Label none = Ui.label("Aucun", "footnote", "muted");
                 none.setPadding(new Insets(8, 4, 8, 4));
@@ -125,6 +131,7 @@ final class IncidentsView extends ScrollPane {
         card.getStyleClass().add("kanban-card");
         card.setOnMouseClicked(e -> open(i));
         Motion.pressable(card);
+        Motion.cardHover(card);
         return card;
     }
 
@@ -237,6 +244,10 @@ final class IncidentsView extends ScrollPane {
             load();
         });
         shell.openSheet(s, 500);
+    }
+
+    private String c0(VBox column, Parc.Incident i) {
+        return i.status().startsWith("CL") ? "CLOS" : i.status();
     }
 
     static String resp(String r) {

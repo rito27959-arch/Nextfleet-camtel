@@ -71,6 +71,8 @@ final class Viz {
             r.setMinWidth(w);
             r.setMaxWidth(w);
             r.setStyle("-fx-background-color: " + g.color() + "; -fx-background-radius: 3;");
+            Motion.growWidth(r, w, javafx.util.Duration.millis(160 + 70L * bar.getChildren().size()));
+            r.setMinWidth(0);
             Tooltip.install(r, new Tooltip(g.label() + " : " + Console.compact(java.math.BigDecimal.valueOf(g.value())) + " F"));
             bar.getChildren().add(r);
         }
@@ -137,6 +139,13 @@ final class Viz {
             a.setStrokeLineCap(StrokeLineCap.BUTT);
             Tooltip.install(a, new Tooltip(g.label() + " : " + Math.round(100 * g.value() / total) + " %"));
             p.getChildren().add(a);
+            if (!Motion.isReduced()) {
+                double len = a.getLength();
+                a.setLength(0);
+                Timeline t = new Timeline(new KeyFrame(Duration.millis(520), new KeyValue(a.lengthProperty(), len, Motion.EMPHASIZED)));
+                t.setDelay(Duration.millis(160 + 260 * (start - 90) / -360.0 * 2.2));
+                t.play();
+            }
             start += extent;
         }
         Label v = Ui.label(centerValue, "kpi-figure");
@@ -177,6 +186,7 @@ final class Viz {
         double ly = height - 2 - (values.get(values.size() - 1) - min) / span * (height - 4);
         Circle end = new Circle(lx, ly, 2.6, Color.web(color));
         p.getChildren().addAll(area, line, end);
+        Motion.drawOn(p, width, height, javafx.util.Duration.millis(200));
         return p;
     }
 
