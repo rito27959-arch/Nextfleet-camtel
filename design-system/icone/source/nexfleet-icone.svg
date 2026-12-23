@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<title>NexFleet</title>
+<path id="tuile" d="M224,64 H682 A278,278 0 0 1 960,342 V800 A160,160 0 0 1 800,960 H224 A160,160 0 0 1 64,800 V224 A160,160 0 0 1 224,64 Z" fill="#3A1FD1"/>
+<path id="trajet" d="M346,708 V302 L682,708 V478" fill="none" stroke="#FBF4E8" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="arrivee" cx="682" cy="342" r="72" fill="none" stroke="#E3FF3B" stroke-width="64"/>
+<circle id="depart" cx="346" cy="708" r="70" fill="#FF5A1F"/>
+</svg>

@@ -25,16 +25,18 @@ import java.util.Map;
  *   (sans option)                     serveur NexFleet : adresse choisie à la connexion ou livrée avec l'application
  *   --api=https://serveur/            impose l'adresse du serveur (HTTPS obligatoire hors localhost)
  *   --demo                            mode démonstration (formation), données fictives, badge DÉMO
- *   --dark                            thème sombre au démarrage
+ *   --dark / --light                  impose le thème (sinon : choix enregistré, ou Auto selon l'heure)
  *   --screenshot=DOSSIER              parcours automatique et captures PNG (recette visuelle)
  * </pre>
  */
-public class NextfleetDesktopApp extends Application {
+public class NextfleetDesktopApp extends Application implements cm.camtel.nextfleet.desktop.ui.Theme.Control {
 
     private Stage stage;
     private Scene scene;
     private FleetGateway gateway;
     private boolean dark;
+    private cm.camtel.nextfleet.desktop.ui.Theme.Mode themeMode = cm.camtel.nextfleet.desktop.ui.Theme.Mode.AUTO;
+    private javafx.animation.Timeline autoTheme;
     private java.util.prefs.Preferences prefs;
 
     @Override
@@ -45,9 +47,18 @@ public class NextfleetDesktopApp extends Application {
         // préférences du poste (thème, fenêtre) ; ignorées pendant un parcours de captures pour rester reproductible
         boolean remember = args.get("screenshot") == null;
         prefs = remember ? java.util.prefs.Preferences.userNodeForPackage(NextfleetDesktopApp.class) : null;
-        dark = getParameters().getUnnamed().contains("--dark") || (prefs != null && prefs.getBoolean("dark", false));
+        // thème : option de lancement, sinon choix enregistré, sinon Auto (clair 6 h – 18 h 30). Parcours de captures : clair.
+        if (getParameters().getUnnamed().contains("--dark")) themeMode = cm.camtel.nextfleet.desktop.ui.Theme.Mode.SOMBRE;
+        else if (getParameters().getUnnamed().contains("--light") || !remember) themeMode = cm.camtel.nextfleet.desktop.ui.Theme.Mode.CLAIR;
+        else {
+            try {
+                themeMode = cm.camtel.nextfleet.desktop.ui.Theme.Mode.valueOf(prefs.get("theme", "AUTO"));
+            } catch (IllegalArgumentException e) {
+                themeMode = cm.camtel.nextfleet.desktop.ui.Theme.Mode.AUTO;
+            }
+        }
+        dark = resolveDark();
         cm.camtel.nextfleet.desktop.ui.Motion.setReduced(getParameters().getUnnamed().contains("--reduce-motion"));
-        cm.camtel.nextfleet.desktop.ui.Appearance.setOpaque(getParameters().getUnnamed().contains("--opaque"));
         cm.camtel.nextfleet.desktop.ui.FleetTrackingView.configureTiles(args.get("tiles"));
         String shots = args.get("screenshot");
         gateway = demo
@@ -56,8 +67,21 @@ public class NextfleetDesktopApp extends Application {
 
         loadFonts();
         scene = new Scene(new javafx.scene.layout.Pane(), 1440, 900);
+        // jetons générés par le design system (couleurs, @font-face) puis la feuille unique de l'application
+        scene.getStylesheets().add(getClass().getResource("ds/nexfleet-jetons.css").toExternalForm());
         scene.getStylesheets().add(getClass().getResource("nextfleet.css").toExternalForm());
+        // mode Auto : le thème suit l'heure (vérifié chaque minute)
+        autoTheme = new javafx.animation.Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.minutes(1), e -> {
+            if (themeMode == cm.camtel.nextfleet.desktop.ui.Theme.Mode.AUTO && resolveDark() != dark) flipTheme();
+        }));
+        autoTheme.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        autoTheme.play();
         stage.setTitle("NexFleet — CAMTEL" + (demo ? " (démonstration)" : ""));
+        // icône d'application « N-trajet » (design-system/icone/bureau/javafx) : barre de titre, Alt+Tab, barre des tâches
+        for (int s : new int[] {16, 32, 48, 64, 128, 256}) {
+            var in = getClass().getResourceAsStream("brand/icone/nexfleet-" + s + ".png");
+            if (in != null) stage.getIcons().add(new javafx.scene.image.Image(in));
+        }
         stage.setMinWidth(1100);
         stage.setMinHeight(700);
         stage.setScene(scene);
@@ -73,10 +97,7 @@ public class NextfleetDesktopApp extends Application {
         if (shots == null && !demo) checkForUpdate();
 
         if (shots != null) {
-            ScreenshotTour tour = new ScreenshotTour(this, java.nio.file.Path.of(shots));
-            if ("lot2".equals(args.get("tour"))) tour.startLot2();
-            else if ("lot3".equals(args.get("tour"))) tour.startLot3();
-            else tour.start();
+            new ScreenshotTour(this, java.nio.file.Path.of(shots)).start(args.get("tour"));
         }
     }
 
@@ -102,7 +123,7 @@ public class NextfleetDesktopApp extends Application {
     }
 
     private void openShell(cm.camtel.nextfleet.desktop.data.Models.Session session) {
-        setRoot(new AppShell(gateway, session, this::logout, this::toggleTheme, () -> dark));
+        setRoot(new AppShell(gateway, session, this::logout, this));
         if (!gateway.isDemo()) checkForUpdate();   // le serveur choisi à la connexion peut annoncer une version plus récente
     }
 
@@ -125,8 +146,45 @@ public class NextfleetDesktopApp extends Application {
         showLogin("Vous êtes déconnecté. Votre session a été révoquée.");
     }
 
-    /** Bascule de thème en fondu enchaîné (240 ms) : l'ancien rendu s'efface au-dessus du nouveau. */
+    private boolean resolveDark() {
+        return switch (themeMode) {
+            case CLAIR -> false;
+            case SOMBRE -> true;
+            case AUTO -> cm.camtel.nextfleet.desktop.ui.Theme.darkNow();
+        };
+    }
+
+    @Override
+    public boolean isDark() {
+        return dark;
+    }
+
+    @Override
+    public cm.camtel.nextfleet.desktop.ui.Theme.Mode mode() {
+        return themeMode;
+    }
+
+    @Override
+    public void setMode(cm.camtel.nextfleet.desktop.ui.Theme.Mode mode) {
+        themeMode = mode;
+        if (prefs != null) prefs.put("theme", mode.name());
+        if (resolveDark() != dark) flipTheme();
+    }
+
+    /** Bascule rapide (barre d'outils, parcours de captures) : thème opposé, imposé manuellement. */
+    @Override
+    public void toggle() {
+        toggleTheme();
+    }
+
     public void toggleTheme() {
+        themeMode = dark ? cm.camtel.nextfleet.desktop.ui.Theme.Mode.CLAIR : cm.camtel.nextfleet.desktop.ui.Theme.Mode.SOMBRE;
+        if (prefs != null) prefs.put("theme", themeMode.name());
+        flipTheme();
+    }
+
+    /** Changement de thème en fondu enchaîné (durée « medium ») : l'ancien rendu s'efface au-dessus du nouveau. */
+    private void flipTheme() {
         Parent root = scene.getRoot();
         if (!cm.camtel.nextfleet.desktop.ui.Motion.isReduced() && root instanceof javafx.scene.layout.Pane pane) {
             javafx.scene.image.ImageView before = new javafx.scene.image.ImageView(scene.snapshot(null));
@@ -134,9 +192,8 @@ public class NextfleetDesktopApp extends Application {
             before.setMouseTransparent(true);
             dark = !dark;
             applyTheme();
-            rememberTheme();
             pane.getChildren().add(before);
-            javafx.animation.FadeTransition f = new javafx.animation.FadeTransition(javafx.util.Duration.millis(240), before);
+            javafx.animation.FadeTransition f = new javafx.animation.FadeTransition(cm.camtel.nextfleet.desktop.ui.Motion.BASE, before);
             f.setToValue(0);
             f.setInterpolator(cm.camtel.nextfleet.desktop.ui.Motion.EASE_IN_OUT);
             f.setOnFinished(e -> pane.getChildren().remove(before));
@@ -145,11 +202,6 @@ public class NextfleetDesktopApp extends Application {
         }
         dark = !dark;
         applyTheme();
-        rememberTheme();
-    }
-
-    private void rememberTheme() {
-        if (prefs != null) prefs.putBoolean("dark", dark);
     }
 
     /** Rouvre la fenêtre à sa dernière place et taille si l'écran correspondant est toujours branché. */
@@ -183,9 +235,8 @@ public class NextfleetDesktopApp extends Application {
 
     private void applyTheme() {
         Parent root = scene.getRoot();
-        root.getStyleClass().remove("dark");
-        if (dark) root.getStyleClass().add("dark");
-        cm.camtel.nextfleet.desktop.ui.Appearance.apply(root);
+        root.getStyleClass().remove(cm.camtel.nextfleet.designsystem.NfJetons.CLASSE_SOMBRE);
+        if (dark) root.getStyleClass().add(cm.camtel.nextfleet.designsystem.NfJetons.CLASSE_SOMBRE);
     }
 
     public Scene scene() {
@@ -200,11 +251,13 @@ public class NextfleetDesktopApp extends Application {
         return gateway;
     }
 
-    /** Police Inter embarquée (OFL 1.1, licence jointe dans fonts/) ; police système en repli. */
+    /**
+     * Polices OFL du design system (Inter, Bricolage Grotesque condensé), aussi déclarées en @font-face dans la feuille
+     * de jetons ; chargées ici pour qu'elles soient disponibles avant la feuille (Canvas, premier rendu).
+     */
     private void loadFonts() {
-        for (String w : new String[]{"Inter-Regular", "Inter-Medium", "Inter-SemiBold", "Inter-Bold",
-                "InterDisplay-SemiBold", "InterDisplay-Bold"}) {
-            try (InputStream in = getClass().getResourceAsStream("fonts/" + w + ".otf")) {
+        for (String f : cm.camtel.nextfleet.designsystem.NfJetons.POLICES) {
+            try (InputStream in = getClass().getResourceAsStream("ds/polices/" + f)) {
                 if (in != null) Font.loadFont(in, 14);
             } catch (java.io.IOException ignored) {
                 // repli sur la police système

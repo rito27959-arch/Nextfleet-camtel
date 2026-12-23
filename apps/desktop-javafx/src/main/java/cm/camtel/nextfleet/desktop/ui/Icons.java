@@ -23,7 +23,7 @@ public final class Icons {
     public static final String CHART = "M5 19 V12 M10 19 V8 M15 19 V11 M20 19 V5 M3 20 H21";
     public static final String USER = "M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 Z M4.5 20.5 C5.2 16.8 8.2 14.5 12 14.5 C15.8 14.5 18.8 16.8 19.5 20.5";
     public static final String REPORT = "M6 3.5 H14 L19 8.5 V20.5 H6 Z M14 3.5 V8.5 H19 M9 12.5 H16 M9 16 H16";
-    public static final String GEAR = "M12 15 A3 3 0 1 0 12 9 A3 3 0 1 0 12 15 Z M12 2.8 V5.2 M12 18.8 V21.2 M2.8 12 H5.2 M18.8 12 H21.2 M5.5 5.5 L7.2 7.2 M16.8 16.8 L18.5 18.5 M5.5 18.5 L7.2 16.8 M16.8 7.2 L18.5 5.5";
+    public static final String GEAR = "M4 7 H13 M17 7 H20 M4 17 H7 M11 17 H20 M15 5 A2 2 0 1 0 15 9 A2 2 0 1 0 15 5 Z M9 15 A2 2 0 1 0 9 19 A2 2 0 1 0 9 15 Z";
     public static final String BELL = "M6 16.5 V11 A6 6 0 0 1 18 11 V16.5 L19.5 18 H4.5 Z M10 20.5 H14";
     public static final String SEARCH = "M10.5 17 A6.5 6.5 0 1 0 10.5 4 A6.5 6.5 0 1 0 10.5 17 Z M15.5 15.5 L20 20";
     public static final String CALENDAR = "M4.5 6.5 H19.5 V20 H4.5 Z M4.5 10.5 H19.5 M8.5 4 V8 M15.5 4 V8";
@@ -71,6 +71,8 @@ public final class Icons {
     public static final String KEY = "M8 15.5 A3.5 3.5 0 1 0 8 8.5 A3.5 3.5 0 1 0 8 15.5 Z M11.5 12 H20.5 M17.5 12 V15 M20.5 12 V14.5";
     public static final String GRID = "M4.5 4.5 H10.5 V10.5 H4.5 Z M13.5 4.5 H19.5 V10.5 H13.5 Z M4.5 13.5 H10.5 V19.5 H4.5 Z M13.5 13.5 H19.5 V19.5 H13.5 Z";
     public static final String CHAIN = "M10 14 L14 10 M8.5 11.5 L6.5 13.5 A3 3 0 0 0 10.5 17.5 L12.5 15.5 M15.5 12.5 L17.5 10.5 A3 3 0 0 0 13.5 6.5 L11.5 8.5";
+    public static final String SUN = "M12 16 A4 4 0 1 0 12 8 A4 4 0 1 0 12 16 Z M12 2.5 V4.5 M12 19.5 V21.5 M2.5 12 H4.5 M19.5 12 H21.5 M5.3 5.3 L6.7 6.7 M17.3 17.3 L18.7 18.7 M5.3 18.7 L6.7 17.3 M17.3 6.7 L18.7 5.3";
+    public static final String ARROW_RIGHT = "M5 12 H19 M13.5 6.5 L19 12 L13.5 17.5";
     public static final String EYE = "M2.5 12 C4.8 7.8 8.2 5.5 12 5.5 C15.8 5.5 19.2 7.8 21.5 12 C19.2 16.2 15.8 18.5 12 18.5 C8.2 18.5 4.8 16.2 2.5 12 Z M12 15 A3 3 0 1 0 12 9 A3 3 0 1 0 12 15 Z";
 
     /** Pictogramme au trait, couleur pilotée par le CSS (classe {@code icon}) ; encapsulé pour des dimensions exactes. */
@@ -95,24 +97,6 @@ public final class Icons {
     public static Node stroke(String path, double size, String strokeCss) {
         SVGPath p = raw(path, size);
         p.setStyle("-fx-fill: transparent; -fx-stroke-width: 1.6; -fx-stroke: " + strokeCss + ";");
-        return new Group(p);
-    }
-
-    /**
-     * Emblème NexFleet : quatre pétales en X autour d'un centre (reprise de l'identité visuelle du cahier V4,
-     * à remplacer par le fichier vectoriel officiel lorsqu'il sera fourni).
-     */
-    public static Node logo(double size) {
-        SVGPath p = new SVGPath();
-        p.setContent("M12 10.6 C9.2 7.2 7.6 3.8 5.4 4.6 C3.2 5.4 4.2 8.8 9.8 12 "
-                + "M12 10.6 C14.8 7.2 16.4 3.8 18.6 4.6 C20.8 5.4 19.8 8.8 14.2 12 "
-                + "M12 13.4 C9.2 16.8 7.6 20.2 5.4 19.4 C3.2 18.6 4.2 15.2 9.8 12 "
-                + "M12 13.4 C14.8 16.8 16.4 20.2 18.6 19.4 C20.8 18.6 19.8 15.2 14.2 12 Z");
-        p.getStyleClass().add("nf-emblem");
-        p.setStyle("-fx-fill: linear-gradient(from 0% 0% to 100% 100%, #5CC8FF, #1F7AE0); -fx-stroke: transparent;");
-        double scale = size / 24.0;
-        p.setScaleX(scale);
-        p.setScaleY(scale);
         return new Group(p);
     }
 }

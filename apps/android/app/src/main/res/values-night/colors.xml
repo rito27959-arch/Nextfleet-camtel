@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recopie des jetons sombres (fenêtre système avant Compose). -->
+<resources>
+    <color name="nf_bg">#17120E</color>        <!-- color.background (sombre) -->
+    <color name="nf_text">#FBF4E8</color>
+    <color name="nf_muted">#CFC4B6</color>
+    <color name="nf_accent">#A99CFF</color>
+    <color name="nf_splash">#17120E</color>
+    <color name="nf_surface">#221B16</color>
+</resources>

@@ -3,14 +3,11 @@ package cm.camtel.nextfleet.desktop.ui;
 import cm.camtel.nextfleet.desktop.data.FleetGateway;
 import cm.camtel.nextfleet.desktop.data.Models.DueLevel;
 import cm.camtel.nextfleet.desktop.data.Models.Session;
-import javafx.application.Platform;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -19,36 +16,37 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
 
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.LinkedHashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 import static cm.camtel.nextfleet.domain.security.Permission.*;
 
 /**
- * Coquille de l'application bureau (maquette p. 17) : navigation latérale bleu nuit avec indicateur qui glisse,
- * recherche globale (Ctrl+K), badge DÉMO permanent, notifications, thème clair/sombre en fondu enchaîné,
- * réduction de mouvement, toasts. Chaque changement d'écran est une transition de 280 ms.
+ * Coquille de l'application bureau, direction « Haute tension » : une barre supérieure avec le mot-symbole, la
+ * navigation compacte en pilules (Aujourd'hui, Carte, Planning, Parc, Atelier, Analyses, Réglages), la recherche
+ * universelle (Ctrl K), les notifications et le compte. Chaque rubrique regroupe plusieurs écrans, présentés en
+ * onglets-pilules sous la barre. Les droits (RoleUi / permissions) décident de ce qui est visible ; le serveur
+ * revérifie chaque appel.
  */
 public final class AppShell extends StackPane {
 
     public enum Section {
-        MY_MISSIONS("Mes missions", Icons.ROUTE), WORKSHOP("Atelier", Icons.WRENCH), USERS("Comptes et rôles", Icons.USERS),
-        OVERVIEW("Vue d'ensemble", Icons.HOME), TRACKING("Suivi GPS", Icons.LOCATION), MISSIONS("Missions", Icons.ROUTE), MESSAGES("Messages", Icons.BUBBLE),
+        MY_MISSIONS("Mes missions", Icons.ROUTE), WORKSHOP("Interventions", Icons.WRENCH), USERS("Comptes et rôles", Icons.USERS),
+        OVERVIEW("Tableau de bord", Icons.HOME), TRACKING("Suivi en direct", Icons.LOCATION), MISSIONS("Missions", Icons.ROUTE), MESSAGES("Messages", Icons.BUBBLE),
         ASSISTANT("Assistant", Icons.SPARK), VEHICLES("Véhicules", Icons.CAR), DUE("Échéances", Icons.CALENDAR), OIL("Vidanges", Icons.DROP),
-        DRIVERS("Conducteurs", Icons.USER), CATALOGUE("Catalogue 3D", Icons.CUBE), AUDIT("Journal d'audit", Icons.LIST), MAINTENANCE("Entretiens", Icons.WRENCH),
+        DRIVERS("Conducteurs", Icons.USER), CATALOGUE("Catalogue 3D", Icons.CUBE), AUDIT("Journal d'audit", Icons.LIST), MAINTENANCE("Interventions", Icons.WRENCH),
         FUEL("Carburant", Icons.FUEL), COSTS("Coûts", Icons.CHART), REPORTS("Rapports", Icons.REPORT),
-        BOOKINGS("Réservations", Icons.KEY), INCIDENTS("Sinistres", Icons.ALERT), FINES("Contraventions", Icons.TICKET),
-        STOCK("Magasin", Icons.BOX), PREVENTIVE("Entretien préventif", Icons.SHIELD), ANALYTICS("Analyses", Icons.BARS_UP),
-        SETTINGS("Réglages", Icons.GEAR);
+        BOOKINGS("Réservations", Icons.KEY), INCIDENTS("Sinistres", Icons.ALERT), FINES("Amendes", Icons.TICKET),
+        STOCK("Magasin", Icons.BOX), PREVENTIVE("Préventif", Icons.SHIELD), ANALYTICS("Analyses", Icons.BARS_UP),
+        SETTINGS("Préférences", Icons.GEAR);
 
         final String label;
         final String icon;
@@ -59,60 +57,98 @@ public final class AppShell extends StackPane {
         }
     }
 
+    /** Rubriques de la navigation principale ; chacune regroupe des écrans (onglets-pilules). */
+    public enum Rubrique {
+        AUJOURDHUI("Aujourd'hui", Icons.HOME), CARTE("Suivi en direct", Icons.LOCATION), PLANNING("Planning", Icons.CALENDAR),
+        PARC("Parc", Icons.CAR), ATELIER("Atelier", Icons.WRENCH), ANALYSES("Analyses", Icons.BARS_UP),
+        MESSAGES("Messages", Icons.BUBBLE), ASSISTANT("Assistant", Icons.SPARK), REGLAGES("Réglages", Icons.GEAR);
+
+        public final String label;
+        final String icon;
+
+        Rubrique(String label, String icon) {
+            this.label = label;
+            this.icon = icon;
+        }
+    }
+
+    /** Écrans par rubrique, dans l'ordre des onglets (et des raccourcis Ctrl+1…9). */
+    static final Map<Rubrique, List<Section>> RUBRIQUES = new EnumMap<>(Rubrique.class);
+    static {
+        RUBRIQUES.put(Rubrique.AUJOURDHUI, List.of(Section.OVERVIEW, Section.MY_MISSIONS));
+        RUBRIQUES.put(Rubrique.CARTE, List.of(Section.TRACKING, Section.MISSIONS));
+        RUBRIQUES.put(Rubrique.PLANNING, List.of(Section.BOOKINGS, Section.DUE));
+        RUBRIQUES.put(Rubrique.PARC, List.of(Section.VEHICLES, Section.DRIVERS, Section.FUEL, Section.INCIDENTS, Section.FINES, Section.CATALOGUE));
+        RUBRIQUES.put(Rubrique.ATELIER, List.of(Section.WORKSHOP, Section.MAINTENANCE, Section.PREVENTIVE, Section.OIL, Section.STOCK));
+        RUBRIQUES.put(Rubrique.ANALYSES, List.of(Section.ANALYTICS, Section.COSTS, Section.REPORTS));
+        RUBRIQUES.put(Rubrique.MESSAGES, List.of(Section.MESSAGES));
+        RUBRIQUES.put(Rubrique.ASSISTANT, List.of(Section.ASSISTANT));
+        RUBRIQUES.put(Rubrique.REGLAGES, List.of(Section.SETTINGS, Section.USERS, Section.AUDIT));
+    }
+
+    /** Écrans d'une rubrique, tous profils confondus (règle pure, testée). */
+    public static List<Section> screensOf(Rubrique r) {
+        return RUBRIQUES.get(r);
+    }
+
+    /** Rubrique d'un écran (règle pure, testée). */
+    public static Rubrique rubriqueOf(Section s) {
+        for (Map.Entry<Rubrique, List<Section>> e : RUBRIQUES.entrySet()) if (e.getValue().contains(s)) return e.getKey();
+        return Rubrique.AUJOURDHUI;
+    }
+
     private final FleetGateway gateway;
     private final Session session;
     private final Runnable onLogout;
-    private final Runnable onToggleTheme;
+    private final Theme.Control theme;
     private final StackPane content = new StackPane();
-    private final Map<Section, ToggleButton> nav = new LinkedHashMap<>();
+    private final Map<Rubrique, ToggleButton> nav = new EnumMap<>(Rubrique.class);
     private final ToggleGroup group = new ToggleGroup();
-    private final TextField search = new TextField();
-    private final Region indicator = new Region();
-    private final Pane indicatorLayer = new Pane(indicator);
+    private final HBox subnav = new HBox(6);
     private final Toasts toasts = new Toasts();
     private final CommandPalette palette = new CommandPalette(this);
     private final Label dueBadge = Ui.label("", "nav-count", "nav-count-alert");
     private final Label messagesBadge = Ui.label("", "nav-count");
+    private final Label bellBadge = Ui.label("", "notif-badge");
+    private final Button themeButton = new Button();
     private Node current;
     private Section currentSection;
-
-    private final java.util.function.BooleanSupplier isDark;
-    private final Label bellBadge = Ui.label("", "notif-badge");
-    private final Label crumbGroup = Ui.label("", "crumb-group");
-    private final Label crumbPage = Ui.label("", "crumb-page");
     private Node sidePanel;
+    private int sectionIndex;
+    private int lastSectionIndex;
 
-    public AppShell(FleetGateway gateway, Session session, Runnable onLogout, Runnable onToggleTheme,
-                    java.util.function.BooleanSupplier isDark) {
+    public AppShell(FleetGateway gateway, Session session, Runnable onLogout, Theme.Control theme) {
         this.gateway = gateway;
         this.session = session;
         this.onLogout = onLogout;
-        this.onToggleTheme = onToggleTheme;
-        this.isDark = isDark;
+        this.theme = theme;
         BorderPane frame = new BorderPane();
         frame.getStyleClass().add("app-backdrop");
-        // iOS 26 : barre latérale flottante et décollée des bords (verre teinté), le contenu passe derrière visuellement
-        StackPane sideHost = new StackPane(sidebar());
-        sideHost.getStyleClass().add("sidebar-host");
-        frame.setLeft(sideHost);
+        frame.setLeft(sidebar());
+        subnav.getStyleClass().add("subnav");
+        subnav.setAlignment(Pos.CENTER_LEFT);
+        HBox toolsRow = new HBox(12, subnav, Ui.spacer(), tools());
+        subnav.setMinWidth(Region.USE_PREF_SIZE);
+        toolsRow.getStyleClass().add("tools-row");
+        toolsRow.setAlignment(Pos.CENTER_LEFT);
         BorderPane main = new BorderPane();
-        main.setTop(topbar());
+        main.setTop(toolsRow);
         main.setCenter(content);
         frame.setCenter(main);
         getChildren().addAll(frame, toasts.host());
         sceneProperty().addListener((o, a, scene) -> {
             if (scene != null) {
-                // raccourcis clavier façon macOS : Ctrl+K recherche, Ctrl+1…9 écrans, Ctrl+R actualiser, Ctrl+, réglages
+                // raccourcis clavier : Ctrl+K recherche, Ctrl+1…7 rubriques, Ctrl+R actualiser, Ctrl+, réglages
                 scene.getAccelerators().put(new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN), palette::open);
                 scene.getAccelerators().put(new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN), palette::open);
                 scene.getAccelerators().put(new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN), this::refresh);
                 scene.getAccelerators().put(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN), () -> show(Section.SETTINGS));
-                List<Section> order = groupedSections().values().stream().flatMap(List::stream).toList();
+                List<Rubrique> order = rubriques();
                 KeyCode[] keys = {KeyCode.DIGIT1, KeyCode.DIGIT2, KeyCode.DIGIT3, KeyCode.DIGIT4, KeyCode.DIGIT5,
                         KeyCode.DIGIT6, KeyCode.DIGIT7, KeyCode.DIGIT8, KeyCode.DIGIT9};
                 for (int i = 0; i < Math.min(order.size(), keys.length); i++) {
-                    Section s = order.get(i);
-                    scene.getAccelerators().put(new KeyCodeCombination(keys[i], KeyCombination.SHORTCUT_DOWN), () -> show(s));
+                    Rubrique r = order.get(i);
+                    scene.getAccelerators().put(new KeyCodeCombination(keys[i], KeyCombination.SHORTCUT_DOWN), () -> showRubrique(r));
                 }
             }
         });
@@ -161,40 +197,25 @@ public final class AppShell extends StackPane {
         };
     }
 
-    /** Tous les modules sont livrés : plus de section « À venir ». */
-    private static boolean upcoming(Section s) {
-        return false;
-    }
-
-    /** Sections livrées (ou à venir) visibles pour ce profil, dans l'ordre de la barre latérale. */
+    /** Sections visibles pour ce profil (hors Réglages), dans l'ordre de déclaration. */
     public List<Section> sections(boolean upcomingOnes) {
         return sectionsFor(session, upcomingOnes);
     }
 
+    /** Tous les modules sont livrés : la liste « à venir » est toujours vide. */
     public static List<Section> sectionsFor(Session session, boolean upcomingOnes) {
-        return java.util.Arrays.stream(Section.values())
-                .filter(s -> s != Section.SETTINGS && visibleFor(s, session) && upcoming(s) == upcomingOnes).toList();
+        if (upcomingOnes) return List.of();
+        return java.util.Arrays.stream(Section.values()).filter(s -> s != Section.SETTINGS && visibleFor(s, session)).toList();
     }
 
-    /** Groupes de la barre latérale, dans l'ordre d'affichage (et des raccourcis Ctrl+1…9). */
-    static final Map<String, List<Section>> GROUPS = new LinkedHashMap<>();
-    static {
-        GROUPS.put("OPÉRATIONS", List.of(Section.OVERVIEW, Section.MY_MISSIONS, Section.TRACKING, Section.MISSIONS, Section.BOOKINGS,
-                Section.MESSAGES, Section.ASSISTANT));
-        GROUPS.put("PARC", List.of(Section.VEHICLES, Section.DRIVERS, Section.DUE, Section.INCIDENTS, Section.FINES, Section.FUEL,
-                Section.CATALOGUE));
-        GROUPS.put("ATELIER", List.of(Section.WORKSHOP, Section.MAINTENANCE, Section.PREVENTIVE, Section.OIL, Section.STOCK));
-        GROUPS.put("PILOTAGE", List.of(Section.ANALYTICS, Section.COSTS, Section.REPORTS, Section.USERS, Section.AUDIT));
+    /** Écrans visibles d'une rubrique pour ce profil. */
+    List<Section> sectionsOf(Rubrique r) {
+        return RUBRIQUES.get(r).stream().filter(this::visible).toList();
     }
 
-    /** Sections visibles pour ce profil, regroupées ; les groupes vides disparaissent. */
-    Map<String, List<Section>> groupedSections() {
-        Map<String, List<Section>> out = new LinkedHashMap<>();
-        for (Map.Entry<String, List<Section>> g : GROUPS.entrySet()) {
-            List<Section> v = g.getValue().stream().filter(s -> visible(s) && !upcoming(s)).toList();
-            if (!v.isEmpty()) out.put(g.getKey(), v);
-        }
-        return out;
+    /** Rubriques ayant au moins un écran visible (les autres disparaissent de la navigation). */
+    List<Rubrique> rubriques() {
+        return java.util.Arrays.stream(Rubrique.values()).filter(r -> !sectionsOf(r).isEmpty()).toList();
     }
 
     public Section home() {
@@ -216,21 +237,28 @@ public final class AppShell extends StackPane {
             long n = list.stream().mapToLong(cm.camtel.nextfleet.desktop.data.Ops.Conversation::unread).sum();
             messagesBadge.setText(String.valueOf(n));
             messagesBadge.setVisible(n > 0);
+            messagesBadge.setManaged(n > 0);
             messagesBadge.setAccessibleText(n + " messages non lus");
+            renderSubnav();
         }, err -> messagesBadge.setVisible(false));
     }
 
     // ------------------------------------------------------------------ actions partagées (Réglages, alertes, notifications)
 
     public boolean isDark() {
-        return isDark.getAsBoolean();
+        return theme.isDark();
     }
 
     public void setDark(boolean dark) {
-        if (dark != isDark()) onToggleTheme.run();
+        theme.setMode(dark ? Theme.Mode.SOMBRE : Theme.Mode.CLAIR);
+        updateThemeButton();
     }
 
-    /** Déconnexion confirmée par une alerte (HIG : titre précis, Annuler à gauche, action à droite). */
+    public Theme.Control theme() {
+        return theme;
+    }
+
+    /** Déconnexion confirmée par une alerte (titre précis, Annuler à gauche, action à droite). */
     public void confirmLogout() {
         AlertDialog.show(this, Ui.symbolTile(Icons.LOCK, "tile-navy"), "Se déconnecter de NexFleet ?",
                 "Votre session sera révoquée sur ce poste.",
@@ -258,11 +286,11 @@ public final class AppShell extends StackPane {
                 }
             }
         }, this::refreshBellBadge);
-        showSidePanel(nc, 400);
+        showSidePanel(nc, 420);
     }
 
     /** Feuille latérale (formulaire, détail) décollée des bords ; Échap ou clic sur le voile la ferme. */
-    public void openSheet(javafx.scene.layout.Region panel, double width) {
+    public void openSheet(Region panel, double width) {
         showSidePanel(panel, width);
     }
 
@@ -270,17 +298,18 @@ public final class AppShell extends StackPane {
         closeSidePanel();
     }
 
-    private void showSidePanel(javafx.scene.layout.Region panel, double width) {
+    private void showSidePanel(Region panel, double width) {
         closeSidePanelNow();
-        javafx.scene.layout.Region scrim = new javafx.scene.layout.Region();
+        Region scrim = new Region();
         scrim.getStyleClass().add("scrim");
         scrim.setOnMouseClicked(e -> closeSidePanel());
         panel.setMaxWidth(width);
         panel.setPrefWidth(width);
+        panel.getStyleClass().add("side-sheet");
         StackPane layer = new StackPane(scrim, panel);
         StackPane.setAlignment(panel, Pos.CENTER_RIGHT);
-        StackPane.setMargin(panel, new Insets(12));   // feuille décollée des bords (iOS 26)
-        Ui.rounded(panel, 28);
+        StackPane.setMargin(panel, new Insets(12));
+        Ui.rounded(panel, 30);
         layer.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE) closeSidePanel();
         });
@@ -313,202 +342,246 @@ public final class AppShell extends StackPane {
         }, err -> bellBadge.setVisible(false));
     }
 
-    public Toasts toasts() {
-        return toasts;
-    }
-
-    // ------------------------------------------------------------------ barre latérale
-
-    private VBox sidebar() {
-        // marque : logo NexFleet + nom du produit, logo officiel CAMTEL dans le pied de la barre
-        VBox names = new VBox(0, Ui.label("NexFleet", "brand-name"), Ui.label("GESTION DE FLOTTE", "brand-sub"));
-        names.setAlignment(Pos.CENTER_LEFT);
-        HBox brand = new HBox(10, Icons.logo(26), names);
-        brand.getStyleClass().add("sidebar-brand");
-
-        // navigation regroupée par intention (Opérations · Parc · Pilotage) plutôt qu'une liste à plat
-        VBox items = new VBox(2);
-        for (Map.Entry<String, List<Section>> g : groupedSections().entrySet()) {
-            Label title = Ui.label(g.getKey(), "section-title");
-            if (!items.getChildren().isEmpty()) title.setStyle("-fx-padding: 14 12 4 12;");
-            items.getChildren().add(title);
-            for (Section s : g.getValue()) items.getChildren().add(navButton(s));
-        }
-        List<Section> later = sections(true);
-        if (!later.isEmpty()) {
-            Label soon = Ui.label("À VENIR", "section-title");
-            soon.setStyle("-fx-padding: 14 12 4 12;");
-            items.getChildren().add(soon);
-            for (Section s : later) {
-                ToggleButton b = navButton(s);
-                b.setOpacity(0.62);
-                items.getChildren().add(b);
-            }
-        }
-        indicator.getStyleClass().add("nav-indicator");
-        indicator.setManaged(false);
-        indicator.setOpacity(0);
-        indicatorLayer.setMouseTransparent(true);
-        StackPane navStack = new StackPane(indicatorLayer, items);
-        navStack.setAlignment(Pos.TOP_LEFT);
-
-        // navigation défilante : tous les modules restent accessibles sur un écran de 768 px
-        javafx.scene.control.ScrollPane navScroll = new javafx.scene.control.ScrollPane(navStack);
-        navScroll.setFitToWidth(true);
-        navScroll.getStyleClass().add("nav-scroll");
-        navScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
-        navScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        VBox.setVgrow(navScroll, javafx.scene.layout.Priority.ALWAYS);
-        VBox box = new VBox(brand, navScroll, navButton(Section.SETTINGS));
-        box.getStyleClass().add("sidebar");
-        cm.camtel.nextfleet.domain.security.Role role = session.primaryRole();
-        VBox who = new VBox(1, Ui.label("Une solution CAMTEL", "brand-sub"), Ui.label(role == null ? "Gestion de flotte" : role.label, "muted", "t-12"));
-        who.setAlignment(Pos.CENTER_LEFT);
-        HBox footer = new HBox(10, Brand.camtelLogo(30, true), who);
-        footer.setAlignment(Pos.CENTER_LEFT);
-        footer.getStyleClass().add("sidebar-footer");
-        box.getChildren().add(footer);
-
-        group.selectedToggleProperty().addListener((o, a, b) -> Platform.runLater(this::moveIndicator));
-        items.heightProperty().addListener((o, a, b) -> moveIndicator());
-        return box;
-    }
-
-    private ToggleButton navButton(Section s) {
-        ToggleButton b = new ToggleButton(s.label, Icons.icon(s.icon, 18));
-        b.getStyleClass().add("nav-item");
-        b.setToggleGroup(group);
-        b.setMaxWidth(Double.MAX_VALUE);
-        b.setAccessibleText("Ouvrir " + s.label);
-        b.setOnAction(e -> {
-            if (!b.isSelected()) b.setSelected(true);
-            show(s);
-        });
-        if (s == Section.DUE || s == Section.MESSAGES) {
-            Label badge = s == Section.DUE ? dueBadge : messagesBadge;
-            b.setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
-            HBox g = new HBox(12, Icons.icon(s.icon, 18), Ui.label(s.label), Ui.spacer(), badge);
-            g.setAlignment(Pos.CENTER_LEFT);
-            g.setMaxWidth(Double.MAX_VALUE);
-            g.prefWidthProperty().bind(b.widthProperty().subtract(26));
-            ((Label) g.getChildren().get(1)).textFillProperty().bind(b.textFillProperty());
-            b.setText(null);
-            b.setGraphic(g);
-            badge.setVisible(false);
-        }
-        Motion.pressable(b);
-        // l'indicateur se recale dès que la largeur réelle du bouton est connue (premier affichage)
-        b.widthProperty().addListener((o, w0, w1) -> {
-            if (b.isSelected()) Platform.runLater(this::moveIndicator);
-        });
-        nav.put(s, b);
-        return b;
-    }
-
-    /** L'indicateur suit l'élément actif avec un ressort ; il est placé sans animation au premier affichage. */
-    private void moveIndicator() {
-        ToggleButton sel = (ToggleButton) group.getSelectedToggle();
-        if (sel == null || sel.getParent() == null || !indicatorLayer.isVisible()) return;
-        boolean inStack = sel.getParent().getParent() == indicatorLayer.getParent();
-        if (!inStack) {   // Paramètres : hors de la pile principale → fond plein sur le bouton
-            indicator.setOpacity(0);
-            sel.setStyle("-fx-background-color: -nf-select;");
-            return;
-        }
-        nav.values().forEach(b -> b.setStyle(null));
-        Bounds bb = sel.getBoundsInParent();
-        if (bb.getWidth() < 60) {   // mise en page pas encore terminée
-            Platform.runLater(this::moveIndicator);
-            return;
-        }
-        indicator.resizeRelocate(0, 0, bb.getWidth(), bb.getHeight());
-        Motion.slideTo(indicator, bb.getMinY());
-    }
-
     private void refreshDueBadge() {
         Ui.async(() -> gateway.dueDates(30), list -> {
             long n = list.stream().filter(d -> d.level() != DueLevel.A_JOUR).count();
             dueBadge.setText(String.valueOf(n));
             dueBadge.setVisible(n > 0);
+            dueBadge.setManaged(n > 0);
             dueBadge.setAccessibleText(n + " échéances à traiter");
+            renderSubnav();
         }, err -> dueBadge.setVisible(false));
     }
 
-    // ------------------------------------------------------------------ barre supérieure
+    public Toasts toasts() {
+        return toasts;
+    }
 
-    private HBox topbar() {
-        search.setPromptText("Rechercher…");
-        search.setTooltip(new Tooltip("Recherche universelle (Ctrl+K)"));
-        // la capsule ouvre la recherche universelle ; la saisie se fait dans le panneau central
-        search.setEditable(false);
-        search.setFocusTraversable(false);
-        search.setOnMouseClicked(e -> palette.open());
-        search.getStyleClass().add("search-field");
-        search.setAccessibleText("Recherche globale");
-        StackPane searchBox = new StackPane(search, Icons.stroke(Icons.SEARCH, 16, "-nf-muted"));
-        searchBox.getStyleClass().addAll("glass", "search-capsule");
-        searchBox.setMaxHeight(34);
-        StackPane.setAlignment(searchBox.getChildren().get(1), Pos.CENTER_LEFT);
-        searchBox.getChildren().get(1).setTranslateX(12);
-        searchBox.getChildren().get(1).setMouseTransparent(true);
+    // ------------------------------------------------------------------ colonne de navigation (encre) et outils
+
+    private final VBox side = new VBox();
+    private final Node brandFull = Brand.lockup("brand-wordmark-md", 34, true);
+    private final Node brandMono = Brand.icone(40, true);
+
+    /**
+     * Colonne de navigation de la direction (232 px, encre) : mot-symbole, une pilule par rubrique visible (icône,
+     * libellé, compteur), Messages et Assistant séparés, logo officiel CAMTEL en pied. Elle se replie à 72 px
+     * (icônes seules, icône d'application seule) sur le suivi en direct, pour laisser la place à la carte.
+     */
+    private VBox sidebar() {
+        Button brand = new Button(null, new StackPane(brandFull, brandMono));
+        brand.getStyleClass().add("brand-button");
+        brand.setAccessibleText("NexFleet — accueil");
+        brand.setOnAction(e -> show(home()));
+        brandMono.setVisible(false);
+        VBox items = new VBox(6);
+        boolean sep = false;
+        for (Rubrique r : rubriques()) {
+            if (r == Rubrique.REGLAGES) continue;
+            if ((r == Rubrique.MESSAGES || r == Rubrique.ASSISTANT) && !sep && !items.getChildren().isEmpty()) {
+                Region line = new Region();
+                line.getStyleClass().add("side-sep");
+                items.getChildren().add(line);
+                sep = true;
+            }
+            items.getChildren().add(navPill(r));
+        }
+        VBox foot = new VBox(10);
+        if (rubriques().contains(Rubrique.REGLAGES)) foot.getChildren().add(navPill(Rubrique.REGLAGES));
+        Label unit = Ui.label("Business Unit\nTransport", "side-unit");
+        HBox camtel = new HBox(12, Brand.camtelLogo(40, true), unit);
+        camtel.setAlignment(Pos.CENTER_LEFT);
+        camtel.getStyleClass().add("side-camtel");
+        foot.getChildren().add(camtel);
+        side.getChildren().setAll(brand, items, Ui.spacer(), foot);
+        side.getStyleClass().add("sidebar");
+        side.setPrefWidth(232);
+        side.setMinWidth(232);
+        side.setMaxWidth(232);
+        return side;
+    }
+
+    /** Repli de la colonne à 72 px (suivi en direct) : icônes seules, libellés en infobulle. */
+    private void setCollapsed(boolean collapsed) {
+        boolean was = side.getStyleClass().contains("collapsed");
+        if (was == collapsed) return;
+        side.getStyleClass().remove("collapsed");
+        if (collapsed) side.getStyleClass().add("collapsed");
+        double w = collapsed ? 72 : 232;
+        side.setPrefWidth(w);
+        side.setMinWidth(w);
+        side.setMaxWidth(w);
+        brandFull.setVisible(!collapsed);
+        brandMono.setVisible(collapsed);
+        for (ToggleButton b : nav.values()) {
+            if (b.getProperties().containsKey("full")) {
+                b.setGraphic((Node) b.getProperties().get(collapsed ? "compact" : "full"));
+            } else {
+                b.setContentDisplay(collapsed ? javafx.scene.control.ContentDisplay.GRAPHIC_ONLY : javafx.scene.control.ContentDisplay.LEFT);
+            }
+        }
+        side.lookupAll(".side-unit").forEach(n -> { n.setVisible(!collapsed); n.setManaged(!collapsed); });
+    }
+
+    /** Outils en haut à droite : recherche (Ctrl K), mention DÉMO, thème, notifications, compte. */
+    private HBox tools() {
+        Button search = new Button("Rechercher", Icons.icon(Icons.SEARCH, 16));
+        search.getStyleClass().add("search-capsule");
         Label kbd = Ui.label("Ctrl K", "palette-kbd");
-        kbd.setMouseTransparent(true);
-        searchBox.getChildren().add(kbd);
+        search.setGraphicTextGap(10);
+        search.setOnAction(e -> palette.open());
+        search.setTooltip(new Tooltip("Recherche universelle (Ctrl+K)"));
+        search.setAccessibleText("Recherche universelle, raccourci Contrôle K");
+        StackPane searchHost = new StackPane(search, kbd);
         StackPane.setAlignment(kbd, Pos.CENTER_RIGHT);
         StackPane.setMargin(kbd, new Insets(0, 10, 0, 0));
-
-        // fil d'Ariane : groupe › écran (mis à jour à chaque navigation)
-        HBox crumbs = new HBox(8, crumbGroup, Icons.stroke(Icons.CHEVRON_RIGHT, 11, "-nf-tertiary"), crumbPage);
-        crumbs.setAlignment(Pos.CENTER_LEFT);
-        HBox bar = session.can(VEHICLE_READ) ? new HBox(crumbs, Ui.spacer(), searchBox) : new HBox(crumbs, Ui.spacer());
-        bar.getStyleClass().add("topbar");
+        kbd.setMouseTransparent(true);
+        searchHost.setMaxHeight(Region.USE_PREF_SIZE);
+        // capsule étroite (en-tête chargé) : loupe et raccourci « Ctrl K », sans le mot « Rechercher »
+        search.widthProperty().addListener((o, a, w) -> {
+            boolean narrow = w.doubleValue() < 150;
+            search.setContentDisplay(narrow ? javafx.scene.control.ContentDisplay.GRAPHIC_ONLY : javafx.scene.control.ContentDisplay.LEFT);
+            search.getStyleClass().remove("search-narrow");
+            if (narrow) search.getStyleClass().add("search-narrow");
+            search.setAlignment(Pos.CENTER_LEFT);
+            kbd.setVisible(w.doubleValue() >= 96);
+        });
+        HBox bar = new HBox(10);
+        bar.setAlignment(Pos.CENTER_RIGHT);
+        if (session.can(VEHICLE_READ) || session.can(MISSION_DRIVE) || session.can(MAINTENANCE_WRITE)) bar.getChildren().add(searchHost);
         if (gateway.isDemo()) {
-            Label demo = Ui.label("DÉMO", "badge-demo");
+            Label demo = Ui.label("DÉMO · fictif", "badge-demo");
             demo.setTooltip(new Tooltip("Données fictives — environnement de démonstration, séparé de la production (NF-04)."));
+            demo.setMinWidth(Region.USE_PREF_SIZE);
             bar.getChildren().add(demo);
         }
-        Button theme = new Button(null, Icons.stroke(Icons.MOON, 18, "-nf-muted"));
-        theme.getStyleClass().add("icon-button");
-        theme.setAccessibleText("Basculer le thème clair ou sombre");
-        theme.setTooltip(new Tooltip("Thème clair / sombre"));
-        theme.setOnAction(e -> onToggleTheme.run());
-
-        Button bell = new Button(null, Icons.stroke(Icons.BELL, 18, "-nf-muted"));
-        bell.getStyleClass().add("icon-button");
-        bell.setAccessibleText("Notifications");
-        bell.setTooltip(new Tooltip("Centre de notifications"));
-        bell.setOnAction(e -> openNotificationCenter());
-        bellBadge.setVisible(false);
-        bellBadge.setMouseTransparent(true);
-        StackPane bellBox = new StackPane(bell, bellBadge);
-        StackPane.setAlignment(bellBadge, Pos.TOP_RIGHT);
-        bellBadge.setTranslateX(6);
-        bellBadge.setTranslateY(-3);
-
+        themeButton.getStyleClass().addAll("icon-button", "tool-round");
+        themeButton.setOnAction(e -> {
+            theme.toggle();
+            updateThemeButton();
+        });
+        updateThemeButton();
+        bar.getChildren().add(themeButton);
+        if (session.can(VEHICLE_READ)) {
+            Button bell = new Button(null, Icons.icon(Icons.BELL, 18));
+            bell.getStyleClass().addAll("icon-button", "tool-round");
+            bell.setAccessibleText("Notifications");
+            bell.setTooltip(new Tooltip("Centre de notifications"));
+            bell.setOnAction(e -> openNotificationCenter());
+            bellBadge.setVisible(false);
+            bellBadge.setMouseTransparent(true);
+            StackPane bellBox = new StackPane(bell, bellBadge);
+            StackPane.setAlignment(bellBadge, Pos.TOP_RIGHT);
+            bellBadge.setTranslateX(4);
+            bellBadge.setTranslateY(-2);
+            bar.getChildren().add(bellBox);
+        }
         StackPane avatar = new StackPane(Ui.label(initials(session.displayName())));
         avatar.getStyleClass().add("avatar");
-        Button user = new Button(session.displayName(), avatar);
-        user.getStyleClass().add("btn-ghost");
-        user.setStyle("-fx-text-fill: -nf-text; -fx-font-size: 12px;");
-        user.setGraphicTextGap(8);
-        user.setTooltip(new Tooltip("Compte et réglages"));
+        Button user = new Button(null, avatar);
+        user.getStyleClass().add("account-button");
+        user.setTooltip(new Tooltip(session.displayName() + " — compte et réglages"));
         user.setAccessibleText("Compte de " + session.displayName() + ". Ouvrir les réglages.");
         user.setOnAction(e -> show(Section.SETTINGS));
-        user.setStyle("-fx-text-fill: -nf-text; -fx-font-size: 13px; -fx-font-weight: 500;");
-        for (Node n : new Node[]{theme, bell, user}) Motion.pressable(n);
-        // Barre d'outils iOS 26 : icônes regroupées dans une seule capsule de verre, compte dans la sienne
-        HBox tools = new HBox(2, theme);
-        if (session.can(VEHICLE_READ)) tools.getChildren().add(bellBox);
-        tools.getStyleClass().addAll("glass", "toolbar-group");
-        tools.setAlignment(Pos.CENTER);
-        user.getStyleClass().add("toolbar-account");
-        HBox account = new HBox(user);
-        account.getStyleClass().addAll("glass", "toolbar-group");
-        account.setAlignment(Pos.CENTER);
-        Region sep = new Region();
-        sep.getStyleClass().add("toolbar-sep");
-        bar.getChildren().addAll(tools, sep, account);
+        bar.getChildren().add(user);
+        for (Node n : bar.getChildren()) Motion.pressable(n);
         return bar;
+    }
+
+    private void updateThemeButton() {
+        boolean d = theme.isDark();
+        themeButton.setGraphic(Icons.icon(d ? Icons.SUN : Icons.MOON, 18));
+        String txt = d ? "Passer au thème clair" : "Passer au thème sombre";
+        themeButton.setAccessibleText(txt);
+        themeButton.setTooltip(new Tooltip(txt + " (le mode Auto se règle dans Réglages)"));
+    }
+
+    private ToggleButton navPill(Rubrique r) {
+        ToggleButton b = new ToggleButton();
+        b.getStyleClass().add("nav-item");
+        b.setToggleGroup(group);
+        b.setMaxWidth(Double.MAX_VALUE);
+        b.setGraphicTextGap(14);
+        b.setAccessibleText("Ouvrir " + r.label);
+        b.setTooltip(new Tooltip(r.label));
+        b.setOnAction(e -> {
+            if (!b.isSelected()) b.setSelected(true);
+            showRubrique(r);
+        });
+        // icône, libellé et compteur (échéances, messages non lus, éléments à traiter) alignés à l'identique
+        Label badge = r == Rubrique.PLANNING ? dueBadge : r == Rubrique.MESSAGES ? messagesBadge : r == Rubrique.AUJOURDHUI ? todoBadge : null;
+        Label text = Ui.label(r.label, "nav-label");
+        text.setMinWidth(Region.USE_PREF_SIZE);
+        StackPane ic = new StackPane(Icons.icon(r.icon, 20));
+        ic.setMinSize(22, 22);
+        // le libellé prend la place libre (pas d'espaceur : un écart de moins, le compteur reste dans la pilule)
+        text.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        HBox g = new HBox(12, ic, text);
+        if (badge != null) {
+            badge.setMinWidth(Region.USE_PREF_SIZE);
+            badge.setVisible(false);
+            badge.setManaged(false);
+            g.getChildren().add(badge);
+        }
+        g.setAlignment(Pos.CENTER_LEFT);
+        g.setMinWidth(0);
+        g.setPrefWidth(232 - 32 - 32);
+        b.setText(null);
+        b.setGraphic(g);
+        b.getProperties().put("full", g);
+        StackPane compact = new StackPane(Icons.icon(r.icon, 20));
+        b.getProperties().put("compact", compact);
+        nav.put(r, b);
+        return b;
+    }
+
+    private final Label todoBadge = Ui.label("", "nav-count");
+
+    /** Compteur « à traiter » de l'accueil, posé par le tableau de bord. */
+    void setTodoCount(int n) {
+        todoBadge.setText(String.valueOf(n));
+        todoBadge.setVisible(n > 0);
+        todoBadge.setManaged(n > 0);
+    }
+
+    /** Ouvre le premier écran visible de la rubrique. */
+    public void showRubrique(Rubrique r) {
+        List<Section> l = sectionsOf(r);
+        if (!l.isEmpty()) show(l.get(0));
+    }
+
+    /**
+     * En-tête éditorial posé dans la rangée d'outils (à gauche de la recherche) : l'accueil y place son titre pour
+     * rendre au contenu la hauteur d'une ligne. Remplacé à chaque changement d'écran.
+     */
+    void setHead(Node head) {
+        subnav.getChildren().setAll(head);
+        subnav.setVisible(true);
+        subnav.setManaged(true);
+    }
+
+    /** Onglets-pilules de la rubrique courante ; masqués s'il n'y a qu'un écran. */
+    private void renderSubnav() {
+        if (currentSection == null) return;
+        Rubrique r = rubriqueOf(currentSection);
+        List<Section> l = sectionsOf(r);
+        subnav.getChildren().clear();
+        boolean show = l.size() > 1;
+        subnav.setVisible(show);
+        subnav.setManaged(show);
+        if (!show) return;
+        for (Section s : l) {
+            Button b = new Button(s.label);
+            b.getStyleClass().add("subnav-pill");
+            b.setMinWidth(Region.USE_PREF_SIZE);
+            if (s == currentSection) b.getStyleClass().add("selected");
+            if (s == Section.DUE && dueBadge.isVisible()) b.setText(s.label + "  " + dueBadge.getText());
+            b.setAccessibleText("Ouvrir " + s.label);
+            b.setOnAction(e -> show(s));
+            Motion.pressable(b);
+            subnav.getChildren().add(b);
+        }
     }
 
     // ------------------------------------------------------------------ navigation
@@ -516,11 +589,7 @@ public final class AppShell extends StackPane {
     public void show(Section requested) {
         closeSidePanelNow();
         Section s = visible(requested) ? requested : home();
-        ToggleButton b = nav.get(s);
-        if (b != null) b.setSelected(true);
-        currentSection = s;
-        updateCrumbs(s);
-        trackOrder(s);
+        select(s);
         Node view = switch (s) {
             case MY_MISSIONS -> new DriverHomeView(this);
             case WORKSHOP, MAINTENANCE -> new WorkOrdersView(this, s);
@@ -546,33 +615,32 @@ public final class AppShell extends StackPane {
             case STOCK -> new StockView(this);
             case PREVENTIVE -> new PreventiveView(this);
             case ANALYTICS -> new AnalyticsView(this);
-            default -> unavailable(s);
         };
         setContent(view);
     }
 
-    private void updateCrumbs(Section s) {
-        String g = GROUPS.entrySet().stream().filter(e -> e.getValue().contains(s)).map(Map.Entry::getKey).findFirst().orElse("NEXFLEET");
-        crumbGroup.setText(g.charAt(0) + g.substring(1).toLowerCase(java.util.Locale.FRANCE));
-        crumbPage.setText(s.label);
+    /** Met à jour la pilule active, les onglets de la rubrique et le sens de la transition. */
+    private void select(Section s) {
+        ToggleButton b = nav.get(rubriqueOf(s));
+        if (b != null) b.setSelected(true);
+        setCollapsed(s == Section.TRACKING);
+        currentSection = s;
+        trackOrder(s);
+        renderSubnav();
     }
 
     /** Ouvre la messagerie sur une conversation donnée (depuis une mission). */
     public void openConversation(String conversationId) {
         if (!visible(Section.MESSAGES)) return;
         closeSidePanelNow();
-        nav.get(Section.MESSAGES).setSelected(true);
-        currentSection = Section.MESSAGES;
-        updateCrumbs(Section.MESSAGES);
+        select(Section.MESSAGES);
         setContent(new MessagesView(this, conversationId));
     }
 
     public void openVehicles(String query) {
         if (!visible(Section.VEHICLES)) return;
         closeSidePanelNow();
-        nav.get(Section.VEHICLES).setSelected(true);
-        currentSection = Section.VEHICLES;
-        updateCrumbs(Section.VEHICLES);
+        select(Section.VEHICLES);
         setContent(new VehiclesView(gateway, session, query, this));
     }
 
@@ -580,18 +648,14 @@ public final class AppShell extends StackPane {
     public void openVehicle(cm.camtel.nextfleet.desktop.data.Models.Vehicle v) {
         if (!visible(Section.VEHICLES)) return;
         closeSidePanelNow();
-        nav.get(Section.VEHICLES).setSelected(true);
-        currentSection = Section.VEHICLES;
-        updateCrumbs(Section.VEHICLES);
+        select(Section.VEHICLES);
         setContent(new Vehicle360View(this, v));
     }
 
     public void openDriver(String query) {
         if (!visible(Section.DRIVERS)) return;
         closeSidePanelNow();
-        nav.get(Section.DRIVERS).setSelected(true);
-        currentSection = Section.DRIVERS;
-        updateCrumbs(Section.DRIVERS);
+        select(Section.DRIVERS);
         DriversView dv = new DriversView(gateway, this);
         dv.query(query);
         setContent(dv);
@@ -600,9 +664,7 @@ public final class AppShell extends StackPane {
     public void openMission(java.util.UUID id) {
         if (!visible(Section.MISSIONS)) return;
         closeSidePanelNow();
-        nav.get(Section.MISSIONS).setSelected(true);
-        currentSection = Section.MISSIONS;
-        updateCrumbs(Section.MISSIONS);
+        select(Section.MISSIONS);
         MissionsView mv = new MissionsView(this);
         setContent(mv);
         mv.focus(id);
@@ -633,8 +695,8 @@ public final class AppShell extends StackPane {
     }
 
     /**
-     * Fondu enchaîné entre écrans : l'ancien s'efface en 140 ms pendant que le nouveau monte de 8 px.
-     * L'ancien ne capte plus les clics dès le changement.
+     * Transition entre écrans : l'ancien s'efface pendant que le nouveau monte (ou descend si l'on revient vers une
+     * rubrique précédente). L'ancien ne capte plus les clics dès le changement.
      */
     private void setContent(Node view) {
         if (view instanceof javafx.scene.control.ScrollPane sp) Motion.smoothScroll(sp);
@@ -648,34 +710,26 @@ public final class AppShell extends StackPane {
         content.getChildren().removeIf(n -> n != old);
         old.setMouseTransparent(true);
         content.getChildren().add(view);
-        // sens du mouvement : on descend dans la navigation → l'écran monte ; on remonte → il descend
         int dir = lastSectionIndex <= sectionIndex ? 1 : -1;
         Motion.pageOut(old, dir, () -> content.getChildren().remove(old));
         Motion.pageIn(view, dir);
     }
 
-    private int sectionIndex;
-    private int lastSectionIndex;
-
     private void trackOrder(Section s) {
         int i = 0, found = 0;
-        for (var g : GROUPS.values()) for (Section x : g) { if (x == s) found = i; i++; }
+        for (List<Section> g : RUBRIQUES.values()) for (Section x : g) { if (x == s) found = i; i++; }
         lastSectionIndex = sectionIndex;
         sectionIndex = found;
     }
 
-    /** Module non livré dans ce lot : affiché comme tel, jamais simulé (règle du prompt maître). */
-    private Node unavailable(Section s) {
-        String lot = switch (s) {
-            case MAINTENANCE -> "lot 2 (NF-13 à NF-16) — tables de contrôle 12 points, maintenance, vidanges et pneus déjà prêtes en base";
-            case FUEL -> "lot 3 (chaîne carburant : NF-40 à NF-45) — règles et base déjà réalisées côté serveur";
-            case COSTS, REPORTS -> "lot 3 (NF-21, NF-22, NF-25)";
-            default -> "lot 2 (NF-03)";
-        };
-        VBox p = Ui.statePanel(s.icon, s.label + " — module non disponible dans cette version",
-                "Ce module est prévu au " + lot + ". Aucune donnée n'est affichée tant qu'il n'est pas réalisé et recetté.");
-        p.getStyleClass().add("content");
-        return p;
+    /** Titre éditorial du jour (« Lundi matin, 07:42 ») — heure de Douala. */
+    static String editorialNow() {
+        java.time.ZonedDateTime now = java.time.ZonedDateTime.now(ZoneId.of("Africa/Douala"));
+        String day = now.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.FRANCE);
+        int h = now.getHour();
+        String part = h < 5 ? "nuit" : h < 12 ? "matin" : h < 14 ? "midi" : h < 18 ? "après-midi" : "soir";
+        return Character.toUpperCase(day.charAt(0)) + day.substring(1) + " " + part + ", "
+                + now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
     }
 
     static String greeting() {
@@ -683,7 +737,7 @@ public final class AppShell extends StackPane {
         return h < 5 || h >= 18 ? "BONSOIR" : "BONJOUR";
     }
 
-    private static String initials(String name) {
+    static String initials(String name) {
         String[] parts = name.replaceAll("\\(.*\\)", "").trim().split("\\s+");
         StringBuilder b = new StringBuilder();
         for (String p : parts) if (!p.isEmpty() && b.length() < 2) b.append(Character.toUpperCase(p.charAt(0)));

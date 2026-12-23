@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
             NexFleetApp.get().logout()
             NexFleetApp.get().setSession(NexFleetApp.get().repository(true, "").login(auto, "demo".toCharArray()))
         }
-        val initialTab = Tab.entries.getOrElse(if (debug) intent.getIntExtra("captureTab", 0) else 0) { Tab.MISSIONS }
+        val initialTab = Tab.entries.getOrElse(if (debug) intent.getIntExtra("captureTab", 0) else 0) { Tab.HOME }
         val initialThread = if (debug) intent.getStringExtra("captureThread") else null
         val demoDrive = debug && intent.getBooleanExtra("captureDrive", false)
         val autoStart = debug && intent.getBooleanExtra("captureStartMission", false)
@@ -57,8 +57,9 @@ class MainActivity : ComponentActivity() {
             else -> Stage.SPLASH
         }
 
+        val themeState = ThemeState.load(this)
         setContent {
-            NexFleetTheme {
+            NexFleetTheme(themeState) {
                 var stage by rememberSaveable { mutableStateOf(start) }
                 var tab by rememberSaveable { mutableStateOf(initialTab) }
                 var thread by rememberSaveable { mutableStateOf(initialThread) }
@@ -69,25 +70,27 @@ class MainActivity : ComponentActivity() {
                         else -> Stage.LOGIN
                     }
                 }
+                val motion = motionOn()
                 AnimatedContent(stage, transitionSpec = {
-                    (fadeIn(tween(420)) + scaleIn(initialScale = 0.94f, animationSpec = tween(520))) togetherWith fadeOut(tween(260))
+                    if (motion) (fadeIn(NfMotion.fade()) + scaleIn(NfMotion.standard(), initialScale = 0.96f)) togetherWith fadeOut(NfMotion.fade())
+                    else fadeIn(snap()) togetherWith fadeOut(snap())
                 }, label = "stage") { s ->
                     when (s) {
                         Stage.SPLASH -> SplashScreen { if (captureScreen == "splash") Unit else afterSplash() }
-                        Stage.ONBOARDING -> Onboarding {
+                        Stage.ONBOARDING -> Onboarding(onDone = {
                             prefs.edit().putBoolean("onboarded", true).apply()
                             stage = if (NexFleetApp.get().session() != null) Stage.HOME else Stage.LOGIN
-                        }
-                        Stage.LOGIN -> LoginScreen { session ->
+                        })
+                        Stage.LOGIN -> LoginScreen(onLogged = { session ->
                             if (session.mustChangePassword) {
                                 startActivity(android.content.Intent(this@MainActivity, cm.camtel.nextfleet.mobile.ui.ChangePasswordActivity::class.java)
                                     .putExtra("forced", true))
                             }
                             stage = Stage.HOME
-                        }
+                        })
                         Stage.HOME -> {
                             val session = NexFleetApp.get().session()
-                            if (session == null) LoginScreen { stage = Stage.HOME }
+                            if (session == null) LoginScreen(onLogged = { stage = Stage.HOME })
                             else HomeScreen(session, tab, { tab = it }, thread, { thread = it },
                                 onLogout = { NexFleetApp.get().logout(); stage = Stage.LOGIN },
                                 onReplayOnboarding = { stage = Stage.ONBOARDING }, demoDrive = demoDrive, autoStart = autoStart, initialFuel = initialFuel)

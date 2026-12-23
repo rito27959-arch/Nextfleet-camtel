@@ -72,41 +72,73 @@ public final class FleetTrackingView extends HBox {
         return tiles;
     }
 
+    /** Filtre d'état de la liste (null = tous). */
+    private Ops.LiveState filter;
+    private final HBox chips = new HBox(8);
+    private final Label offMission = Ui.label("", "track-off-title");
+
+    /**
+     * Suivi en direct (maquette cible de la revue DA) : colonne de navigation repliée à 72 px, puis trois colonnes —
+     * liste des véhicules en mission classés par urgence (296 px), carte (640 px et plus), fiche complète avec ses
+     * actions (320 px). Les filtres d'état reprennent le vocabulaire de formes ● ■ ◆ ○ ; l'encart « hors mission »
+     * rend visible la règle : aucune position n'est collectée en dehors d'une mission autorisée.
+     */
     public FleetTrackingView(AppShell shell) {
         this.shell = shell;
         getStyleClass().addAll("content", "tracking");
-        setSpacing(16);
+        setSpacing(24);
         map = new TileMapView(tiles());
 
-        search.setPromptText("Immatriculation, conducteur, mission");
+        // en-tête dans la rangée d'outils : titre, filtres d'état avec leurs comptes, accès aux missions
+        chips.setAlignment(Pos.CENTER_LEFT);
+        Label title = Ui.label("Suivi en direct", "editorial-title");
+        title.setMinWidth(Region.USE_PREF_SIZE);
+        chips.setMinWidth(Region.USE_PREF_SIZE);
+        HBox head = new HBox(20, title, chips);
+        head.setAlignment(Pos.CENTER_LEFT);
+        shell.setHead(head);
+
+        // colonne 1 : recherche, liste par urgence, encart « hors mission »
+        search.setPromptText("Plaque, conducteur, mission");
         search.getStyleClass().add("search-field");
         search.textProperty().addListener((o, a, b) -> renderList());
-        VBox titles = new VBox(8, Ui.label("Suivi GPS", "large-title"), connection, legend());
+        StackPane sbox = new StackPane(search, Icons.icon(Icons.SEARCH, 16));
+        StackPane.setAlignment(sbox.getChildren().get(1), Pos.CENTER_LEFT);
+        sbox.getChildren().get(1).setTranslateX(14);
+        sbox.getChildren().get(1).setMouseTransparent(true);
+        sbox.getStyleClass().add("search-box");
+        // légende de colonne et état de connexion : la pastille passe à la ligne plutôt que de tronquer la légende
+        Label capText = Ui.label("EN MISSION · PAR URGENCE", "track-caption");
+        capText.setMinWidth(Region.USE_PREF_SIZE);
+        connection.setMinWidth(Region.USE_PREF_SIZE);
+        javafx.scene.layout.FlowPane cap = new javafx.scene.layout.FlowPane(8, 6, capText, connection);
+        cap.setAlignment(Pos.CENTER_LEFT);
         ScrollPane listScroll = new ScrollPane(list);
         listScroll.setFitToWidth(true);
-        listScroll.getStyleClass().add("split-list");
+        listScroll.getStyleClass().add("track-list");
         VBox.setVgrow(listScroll, Priority.ALWAYS);
-        // Comme Plans sur Mac : carte plein cadre, liste et fiche en panneaux de verre posés dessus
-        VBox left = new VBox(12, titles, search, listScroll);
-        left.getStyleClass().add("map-glass-panel");
-        left.setPrefWidth(312);
-        left.setMaxWidth(312);
-        StackPane.setAlignment(left, Pos.TOP_LEFT);
-        StackPane.setMargin(left, new Insets(14));
+        offMission.setWrapText(true);
+        Label offText = Ui.label("Aucune position collectée en dehors d'une mission autorisée.", "track-off-text");
+        offText.setWrapText(true);
+        HBox off = new HBox(12, Icons.icon(Icons.LOCK, 18), new VBox(2, offMission, offText));
+        off.getStyleClass().add("track-off");
+        VBox left = new VBox(14, sbox, cap, listScroll, off);
+        left.setMinWidth(296);
+        left.setPrefWidth(296);
+        left.setMaxWidth(296);
 
+        // colonne 3 : fiche complète, actions comprises (défilement si la fenêtre est basse)
         panel.getStyleClass().add("tracking-panel");
         ScrollPane panelScroll = new ScrollPane(panel);
         panelScroll.setFitToWidth(true);
-        panelScroll.getStyleClass().add("split-list");
-        VBox right = new VBox(panelScroll);
-        right.getStyleClass().add("map-glass-panel");
-        right.setPrefWidth(372);
-        right.setMaxWidth(372);
-        right.setMaxHeight(Region.USE_PREF_SIZE);
-        panelScroll.setPrefViewportHeight(560);
-        StackPane.setAlignment(right, Pos.TOP_RIGHT);
-        StackPane.setMargin(right, new Insets(14));
+        panelScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        panelScroll.getStyleClass().addAll("track-sheet");
+        panelScroll.setMinWidth(336);
+        panelScroll.setPrefWidth(336);
+        panelScroll.setMaxWidth(336);
+        Ui.rounded(panelScroll, 30);
 
+        // colonne 2 : carte (2D vectorielle ou 3D si disponible)
         StackPane center = new StackPane(map);
         map3d = cm.camtel.nextfleet.desktop.map3d.Map3DView.create();
         if (map3d != null) {
@@ -120,31 +152,46 @@ public final class FleetTrackingView extends HBox {
                 renderModeSwitch();
                 shell.toasts().info("Carte 3D indisponible", msg + " — la carte 2D reste affichée.");
             });
-            map3d.setPadding(70, 400, 70, 340);
+            map3d.setPadding(70, 70, 70, 70);
             Platform.runLater(map3d::start);
         }
         modeSwitch.getStyleClass().add("map-style-switch");
         modeSwitch.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        StackPane.setAlignment(modeSwitch, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(modeSwitch, new Insets(0, 0, 44, 0));
+        StackPane.setAlignment(modeSwitch, Pos.TOP_LEFT);
+        StackPane.setMargin(modeSwitch, new Insets(16));
         renderModeSwitch();
-        center.getChildren().addAll(left, right, modeSwitch);
+        center.getChildren().add(modeSwitch);
         center.getStyleClass().add("tracking-stage");
+        Ui.rounded(center, 38);
         HBox.setHgrow(center, Priority.ALWAYS);
-        center.setMinWidth(600);
-        setPadding(new Insets(4, 22, 22, 4));
+        center.setMinWidth(480);
 
-        getChildren().addAll(center);
+        getChildren().addAll(left, center, panelScroll);
         showEmptyPanel();
         if (shell.gateway().isDemo()) {
-            connection.setText("Démonstration · positions simulées");
+            connection.setText("Démonstration");
             setChip("live-chip-demo");
         }
+        Ui.async(() -> shell.gateway().vehicles(null, null, 0, 500).total(), n -> {
+            fleetSize = n;
+            renderOff();
+        }, err -> { });
         load();
 
         sceneProperty().addListener((o, a, s) -> {
             if (s == null) stop();
         });
+    }
+
+    private long fleetSize = -1;
+
+    private void renderOff() {
+        if (fleetSize < 0) {
+            offMission.setText("Hors mission");
+            return;
+        }
+        long off = Math.max(0, fleetSize - vehicles.size());
+        offMission.setText(off + " véhicule" + (off > 1 ? "s" : "") + " hors mission");
     }
 
     /** Parcours de captures : carte 2D ou 3D à l'ouverture suivante. */
@@ -184,28 +231,37 @@ public final class FleetTrackingView extends HBox {
     }
 
 
-    /** Compteurs par état, en tête de carte : la couleur est toujours doublée du libellé et du nombre. */
-    private Node legend() {
-        legendRow.getStyleClass().add("fleet-counters");
-        renderLegend();
-        return legendRow;
-    }
-
+    /** Filtres d'état avec leurs comptes (formes ● ■ ◆ ○) ; « Missions » ouvre la liste des missions. */
     private void renderLegend() {
-        legendRow.getChildren().clear();
+        chips.getChildren().clear();
+        chips.getChildren().add(filterChip(null, "Tous · " + vehicles.size()));
         for (Ops.LiveState st : Ops.LiveState.values()) {
             long n = vehicles.values().stream().filter(v -> v.state() == st).count();
-            Circle c = new Circle(4.5);
-            c.getStyleClass().addAll("live-dot-shape", st.styleClass);
-            Label count = Ui.label(String.valueOf(n), "fleet-counter-value");
-            HBox top = new HBox(7, c, count);
-            top.setAlignment(Pos.CENTER_LEFT);
-            VBox chip = new VBox(1, top, Ui.label(st.label, "fleet-counter-label"));
-            chip.setPrefWidth(135);
-            chip.getStyleClass().add("fleet-counter");
-            if (n == 0) chip.setOpacity(0.55);
-            legendRow.getChildren().add(chip);
+            if (n == 0 && st == Ops.LiveState.SIGNAL_ANCIEN) continue;
+            chips.getChildren().add(filterChip(st, st.label + " · " + n));
         }
+        if (shell.visible(AppShell.Section.MISSIONS)) {
+            Button m = new Button("Missions", Icons.icon(Icons.ARROW_RIGHT, 14));
+            m.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
+            m.getStyleClass().add("subnav-pill");
+            m.setMinWidth(Region.USE_PREF_SIZE);
+            m.setOnAction(e -> shell.show(AppShell.Section.MISSIONS));
+            chips.getChildren().add(m);
+        }
+    }
+
+    private javafx.scene.control.ToggleButton filterChip(Ops.LiveState st, String text) {
+        javafx.scene.control.ToggleButton b = new javafx.scene.control.ToggleButton(text, st == null ? null : liveShape(st, 12));
+        b.getStyleClass().add("chip");
+        b.setMinWidth(Region.USE_PREF_SIZE);
+        b.setSelected(filter == st);
+        b.setGraphicTextGap(8);
+        b.setOnAction(e -> {
+            filter = st;
+            renderLegend();
+            renderList();
+        });
+        return b;
     }
 
     // ------------------------------------------------------------------ données
@@ -231,13 +287,14 @@ public final class FleetTrackingView extends HBox {
         renderMarkers(false);
         if (!fitted && !vehicles.isEmpty()) {
             fitted = true;
-            map.fit(vehicles.values().stream().map(v -> new double[]{v.lat(), v.lon()}).toList(), 40, 400, 80, 340);
+            map.fit(vehicles.values().stream().map(v -> new double[]{v.lat(), v.lon()}).toList(), 70, 70, 70, 70);
             if (map3d != null) {
                 push3d();
                 map3d.fitAll();
             }
         }
-        if (selected == null && !vehicles.isEmpty()) select(vehicles.keySet().iterator().next(), false);
+        renderOff();
+        if (selected == null && !vehicles.isEmpty()) select(byUrgency().get(0).vehicleId(), false);
         else if (selected != null && vehicles.containsKey(selected)) renderPanel(vehicles.get(selected));
         if (subscription == null) startLive();
     }
@@ -271,12 +328,12 @@ public final class FleetTrackingView extends HBox {
         if (map3d != null) map3d.setTrail(id, history.getOrDefault(id, List.of()));
     }
 
-    private static javafx.scene.paint.Color trailColor(Ops.LiveState st) {
+    /** Traînée : l'itinéraire (jeton map.route) ; un véhicule à vérifier garde le tracé d'alerte (map.geofence). */
+    private static cm.camtel.nextfleet.designsystem.NfJetons.Couleur trailColor(Ops.LiveState st) {
         return switch (st) {
-            case EN_MOUVEMENT -> javafx.scene.paint.Color.web("#2BB3F3");
-            case ARRET -> javafx.scene.paint.Color.web("#5C9DFF");
-            case SIGNAL_ANCIEN -> javafx.scene.paint.Color.web("#8A97AB");
-            case A_VERIFIER -> javafx.scene.paint.Color.web("#FF9F43");
+            case A_VERIFIER -> cm.camtel.nextfleet.designsystem.NfJetons.Couleur.MAP_GEOFENCE;
+            case SIGNAL_ANCIEN -> cm.camtel.nextfleet.designsystem.NfJetons.Couleur.MAP_LABEL;
+            default -> cm.camtel.nextfleet.designsystem.NfJetons.Couleur.MAP_ROUTE;
         };
     }
 
@@ -347,28 +404,37 @@ public final class FleetTrackingView extends HBox {
 
     // ------------------------------------------------------------------ rendu
 
+    /** Véhicules classés par urgence : à vérifier, en mouvement (plus rapide d'abord), à l'arrêt, signal ancien. */
+    private List<Ops.VehicleLive> byUrgency() {
+        return vehicles.values().stream().sorted(java.util.Comparator.comparingInt(DashboardView::urgency)
+                .thenComparing(v -> -(v.speedKmh() == null ? 0 : v.speedKmh()))).toList();
+    }
+
     private void renderList() {
         String q = search.getText() == null ? "" : search.getText().strip().toLowerCase(Locale.ROOT);
         list.getChildren().clear();
         if (vehicles.isEmpty()) {
-            list.getChildren().add(Ui.statePanel(Icons.LOCATION, "Aucun véhicule en mission",
-                    "Les positions n'existent que pendant une mission démarrée par son conducteur."));
+            list.getChildren().add(Etats.etat(Etats.Kind.VIDE, "Aucun véhicule en mission",
+                    "Les positions n'existent que pendant une mission démarrée par son conducteur.", null));
             return;
         }
-        for (Ops.VehicleLive v : vehicles.values()) {
+        for (Ops.VehicleLive v : byUrgency()) {
+            if (filter != null && v.state() != filter) continue;
             String hay = (v.registration() + " " + v.driverName() + " " + v.missionRef() + " " + v.destination()).toLowerCase(Locale.ROOT);
             if (!q.isEmpty() && !hay.contains(q)) continue;
-            Circle dot = new Circle(5);
-            dot.getStyleClass().addAll("live-dot-shape", "live-dot-glow", v.state().styleClass);
+            Node dot = liveShape(v.state(), 14);
             Label reg = Ui.label(v.registration(), "tracking-reg");
-            Label sub = Ui.label(v.driverName() + " · " + v.missionRef(), "footnote", "muted");
-            Label state = Ui.label(v.stateLabel(), "caption2", v.state().styleClass + "-text");
-            VBox text = new VBox(2, reg, sub, state);
+            Label sub = Ui.label(v.driverName() + " → " + v.destination(), "track-sub");
+            sub.setWrapText(true);
+            VBox text = new VBox(2, reg, sub);
+            text.setMinWidth(0);
+            HBox.setHgrow(text, Priority.ALWAYS);
             boolean moving = v.speedKmh() != null && v.state() == Ops.LiveState.EN_MOUVEMENT;
-            Label speed = Ui.label(moving ? String.valueOf(Math.round(v.speedKmh())) : "—", "tracking-speed");
-            VBox speedBox = new VBox(-2, speed, Ui.label("km/h", "tracking-speed-unit"));
+            Label speed = Ui.label(moving ? String.valueOf(Math.round(v.speedKmh())) : "0", "tracking-speed");
+            VBox speedBox = new VBox(-4, speed, Ui.label("km/h", "tracking-speed-unit"));
             speedBox.setAlignment(Pos.CENTER_RIGHT);
-            HBox row = new HBox(12, dot, text, Ui.spacer(), speedBox);
+            speedBox.setMinWidth(Region.USE_PREF_SIZE);
+            HBox row = new HBox(14, dot, text, speedBox);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("tracking-row");
             if (v.vehicleId().equals(selected)) row.getStyleClass().add("tracking-row-selected");
@@ -393,60 +459,86 @@ public final class FleetTrackingView extends HBox {
      * roule, faisceau de cap dégradé, étiquette « immatriculation · vitesse ». L'animation s'arrête dès que le repère
      * est remplacé (il quitte la scène).
      */
-    private Node marker(Ops.VehicleLive v) {
-        boolean sel = v.vehicleId().equals(selected);
-        boolean moving = v.state() == Ops.LiveState.EN_MOUVEMENT;
-        Circle wave = new Circle(10);
-        wave.getStyleClass().addAll("live-wave", v.state().styleClass);
-        Circle halo = new Circle(sel ? 17 : 13);
-        halo.getStyleClass().addAll("live-halo", v.state().styleClass);
-        Circle dot = new Circle(sel ? 8 : 6.5);
-        dot.getStyleClass().addAll("live-marker", v.state().styleClass);
-        Circle bounds = new Circle(34);
-        bounds.setFill(javafx.scene.paint.Color.TRANSPARENT);
-        bounds.setMouseTransparent(true);
-        StackPane pin = new StackPane(bounds, wave, halo);
-        if (moving && v.bearingDeg() != null) {
-            SVGPath cone = new SVGPath();
-            cone.setContent("M0 0 L-11 -30 A32 32 0 0 1 11 -30 Z");
-            cone.getStyleClass().add("live-cone");
-            Circle cb = new Circle(32);
-            cb.setFill(javafx.scene.paint.Color.TRANSPARENT);
-            javafx.scene.Group heading = new javafx.scene.Group(cb, cone);
-            heading.setRotate(v.bearingDeg());
-            heading.setMouseTransparent(true);
-            pin.getChildren().add(heading);
-        }
-        pin.getChildren().add(dot);
-        if (moving && !Motion.isReduced()) {
-            javafx.animation.Timeline t = new javafx.animation.Timeline(
-                    new javafx.animation.KeyFrame(javafx.util.Duration.ZERO, new javafx.animation.KeyValue(wave.radiusProperty(), 8),
-                            new javafx.animation.KeyValue(wave.opacityProperty(), 0.7)),
-                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(1800), new javafx.animation.KeyValue(wave.radiusProperty(), 32, Motion.EASE_OUT),
-                            new javafx.animation.KeyValue(wave.opacityProperty(), 0)));
-            t.setCycleCount(javafx.animation.Animation.INDEFINITE);
-            pin.sceneProperty().addListener((o, a, sc) -> {
-                if (sc == null) t.stop();
-                else t.play();
-            });
-        } else {
-            wave.setOpacity(0);
-        }
-        Label reg = Ui.label(v.registration(), "live-tag-reg");
-        HBox tag = new HBox(6, reg);
-        if (moving && v.speedKmh() != null) tag.getChildren().add(Ui.label(Math.round(v.speedKmh()) + " km/h", "live-tag-speed"));
-        tag.setAlignment(Pos.CENTER);
-        tag.getStyleClass().add("live-tag");
-        tag.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        VBox box = new VBox(-12, pin, tag);
+    /**
+     * Repère d'état sur la carte (planche direction 03) : forme pleine en encre bordée de blanc (jetons map.vehicle et
+     * map.vehicle-outline) — ● en mouvement, ■ à l'arrêt, ◆ à vérifier (aplat mandarine), ○ signal ancien —
+     * et, si demandé, l'étiquette « immatriculation · vitesse » en pilule encre.
+     */
+    /** Forme d'état seule (listes, compteurs) : même code que sur la carte. */
+    /**
+     * Seule correspondance « état de flotte → forme » de l'application (légende, liste, marqueurs, puces, bandeaux) :
+     * ● en mouvement, ■ à l'arrêt, ◆ à vérifier, ○ signal ancien.
+     */
+    static String livePath(Ops.LiveState st) {
+        return switch (st) {
+            case EN_MOUVEMENT -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.SUCCESS.cheminSvg;
+            case ARRET -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.INFO.cheminSvg;
+            case A_VERIFIER -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.WARNING.cheminSvg;
+            case SIGNAL_ANCIEN -> "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M12 7a5 5 0 1 1 0 10a5 5 0 1 1 0-10z";
+        };
+    }
+
+    /** Puce d'état de flotte : forme d'état et libellé sur surface neutre. */
+    static Label livePill(Ops.LiveState st, String label) {
+        Label l = new Label(label, liveShape(st, 10));
+        l.getStyleClass().addAll("pill", "live-pill");
+        l.setGraphicTextGap(7);
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        l.setAccessibleText("État : " + label);
+        return l;
+    }
+
+    static Node liveShape(Ops.LiveState st, double size) {
+        String path = livePath(st);
+        Region r = new Region();
+        SVGPath sp = new SVGPath();
+        sp.setContent(path);
+        sp.setFillRule(javafx.scene.shape.FillRule.EVEN_ODD);
+        r.setShape(sp);
+        r.setMinSize(size, size);
+        r.setMaxSize(size, size);
+        r.getStyleClass().addAll("live-glyph", st.styleClass);
+        return r;
+    }
+
+    static Node shapeMarker(Ops.VehicleLive v, boolean sel, boolean withTag) {
+        String path = livePath(v.state());
+        double size = (v.state() == Ops.LiveState.A_VERIFIER ? 24 : 18) + (sel ? 6 : 0);
+        Region shape = new Region();
+        SVGPath sp = new SVGPath();
+        sp.setContent(path);
+        sp.setFillRule(javafx.scene.shape.FillRule.EVEN_ODD);
+        shape.setShape(sp);
+        shape.setMinSize(size, size);
+        shape.setMaxSize(size, size);
+        shape.getStyleClass().addAll("live-shape", v.state().styleClass);
+        Circle halo = new Circle(sel ? 22 : 14);
+        halo.getStyleClass().addAll("live-halo");
+        StackPane pin = new StackPane(halo, shape);
+        pin.setMinSize(48, 48);
+        pin.setMaxSize(48, 48);
+        VBox box = new VBox(-8, pin);
         box.setAlignment(Pos.CENTER);
         box.setPickOnBounds(false);
+        if (withTag) {
+            Label reg = Ui.label(v.registration(), "live-tag-reg");
+            HBox tag = new HBox(6, reg);
+            if (v.state() == Ops.LiveState.EN_MOUVEMENT && v.speedKmh() != null) tag.getChildren().add(Ui.label(Math.round(v.speedKmh()) + " km/h", "live-tag-speed"));
+            tag.setAlignment(Pos.CENTER);
+            tag.getStyleClass().add("live-tag");
+            tag.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            box.getChildren().add(tag);
+        }
         if (sel) box.getStyleClass().add("live-selected");
-        box.setOnMouseClicked(e -> select(v.vehicleId(), false));
         box.setAccessibleText(v.registration() + " : " + v.stateLabel());
         return box;
     }
 
+    private Node marker(Ops.VehicleLive v) {
+        Node box = shapeMarker(v, v.vehicleId().equals(selected), true);
+        box.setOnMouseClicked(e -> select(v.vehicleId(), false));
+        return box;
+    }
     private final Map<String, List<double[]>> trackCache = new LinkedHashMap<>();
 
     private void push3d() {
@@ -467,7 +559,7 @@ public final class FleetTrackingView extends HBox {
         renderList();
         renderMarkers(false);
         renderPanel(v);
-        if (center) map.fit(List.of(new double[]{v.lat(), v.lon()}), 40, 400, 80, 340);
+        if (center) map.fit(List.of(new double[]{v.lat(), v.lon()}), 70, 70, 70, 70);
         if (map3d != null) map3d.select(id, center);
         try {
             java.util.UUID mission = java.util.UUID.fromString(v.missionId());
@@ -484,46 +576,88 @@ public final class FleetTrackingView extends HBox {
     }
 
     private void showEmptyPanel() {
-        panel.getChildren().setAll(Ui.statePanel(Icons.ROUTE, "Sélectionnez un véhicule", "Sa mission, sa vitesse et son dernier signal s'affichent ici."));
+        panel.getChildren().setAll(Etats.etat(Etats.Kind.VIDE, "Sélectionnez un véhicule",
+                "Sa mission, sa vitesse et son dernier signal s'affichent ici.", null));
     }
 
+    /** Fiche complète : exception active (citron), plaque, vitesse, chiffres, faits, actions visibles. */
     private void renderPanel(Ops.VehicleLive v) {
-        Label pill = Ui.label(v.stateLabel(), "pill", v.state().styleClass + "-pill");
-        VBox head = new VBox(6, Ui.label(v.registration(), "tracking-title"), Ui.label(v.vehicleLabel() + (v.category().isBlank() ? "" : " · " + v.category()),
-                "body", "muted"), pill);
+        List<Node> nodes = new ArrayList<>();
+        if (v.openAnomalies() > 0) {   // l'exception active est la seule surface citron de l'écran
+            Label t = Ui.label("À vérifier : " + v.openAnomalies() + (v.openAnomalies() > 1 ? " constats ouverts" : " constat ouvert"), "track-alert-title");
+            t.setWrapText(true);
+            Label d = Ui.label("Mission " + v.missionRef() + " · " + v.destination(), "track-alert-text");
+            HBox alert = new HBox(12, Jetons.forme("warning", 22), new VBox(2, t, d));
+            alert.setAlignment(Pos.CENTER_LEFT);
+            alert.getStyleClass().addAll("nf-tile-citron", "track-alert");
+            nodes.add(alert);
+        }
+        Label plate = Ui.label(v.registration(), "track-plate");
+        plate.setMinWidth(Region.USE_PREF_SIZE);
+        HBox top = new HBox(10, plate, Ui.spacer(), livePill(v.state(), v.stateLabel()));
+        top.setAlignment(Pos.CENTER_LEFT);
+        nodes.add(top);
+        nodes.add(Ui.label(v.vehicleLabel() + (v.category().isBlank() ? "" : " · " + v.category()), "track-model"));
+        // la vitesse ne bouge que lorsque la valeur change (pas d'animation sur une donnée en direct)
+        HBox speed = new HBox(6, Ui.label(v.speedKmh() == null ? "0" : String.valueOf(Math.round(v.speedKmh())), "track-speed"),
+                Ui.label("km/h", "track-speed-unit"));
+        speed.setAlignment(Pos.BASELINE_LEFT);
+        nodes.add(speed);
         long minutes = v.startedAt() == null ? -1 : Duration.between(v.startedAt(), "FINISHED".equals(v.missionStatus()) && v.recordedAt() != null
                 ? v.recordedAt() : Instant.now()).toMinutes();
         HBox stats = new HBox(8,
-                bigStat(v.speedKmh() == null ? "—" : String.valueOf(Math.round(v.speedKmh())), "km/h", "Vitesse"),
-                bigStat(v.distanceKm() == null ? "—" : String.format(Locale.FRANCE, "%.1f", v.distanceKm()), "km", "Parcourus"),
-                bigStat(minutes < 0 ? "—" : (minutes / 60) + "h" + String.format("%02d", minutes % 60), "", "En mission"));
-        List<Node> rows = new ArrayList<>();
-        rows.add(Ui.listRow(Ui.symbolTile(Icons.ROUTE, "tile-navy"), "Mission", v.missionRef(), null, null));
-        rows.add(Ui.listRow(Ui.symbolTile(Icons.USER, "tile-blue"), "Conducteur", v.driverName(), null, null));
-        rows.add(Ui.listRow(Ui.symbolTile(Icons.MAP_PIN, "tile-mint"), "Destination", v.destination(), null, null));
-        if (v.startedAt() != null) {
-            rows.add(Ui.listRow(Ui.symbolTile(Icons.CLOCK, "tile-orange"), "Départ", HM.format(v.startedAt()), null, null));
-        }
-        rows.add(Ui.listRow(Ui.symbolTile(Icons.LOCATION, "tile-gray"), "Dernier signal",
-                (v.recordedAt() == null ? "—" : Ui.relativeTime(v.recordedAt(), Instant.now()) + " · ± " + Math.round(v.accuracyM()) + " m"), null, null));
-        if (v.openAnomalies() > 0) {
-            rows.add(Ui.listRow(Ui.symbolTile(Icons.SHIELD, "tile-orange"), "À vérifier",
-                    v.openAnomalies() + (v.openAnomalies() > 1 ? " constats ouverts" : " constat ouvert"), null, null));
-        }
-        VBox group = Ui.insetGroup(null, rows, v.state() == Ops.LiveState.SIGNAL_ANCIEN && !"FINISHED".equals(v.missionStatus())
-                ? "Signal interrompu : zone sans réseau, téléphone éteint ou application fermée. Ce n'est pas, en soi, une anomalie."
-                : "Positions collectées uniquement pendant la mission, avec l'accord du conducteur.");
-        Button mission = new Button("Voir la mission");
-        mission.getStyleClass().addAll("btn-secondary", "btn-small");
-        mission.setOnAction(e -> shell.show(AppShell.Section.MISSIONS));
+                bigStat(v.distanceKm() == null ? "—" : String.format(Locale.FRANCE, "%.0f", v.distanceKm()), "km", "parcourus"),
+                bigStat(minutes < 0 ? "—" : (minutes / 60) + "h" + String.format("%02d", minutes % 60), "", "en mission"),
+                bigStat(v.startedAt() == null ? "—" : HM.format(v.startedAt()), "", "départ"));
+        nodes.add(stats);
+        VBox facts = new VBox(0,
+                fact("Conducteur", v.driverName()),
+                fact("Mission", v.missionRef()),
+                fact("Destination", v.destination()),
+                fact("Dernier signal", v.recordedAt() == null ? "—" : Ui.relativeTime(v.recordedAt(), Instant.now()) + " · ± " + Math.round(v.accuracyM()) + " m"));
+        nodes.add(facts);
+        Button mission = new Button("Ouvrir la mission", Icons.icon(Icons.ROUTE, 18));
+        mission.getStyleClass().addAll("btn-action", "btn-large");
+        mission.setMaxWidth(Double.MAX_VALUE);
+        mission.setOnAction(e -> {
+            try {
+                shell.openMission(java.util.UUID.fromString(v.missionId()));
+            } catch (IllegalArgumentException ex) {
+                shell.show(AppShell.Section.MISSIONS);
+            }
+        });
         Button recenter = new Button("Centrer");
-        recenter.getStyleClass().addAll("btn-secondary", "btn-small");
-        recenter.setOnAction(e -> map.fit(List.of(new double[]{v.lat(), v.lon()}), 40, 400, 80, 340));
-        HBox actions = new HBox(8, recenter, mission);
-        mission.getStyleClass().removeAll("btn-secondary");
-        mission.getStyleClass().add("btn-primary");
-        panel.getChildren().setAll(head, stats, group, actions);
-        Motion.enter(stats);
+        recenter.getStyleClass().add("btn-outline");
+        recenter.setMaxWidth(Double.MAX_VALUE);
+        recenter.setOnAction(e -> map.fit(List.of(new double[]{v.lat(), v.lon()}), 70, 70, 70, 70));
+        Button all = new Button("Toute la flotte");
+        all.getStyleClass().add("btn-outline");
+        all.setMaxWidth(Double.MAX_VALUE);
+        all.setOnAction(e -> map.fit(vehicles.values().stream().map(x -> new double[]{x.lat(), x.lon()}).toList(), 70, 70, 70, 70));
+        HBox.setHgrow(recenter, Priority.ALWAYS);
+        HBox.setHgrow(all, Priority.ALWAYS);
+        nodes.add(mission);
+        nodes.add(new HBox(8, recenter, all));
+        Label note = Ui.label(v.state() == Ops.LiveState.SIGNAL_ANCIEN && !"FINISHED".equals(v.missionStatus())
+                ? "Signal interrompu : zone sans réseau, téléphone éteint ou application fermée. Ce n'est pas, en soi, une anomalie."
+                : "Position collectée uniquement pendant la mission autorisée, avec l'accord du conducteur.", "track-note");
+        note.setWrapText(true);
+        nodes.add(note);
+        panel.getChildren().setAll(nodes);
+        if (!Motion.isReduced()) Motion.enter(stats);
+    }
+
+    private static Node fact(String k, String v) {
+        Label val = Ui.label(v == null ? "—" : v, "track-fact-value");
+        val.setWrapText(true);
+        val.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
+        val.setMinWidth(0);
+        Label key = Ui.label(k, "track-fact-key");
+        key.setMinWidth(Region.USE_PREF_SIZE);
+        HBox h = new HBox(12, key, Ui.spacer(), val);
+        h.setAlignment(Pos.CENTER_LEFT);
+        h.getStyleClass().add("track-fact");
+        return h;
     }
 
     private static Node bigStat(String value, String unit, String label) {
@@ -533,6 +667,8 @@ public final class FleetTrackingView extends HBox {
         top.setAlignment(Pos.BASELINE_LEFT);
         VBox b = new VBox(2, top, Ui.label(label, "tracking-stat-label"));
         b.getStyleClass().add("tracking-stat");
+        b.setMinWidth(0);
+        top.setMinWidth(0);
         HBox.setHgrow(b, Priority.ALWAYS);
         b.setMaxWidth(Double.MAX_VALUE);
         return b;

@@ -84,7 +84,7 @@ final class TrackMap extends StackPane {
 
         // relecture du trajet (missions terminées) : lecture/pause, curseur temporel, heure et vitesse à l'instant
         playButton.getStyleClass().add("replay-play");
-        playButton.setGraphic(Icons.stroke(Icons.PLAY, 14, "white"));
+        playButton.setGraphic(Icons.icon(Icons.PLAY, 14));
         playButton.setAccessibleText("Relire le trajet");
         playButton.setOnAction(e -> toggleReplay());
         // curseur sur mesure : piste fine, remplissage accent, pouce blanc ; clic ou glissé pour se placer
@@ -106,7 +106,7 @@ final class TrackMap extends StackPane {
         scrubThumb.setCenterY(9);
         javafx.event.EventHandler<javafx.scene.input.MouseEvent> seekAt = e -> {
             if (replayAnim != null) replayAnim.pause();
-            playButton.setGraphic(Icons.stroke(Icons.PLAY, 14, "white"));
+            playButton.setGraphic(Icons.icon(Icons.PLAY, 14));
             replay.set(Math.max(0, Math.min(1, e.getX() / sw)));
         };
         scrub.setOnMousePressed(seekAt);
@@ -135,6 +135,12 @@ final class TrackMap extends StackPane {
 
         getChildren().addAll(canvas, scale, north, status, note, replayBar);
         widthProperty().addListener((o, a, b) -> redraw(false));
+        // fond vectoriel en jetons map.* : redessiné quand le thème (classe « dark » de la racine) change
+        javafx.collections.ListChangeListener<String> onTheme = ch -> redraw(false);
+        sceneProperty().addListener((o, a, sc) -> {
+            if (a != null && a.getRoot() != null) a.getRoot().getStyleClass().removeListener(onTheme);
+            if (sc != null && sc.getRoot() != null) sc.getRoot().getStyleClass().addListener(onTheme);
+        });
         heightProperty().addListener((o, a, b) -> redraw(false));
         setAccessibleText("Carte du trajet de la mission");
     }
@@ -221,7 +227,8 @@ final class TrackMap extends StackPane {
             if (vb != null) {   // vue d'ensemble du pays en attendant les premières positions
                 double k0 = Math.cos(Math.toRadians(7.0));
                 double sc = Math.min(w / (9.0 * k0), h / 11.5);
-                vb.draw(base.getGraphicsContext2D(), (lat, lon) -> new double[]{w / 2 + (lon - 12.6) * k0 * sc, h / 2 - (lat - 7.2) * sc}, w, h, 0);
+                vb.draw(base.getGraphicsContext2D(), (lat, lon) -> new double[]{w / 2 + (lon - 12.6) * k0 * sc, h / 2 - (lat - 7.2) * sc}, w, h, 0,
+                        cm.camtel.nextfleet.desktop.map.VectorBasemap.Palette.of(Jetons.sombre(this)));
             }
             Label empty = Ui.label("Aucune position · la collecte ne commence qu'au démarrage de la mission", "map-note");
             empty.layoutXProperty().bind(widthProperty().subtract(empty.widthProperty()).divide(2));
@@ -252,7 +259,16 @@ final class TrackMap extends StackPane {
         final double fMinLon = minLon, fMaxLat = maxLat;
         java.util.function.BiFunction<Double, Double, double[]> project = (lat, lon) ->
                 new double[]{offX + (lon - fMinLon) * k * scale, offY + (fMaxLat - lat) * scale};
-        if (vb != null) vb.draw(base.getGraphicsContext2D(), (lat, lon) -> project.apply(lat, lon), w, h, 1);
+        if (vb != null) {
+            // départ et position courante : les noms de ville qui les toucheraient sont omis
+            List<double[]> avoid = new ArrayList<>();
+            for (GpsFix f : List.of(fixes.get(0), fixes.get(fixes.size() - 1))) {
+                double[] q = project.apply(f.latitude(), f.longitude());
+                avoid.add(new double[]{q[0] - 20, q[1] - 20, 40, 40});
+            }
+            vb.draw(base.getGraphicsContext2D(), (lat, lon) -> project.apply(lat, lon), w, h, 1,
+                    cm.camtel.nextfleet.desktop.map.VectorBasemap.Palette.of(Jetons.sombre(this)), avoid);
+        }
 
         Polyline halo = new Polyline();
         Polyline line = new Polyline();
@@ -360,7 +376,7 @@ final class TrackMap extends StackPane {
     private void toggleReplay() {
         if (replayAnim != null && replayAnim.getStatus() == Animation.Status.RUNNING) {
             replayAnim.pause();
-            playButton.setGraphic(Icons.stroke(Icons.PLAY, 14, "white"));
+            playButton.setGraphic(Icons.icon(Icons.PLAY, 14));
             return;
         }
         double from = replay.get() < 0 || replay.get() >= 0.999 ? 0 : replay.get();
@@ -369,15 +385,15 @@ final class TrackMap extends StackPane {
         double total = Math.max(8, Math.min(24, missionSec / 240.0));
         replay.set(from);
         replayAnim = new Timeline(new KeyFrame(Duration.seconds(total * (1 - from)), new KeyValue(replay, 1, javafx.animation.Interpolator.LINEAR)));
-        replayAnim.setOnFinished(e -> playButton.setGraphic(Icons.stroke(Icons.PLAY, 14, "white")));
+        replayAnim.setOnFinished(e -> playButton.setGraphic(Icons.icon(Icons.PLAY, 14)));
         replayAnim.play();
-        playButton.setGraphic(Icons.stroke(Icons.STOP, 13, "white"));
+        playButton.setGraphic(Icons.icon(Icons.STOP, 13));
     }
 
     private void stopReplay() {
         if (replayAnim != null) replayAnim.stop();
         replay.set(-1);
-        playButton.setGraphic(Icons.stroke(Icons.PLAY, 14, "white"));
+        playButton.setGraphic(Icons.icon(Icons.PLAY, 14));
     }
 
     /** Place le repère de relecture à la fraction t du TEMPS de la mission (pas de la distance : les arrêts se voient). */

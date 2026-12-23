@@ -44,6 +44,7 @@ final class Console {
 
     static HBox header(String title, String subtitle, Node... actions) {
         Label t = Ui.label(title, "large-title");
+        t.setMinWidth(Region.USE_PREF_SIZE);
         Label s = Ui.label(subtitle, "page-sub");
         s.setWrapText(true);
         VBox text = new VBox(3, t, s);
@@ -58,7 +59,8 @@ final class Console {
     /** Indicateur : libellé, grand chiffre (+ unité), variation ou note, mini-courbe facultative. */
     static VBox kpi(String label, String value, String unit, Node badge, String foot, Node spark) {
         Label l = Ui.label(label, "kpi-label");
-        Label v = Ui.label(value, "kpi-figure");
+        // chiffre héros : compteur qui roule (odomètre), en Bricolage condensé
+        HBox v = Motion.odometer(value, "kpi-figure");
         HBox fig = new HBox(5, v);
         fig.setAlignment(Pos.BASELINE_LEFT);
         if (unit != null) fig.getChildren().add(Ui.label(unit, "kpi-unit-small"));
@@ -66,7 +68,6 @@ final class Console {
         HBox top = new HBox(8, l, Ui.spacer());
         top.setAlignment(Pos.CENTER_LEFT);
         v.setMinWidth(Region.USE_PREF_SIZE);
-        Motion.countText(v, value, javafx.util.Duration.millis(140));
         VBox k = new VBox(4, top, fig);
         // la variation a sa propre ligne : ni le libellé ni le chiffre ne sont tronqués
         if (badge != null) {
@@ -86,6 +87,7 @@ final class Console {
         return k;
     }
 
+    /** Bande d'indicateurs neutres (surface, chiffre 46 px) : l'urgence est portée par la forme et la couleur du contenu. */
     static HBox strip(Node... k) {
         HBox h = new HBox(12, k);
         h.getStyleClass().add("kpi-strip");
@@ -94,8 +96,9 @@ final class Console {
     }
 
     /** Variation : « +12 % » en vert si c'est une bonne nouvelle, en rouge sinon. */
+    /** Écart signalé sous un indicateur : puce avec forme (● bon, ◆ à surveiller), jamais la couleur seule. */
     static Label delta(String text, boolean good) {
-        return Ui.label(text, good ? "delta-up" : "delta-down");
+        return Jetons.puce(text, good ? "ok" : "warning");
     }
 
     static Label neutral(String text) {
@@ -223,8 +226,14 @@ final class Console {
     /** Deux lignes : texte principal + secondaire. */
     static VBox twoLines(String main, String sub) {
         Label a = Ui.label(main, "grid-strong");
+        a.setWrapText(true);
         VBox v = new VBox(1, a);
-        if (sub != null && !sub.isBlank()) v.getChildren().add(Ui.label(sub, "footnote", "muted"));
+        if (sub != null && !sub.isBlank()) {
+            Label b = Ui.label(sub, "footnote", "muted");
+            b.setWrapText(true);
+            b.setMinWidth(0);
+            v.getChildren().add(b);
+        }
         a.setMinWidth(0);
         return v;
     }
@@ -261,7 +270,7 @@ final class Console {
     static String xaf(BigDecimal v) {
         if (v == null) return "—";
         NumberFormat f = NumberFormat.getIntegerInstance(FR);
-        return f.format(v.setScale(0, RoundingMode.HALF_UP)) + " F";
+        return f.format(v.setScale(0, RoundingMode.HALF_UP)) + " FCFA";
     }
 
     static String compact(BigDecimal v) {

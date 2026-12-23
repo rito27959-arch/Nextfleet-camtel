@@ -27,9 +27,10 @@ public final class NexFleetApp extends Application {
         super.onCreate();
         cm.camtel.nextfleet.mobile.ui.Ui.loadPreferences(this);
         instance = this;
-        regular = getResources().getFont(R.font.inter_regular);
-        semibold = getResources().getFont(R.font.inter_semibold);
-        display = getResources().getFont(R.font.inter_display_bold);
+        // polices embarquées du design system (OFL-1.1), communes à Compose et aux écrans Java
+        regular = getResources().getFont(cm.camtel.nextfleet.designsystem.R.font.nf_inter_medium);
+        semibold = getResources().getFont(cm.camtel.nextfleet.designsystem.R.font.nf_inter_bold);
+        display = getResources().getFont(cm.camtel.nextfleet.designsystem.R.font.nf_bricolage_condensed_bold);
     }
 
     public static NexFleetApp get() {

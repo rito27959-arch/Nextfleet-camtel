@@ -33,18 +33,170 @@ public final class ScreenshotTour {
         this.dir = dir;
     }
 
-    /** Parcours du lot 2 : six profils, missions et carte, messagerie, assistant, administration, audit. */
-    public void startLot2() {
+    /**
+     * Parcours de recette « Haute tension » : chaque écran refait est capturé en clair PUIS en sombre
+     * ({@code NN-ecran-clair.png}, {@code NN-ecran-sombre.png}). {@code lot} : « accueil » (lancement, connexion,
+     * accueil), « ecrans » (rubriques du gestionnaire), « profils » (autres profils, dialogues), sinon tout.
+     */
+    public void start(String lot) {
         try {
             Files.createDirectories(dir);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+        boolean all = lot == null || lot.isBlank() || "tout".equals(lot);
         add(() -> { });
+        if (all || "accueil".equals(lot)) accueil();
+        if (all || "ecrans".equals(lot)) ecrans();
+        if (all || "profils".equals(lot)) profils();
+        // lots de la CI (job DEB) : 4x gestion de parc dans le parcours complet ; 2x carte 3D (Chromium intégré) à part
+        if (all || "lot3".equals(lot)) lot3();
+        if ("lot2".equals(lot)) lot2();
+        add(Platform::exit);
+        next();
+    }
+
+    /** Ancien point d'entrée : parcours complet. */
+    public void start() {
+        start(null);
+    }
+
+    private void accueil() {
+        add(() -> app.scene().setRoot(Splash.create(() -> { })));
+        pause(300);
+        add(() -> shot("00-lancement"));
+        add(() -> app.showLogin(null));
+        both("01-connexion", () -> { });
+        add(() -> ((LoginView) app.scene().getRoot()).forgotForTest());
+        add(() -> shot("01b-connexion-mot-de-passe-oublie-clair"));
+        add(() -> app.showLogin("Votre session a expiré. Reconnectez-vous pour continuer."));
+        add(() -> {
+            LoginView v = (LoginView) app.scene().getRoot();
+            v.prefill("gestionnaire", "faux");
+            v.submitForTest();
+        });
+        add(() -> shot("01c-connexion-refusee-clair"));
+        add(() -> app.showLogin(null));
+        add(() -> login("gestionnaire"));
+        pause(600);
+        both("02-accueil", () -> shell().show(AppShell.Section.OVERVIEW));
+    }
+
+    private void ecrans() {
+        if (!(app.scene().getRoot() instanceof AppShell)) {
+            add(() -> app.showLogin(null));
+            add(() -> login("gestionnaire"));
+        }
+        both("03-carte-suivi", () -> {
+            FleetTrackingView.setPrefer3d(false);
+            shell().show(AppShell.Section.TRACKING);
+        });
+        both("04-missions", () -> shell().show(AppShell.Section.MISSIONS));
+        both("05-planning-reservations", () -> shell().show(AppShell.Section.BOOKINGS));
+        add(() -> find(ReservationsView.class).newForTest());
+        add(() -> shot("05b-planning-nouvelle-reservation-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("05b-planning-nouvelle-reservation-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().closeSheet());
+        both("06-echeances", () -> shell().show(AppShell.Section.DUE));
+        both("07-parc-vehicules", () -> shell().show(AppShell.Section.VEHICLES));
+        add(() -> find(VehiclesView.class).selectFirstForTest());
+        pause(2600);   // la fiche charge quatre listes (latence de démonstration)
+        add(() -> shot("07b-parc-fiche-vehicule-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("07b-parc-fiche-vehicule-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().show(AppShell.Section.VEHICLES));
+        add(() -> find(VehiclesView.class).openFormForTest());
+        add(() -> find(VehicleFormView.class).fillInvalidForTest());
+        add(() -> shot("07c-parc-formulaire-vehicule-clair"));
+        add(() -> shell().closeSheet());
+        both("08-parc-conducteurs", () -> shell().show(AppShell.Section.DRIVERS));
+        both("09-parc-carburant", () -> shell().show(AppShell.Section.FUEL));
+        both("10-parc-sinistres", () -> shell().show(AppShell.Section.INCIDENTS));
+        add(() -> find(IncidentsView.class).openFirstForTest());
+        add(() -> shot("10b-parc-sinistre-detail-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("10b-parc-sinistre-detail-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().closeSheet());
+        both("11-parc-amendes", () -> shell().show(AppShell.Section.FINES));
+        both("12-atelier-entretiens", () -> shell().show(AppShell.Section.MAINTENANCE));
+        both("13-atelier-preventif", () -> shell().show(AppShell.Section.PREVENTIVE));
+        both("14-atelier-vidanges", () -> shell().show(AppShell.Section.OIL));
+        both("15-atelier-magasin", () -> shell().show(AppShell.Section.STOCK));
+        both("16-analyses", () -> shell().show(AppShell.Section.ANALYTICS));
+        add(() -> find(AnalyticsView.class).tab(1));
+        pause(1200);   // les compteurs (odomètres) finissent de rouler
+        add(() -> shot("16b-analyses-cout-complet-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("16b-analyses-cout-complet-sombre"));
+        add(app::toggleTheme);
+        // consommation et santé de la flotte (déplacées de l'ancien tableau de bord vers Analyses)
+        add(() -> find(AnalyticsView.class).tab(4));
+        pause(900);
+        both("16c-analyses-consommation", () -> { });
+        add(() -> find(AnalyticsView.class).tab(0));
+        pause(1500);
+        add(() -> find(AnalyticsView.class).setVvalue(0.42));
+        pause(500);
+        both("16d-analyses-sante-flotte", () -> { });
+        both("17-couts", () -> shell().show(AppShell.Section.COSTS));
+        both("18-rapports", () -> shell().show(AppShell.Section.REPORTS));
+        both("19-messages", () -> shell().show(AppShell.Section.MESSAGES));
+        both("20-assistant", () -> shell().show(AppShell.Section.ASSISTANT));
+        add(() -> find(AssistantView.class).askForTest("Coût des véhicules CE 3205 KJ, LT 5520 CE et CE 4401 LT ce mois-ci ?"));
+        add(() -> shot("20b-assistant-reponse-clair"));
+        both("21-reglages", () -> shell().show(AppShell.Section.SETTINGS));
+        add(() -> shell().openSearch("lt"));
+        add(() -> shot("22-recherche-ctrl-k-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("22-recherche-ctrl-k-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().closeSearch());
+        add(() -> shell().openNotificationCenter());
+        add(() -> shot("23-notifications-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("23-notifications-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().closeSheet());
+        add(() -> shell().confirmLogout());
+        add(() -> shot("24-dialogue-deconnexion-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("24-dialogue-deconnexion-sombre"));
+        add(app::toggleTheme);
+        add(() -> app.scene().getRoot().lookupAll(".alert-button").stream().findFirst()
+                .ifPresent(b -> ((javafx.scene.control.Button) b).fire()));
+        add(() -> shell().toasts().success("Réservation validée", "LT 5520 CE · remise des clés demain 07:30 (fictif)."));
+        pause(200);
+        add(() -> shot("25-toast-clair"));
+        // hors ligne avec des données affichées : elles restent, grisées, sous un bandeau daté (revue DA §4.5)
+        add(() -> shell().show(AppShell.Section.VEHICLES));
+        pause(900);
+        add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(true));
+        both("26-etat-hors-ligne-donnees-perimees", () -> find(VehiclesView.class).reloadForTest());
+        // hors ligne sans aucune donnée (premier chargement) : composition illustrée
+        add(() -> cm.camtel.nextfleet.desktop.data.ViewCache.invalidate());
+        both("26b-etat-hors-ligne", () -> shell().show(AppShell.Section.VEHICLES));
+        add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(false));
+        // états illustrés : recherche sans résultat, liste vide
+        both("27-etat-recherche-sans-resultat", () -> shell().openVehicles("ZZ 0000 ZZ (fictif)"));
+        add(() -> shell().openVehicles(null));
+        pause(800);
+        both("28-etat-liste-vide", () -> find(VehiclesView.class).filterForTest(cm.camtel.nextfleet.desktop.data.Models.VehicleStatus.ARCHIVED));
+    }
+
+    /**
+     * Lot 2 (CI, poste avec Chromium intégré) : missions et carte en direct, carte 3D si disponible, messagerie,
+     * assistant et profils. Captures numérotées 2x, attendues par la CI dans deb-shots2/.
+     */
+    private void lot2() {
+        add(() -> app.showLogin(null));
         add(() -> shot("20-connexion-six-profils"));
         add(() -> login("gestionnaire"));
         record("anim-07-trace-mission-en-direct", () -> shell().show(AppShell.Section.MISSIONS), 28, 50);
-        add(() -> { });
+        pause(600);
         add(() -> shot("21-missions-carte-en-direct"));
         add(() -> find(MissionsView.class).selectReference("MIS-2026-012"));
         add(() -> shot("21b-mission-terminee"));
@@ -56,10 +208,9 @@ public final class ScreenshotTour {
         add(app::toggleTheme);
         add(() -> FleetTrackingView.setPrefer3d(false));
         add(() -> shell().show(AppShell.Section.TRACKING));
-        add(() -> { });
-        add(() -> { });
+        pause(800);
         add(() -> shot("21d-suivi-gps-flotte"));
-        // carte 3D (Chromium intégré) : seulement si disponible sur ce poste ; tuiles et relief chargés par le réseau
+        // carte 3D : seulement si disponible sur ce poste ; tuiles et relief chargés par le réseau
         add(() -> FleetTrackingView.setPrefer3d(true));
         add(() -> shell().show(AppShell.Section.TRACKING));
         pause(25_000);
@@ -67,8 +218,9 @@ public final class ScreenshotTour {
         add(() -> find(FleetTrackingView.class).flyToFirstForTest());
         pause(12_000);
         add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21g-suivi-gps-3d-vehicule"); });
+        add(() -> FleetTrackingView.setPrefer3d(false));
         add(() -> shell().show(AppShell.Section.CATALOGUE));
-        add(() -> { });
+        pause(800);
         add(() -> shot("23-catalogue-3d"));
         add(() -> shell().show(AppShell.Section.MESSAGES));
         add(() -> shot("22-messages"));
@@ -96,15 +248,11 @@ public final class ScreenshotTour {
         add(() -> app.scene().getRoot().lookupAll(".alert-button").stream()
                 .filter(b -> ((javafx.scene.control.Button) b).getText().equals("Démarrer")).findFirst()
                 .ifPresent(b -> ((javafx.scene.control.Button) b).fire()));
-        add(() -> { });
+        pause(600);
         add(() -> shot("24c-conducteur-mission-en-cours"));
         add(() -> app.showLogin(null));
         add(() -> login("maintenance"));
         add(() -> shot("25-maintenance-atelier"));
-        add(() -> app.scene().getRoot().lookupAll(".list-row.clickable").stream().findFirst()
-                .ifPresent(n -> n.fireEvent(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
-                        javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null))));
-        add(() -> shot("25b-atelier-detail-intervention"));
         add(() -> app.showLogin(null));
         add(() -> login("controleur"));
         add(() -> shell().show(AppShell.Section.MISSIONS));
@@ -122,133 +270,18 @@ public final class ScreenshotTour {
         add(() -> shot("28-auditeur-journal-chaine"));
         add(() -> shell().show(AppShell.Section.SETTINGS));
         add(() -> shot("29-auditeur-reglages-droits"));
-        add(Platform::exit);
-        next();
     }
 
-    public void start() {
-        try {
-            Files.createDirectories(dir);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-        add(() -> { });   // laisse l'animation d'entrée se terminer
-        add(() -> shot("01-connexion"));
-        add(() -> ((LoginView) app.scene().getRoot()).forgotForTest());
-        add(() -> shot("01d-alerte-mot-de-passe-oublie"));
-        add(() -> app.scene().getRoot().lookupAll(".alert-button").stream().findFirst()
-                .ifPresent(b -> ((javafx.scene.control.Button) b).fire()));
-        add(() -> login("gestionnaire"));
-        record("anim-01-entree-tableau-de-bord", () -> shell().show(AppShell.Section.OVERVIEW), 30, 50);
-        add(() -> shot("02-tableau-de-bord"));
-        record("anim-02-theme-sombre", app::toggleTheme, 10, 40);
-        add(() -> shot("02b-tableau-de-bord-sombre"));
-        add(app::toggleTheme);
-        record("anim-05-centre-notifications", () -> shell().openNotificationCenter(), 16, 45);
-        add(() -> shot("07-centre-notifications"));
-        add(() -> app.toggleTheme());
-        add(() -> shell().openNotificationCenter());
-        add(() -> shot("07b-centre-notifications-sombre"));
-        add(() -> app.toggleTheme());
-        add(() -> shell().show(AppShell.Section.VEHICLES));
-        add(() -> shot("03-liste-vehicules"));
-        record("anim-03-fiche-vehicule-ressort", () -> find(VehiclesView.class).selectFirstForTest(), 16, 40);
-        add(() -> shot("10-fiche-vehicule-echeances"));
-        add(() -> shell().show(AppShell.Section.VEHICLES));
-        record("anim-06-alerte", () -> find(VehiclesView.class).archiveFirstForTest(), 14, 40);
-        add(() -> shot("08-alerte-archivage"));
-        add(() -> app.scene().getRoot().lookupAll(".alert-button").stream()
-                .filter(b -> ((javafx.scene.control.Button) b).getText().equals("Archiver")).findFirst()
-                .ifPresent(b -> ((javafx.scene.control.Button) b).fire()));
-        add(() -> shot("08b-banniere-vehicule-archive"));
-        add(() -> find(VehiclesView.class).openFormForTest());
-        add(() -> find(VehicleFormView.class).fillInvalidForTest());
-        add(() -> shot("04-ajout-vehicule-erreurs"));
-        add(() -> find(VehicleFormView.class).fillValidForTest());
-        add(() -> shot("04b-ajout-vehicule-confirme"));
-        record("anim-04-echeances", () -> shell().show(AppShell.Section.DUE), 22, 50);
-        add(() -> shot("05-echeances"));
-        add(() -> shell().show(AppShell.Section.DRIVERS));
-        add(() -> shot("06-conducteurs"));
-        add(() -> shell().show(AppShell.Section.SETTINGS));
-        add(() -> shot("09-reglages"));
-        add(() -> app.toggleTheme());
-        add(() -> shot("09b-reglages-sombre"));
-        add(() -> app.toggleTheme());
-        add(() -> shell().confirmLogout());
-        add(() -> shot("09c-alerte-deconnexion"));
-        add(() -> app.scene().getRoot().lookupAll(".alert-button").stream().findFirst()
-                .ifPresent(b -> ((javafx.scene.control.Button) b).fire()));
-        add(() -> shell().openVehicles("hilux"));
-        add(() -> shot("03b-recherche-hilux"));
-        add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(true));
-        add(() -> shell().show(AppShell.Section.VEHICLES));
-        add(() -> shot("etat-erreur-reseau"));
-        add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(false));
-        add(() -> shell().show(AppShell.Section.FUEL));
-        add(() -> shot("30-carburant-bons"));
-        add(() -> shell().show(AppShell.Section.COSTS));
-        add(() -> shot("31-couts-budget"));
-        add(() -> shell().show(AppShell.Section.REPORTS));
-        add(() -> shot("32-rapports"));
-        add(() -> shell().show(AppShell.Section.OIL));
-        add(() -> { });
-        add(() -> shot("35-vidanges-etat"));
-        add(() -> find(OilView.class).lookupAll(".clickable-row").stream().findFirst()
-                .ifPresent(n -> n.fireEvent(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
-                        javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null))));
-        add(() -> { });
-        add(() -> find(Vehicle360View.class).placementForTest());
-        add(() -> shot("35g-modifier-vehicule"));
-        add(() -> shell().getScene().getRoot().lookupAll(".btn-destructive").stream()
-                .filter(n -> n instanceof javafx.scene.control.Button b && b.getText().startsWith("Archiver ce"))
-                .findFirst().ifPresent(n -> ((javafx.scene.control.Button) n).fire()));
-        add(() -> shot("35h-archiver-vehicule"));
-        add(() -> shell().closeSheet());
-        add(() -> UpdateDialog.show(app.stage(), new cm.camtel.nextfleet.desktop.data.Updater.Info("0.12.0", null, null,
-                "https://github.com/rito27959-arch/Nextfleet-camtel/releases"), false));
-        add(() -> { });
-        add(() -> shotWindow("36-mise-a-jour"));
-        add(() -> javafx.stage.Window.getWindows().stream().filter(w -> w != app.stage()).toList().forEach(w -> ((javafx.stage.Stage) w).close()));
-        add(() -> shell().closeSheet());
-        add(() -> shell().show(AppShell.Section.OIL));
-        add(() -> find(OilView.class).showHistoryForTest());
-        add(() -> shot("35b-vidanges-historique"));
-        add(app::toggleTheme);
-        add(() -> shot("35c-vidanges-sombre"));
-        add(app::toggleTheme);
-        add(() -> {
-            try {
-                java.time.LocalDate t = java.time.LocalDate.now();
-                Files.write(dir.resolve("35d-etat-vidanges.pdf"), app.gateway().exportReport("etat-vidanges", t, t, null, null, "pdf"));
-                Files.write(dir.resolve("35e-vidanges-drct.pdf"), app.gateway().exportReport("vidanges", t.minusYears(1), t, "DRCT", null, "pdf"));
-                Files.write(dir.resolve("35f-parc.pdf"), app.gateway().exportReport("vehicules", t, t, null, null, "pdf"));
-            } catch (IOException e) {
-                throw new IllegalStateException(e);
-            }
-        });
-        add(() -> shell().show(AppShell.Section.MAINTENANCE));
-        add(() -> shot("33-entretiens-gestionnaire"));
-        add(() -> app.scene().setRoot(Splash.create(() -> { })));
-        add(() -> { });
-        add(() -> { });
-        add(() -> shot("00-ecran-de-lancement"));
+    /** Lot 3 (CI) : gestion de parc, captures numérotées 4x (réservations, sinistres, amendes, préventif, analyses, magasin). */
+    private void lot3() {
         add(() -> app.showLogin(null));
         add(() -> login("gestionnaire"));
-        add(() -> shell().openSearch(""));
-        add(() -> shot("34-recherche-universelle"));
-        add(() -> shell().openSearch("lt"));
-        add(() -> { });
-        add(() -> shot("34b-recherche-universelle-saisie"));
-        add(() -> shell().closeSearch());
-        // lot 3 : gestion de parc
         add(() -> shell().show(AppShell.Section.BOOKINGS));
-        add(() -> { });
+        pause(600);
         add(() -> shot("40-reservations-planning"));
         add(() -> find(ReservationsView.class).tab(1));
         add(() -> shot("40b-reservations-a-valider"));
         add(() -> find(ReservationsView.class).newForTest());
-        add(() -> { });
         add(() -> shot("40c-nouvelle-reservation"));
         add(() -> shell().closeSheet());
         add(() -> shell().show(AppShell.Section.INCIDENTS));
@@ -261,110 +294,60 @@ public final class ScreenshotTour {
         add(() -> shell().show(AppShell.Section.PREVENTIVE));
         add(() -> shot("43-entretien-preventif"));
         add(() -> shell().show(AppShell.Section.ANALYTICS));
-        add(() -> { });
+        pause(800);
         add(() -> shot("44-analyses-utilisation"));
-        add(() -> find(AnalyticsView.class).tab(1));
-        add(() -> { });
-        add(() -> shot("44b-analyses-cout-complet"));
-        add(() -> find(AnalyticsView.class).tab(2));
-        add(() -> { });
-        add(() -> shot("44c-analyses-renouvellement"));
-        add(() -> find(AnalyticsView.class).tab(3));
-        add(() -> { });
-        add(() -> shot("44d-analyses-conduite"));
+        for (int i = 1; i <= 3; i++) {
+            int t = i;
+            add(() -> find(AnalyticsView.class).tab(t));
+            pause(900);
+            add(() -> shot("44" + (char) ('a' + t) + "-analyses-" + switch (t) {
+                case 1 -> "cout-complet";
+                case 2 -> "renouvellement";
+                default -> "conduite";
+            }));
+        }
         add(app::toggleTheme);
         add(() -> find(AnalyticsView.class).tab(1));
-        add(() -> { });
+        pause(900);
         add(() -> shot("44e-analyses-sombre"));
         add(() -> shell().show(AppShell.Section.BOOKINGS));
-        add(() -> { });
+        pause(600);
         add(() -> shot("40d-reservations-sombre"));
         add(app::toggleTheme);
-        add(() -> shell().show(AppShell.Section.OVERVIEW));
-        add(() -> { });
-        add(() -> shot("02c-tableau-de-bord-console"));
-        add(() -> app.showLogin(null));
-        add(() -> login("maintenance"));
         add(() -> shell().show(AppShell.Section.STOCK));
         add(() -> shot("45-magasin"));
+    }
+
+    private void profils() {
+        add(() -> app.showLogin(null));
+        add(() -> login("conducteur"));
+        both("30-conducteur-mes-missions", () -> { });
+        add(() -> app.showLogin(null));
+        add(() -> login("maintenance"));
+        both("31-maintenance-atelier", () -> { });
+        add(() -> app.showLogin(null));
+        add(() -> login("controleur"));
+        both("32-controleur-accueil", () -> { });
+        add(() -> app.showLogin(null));
+        add(() -> login("admin"));
+        both("33-admin-comptes", () -> { });
+        add(() -> find(UsersView.class).showTab(1));
+        add(() -> shot("33b-admin-habilitations-clair"));
         add(() -> app.showLogin(null));
         add(() -> login("auditeur"));
-        add(() -> shell().show(AppShell.Section.VEHICLES));
-        add(() -> shot("etat-droits-auditeur"));
-        add(() -> app.showLogin("Votre session a expiré. Reconnectez-vous pour continuer."));
-        add(() -> shot("01b-session-expiree"));
-        add(() -> {
-            LoginView v = (LoginView) app.scene().getRoot();
-            v.prefill("gestionnaire", "faux");
-            v.submitForTest();
-        });
-        add(() -> shot("01c-connexion-refusee"));
-        add(Platform::exit);
-        next();
+        both("34-audit-journal", () -> shell().show(AppShell.Section.AUDIT));
     }
 
-    /** Parcours du lot 3 seul (gestion de parc, design console) : utile pour la recette rapide. */
-    public void startLot3() {
-        try {
-            Files.createDirectories(dir);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-        add(() -> { });
-        add(() -> login("gestionnaire"));
-        add(() -> { });
-        add(() -> shot("02-tableau-de-bord"));
-        add(() -> shell().show(AppShell.Section.VEHICLES));
-        add(() -> shot("03-liste-vehicules"));
-        // lot 3 : gestion de parc
-        add(() -> shell().show(AppShell.Section.BOOKINGS));
-        add(() -> { });
-        add(() -> shot("40-reservations-planning"));
-        add(() -> find(ReservationsView.class).tab(1));
-        add(() -> shot("40b-reservations-a-valider"));
-        add(() -> find(ReservationsView.class).newForTest());
-        add(() -> { });
-        add(() -> shot("40c-nouvelle-reservation"));
-        add(() -> shell().closeSheet());
-        add(() -> shell().show(AppShell.Section.INCIDENTS));
-        add(() -> shot("41-sinistres"));
-        add(() -> find(IncidentsView.class).openFirstForTest());
-        add(() -> shot("41b-sinistre-detail"));
-        add(() -> shell().closeSheet());
-        add(() -> shell().show(AppShell.Section.FINES));
-        add(() -> shot("42-contraventions"));
-        add(() -> shell().show(AppShell.Section.PREVENTIVE));
-        add(() -> shot("43-entretien-preventif"));
-        add(() -> shell().show(AppShell.Section.ANALYTICS));
-        add(() -> { });
-        add(() -> shot("44-analyses-utilisation"));
-        add(() -> find(AnalyticsView.class).tab(1));
-        add(() -> { });
-        add(() -> shot("44b-analyses-cout-complet"));
-        add(() -> find(AnalyticsView.class).tab(2));
-        add(() -> { });
-        add(() -> shot("44c-analyses-renouvellement"));
-        add(() -> find(AnalyticsView.class).tab(3));
-        add(() -> { });
-        add(() -> shot("44d-analyses-conduite"));
+    /** Affiche un écran, le capture en clair, bascule en sombre, le capture, puis revient au clair. */
+    private void both(String name, Runnable show) {
+        add(show);
+        pause(400);
+        add(() -> shot(name + "-clair"));
         add(app::toggleTheme);
-        add(() -> find(AnalyticsView.class).tab(1));
-        add(() -> { });
-        add(() -> shot("44e-analyses-sombre"));
-        add(() -> shell().show(AppShell.Section.BOOKINGS));
-        add(() -> { });
-        add(() -> shot("40d-reservations-sombre"));
+        add(() -> shot(name + "-sombre"));
         add(app::toggleTheme);
-        add(() -> shell().show(AppShell.Section.OVERVIEW));
-        add(() -> { });
-        add(() -> shot("02c-tableau-de-bord-console"));
-        add(() -> app.showLogin(null));
-        add(() -> login("maintenance"));
-        add(() -> shell().show(AppShell.Section.STOCK));
-        add(() -> shot("45-magasin"));
-        add(Platform::exit);
-        next();
     }
+
 
     private void pause(long ms) {
         steps.add(done -> {

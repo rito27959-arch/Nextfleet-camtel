@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NexFleet · arrière-plan de l'icône adaptative (indigo plein) · généré par design-system/icone/scripts/exporter.py (ne pas retoucher à la main) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:name="fond"
+        android:pathData="M0,0 H108 V108 H0 Z"
+        android:fillColor="@color/nf_icone_fond" />
+</vector>

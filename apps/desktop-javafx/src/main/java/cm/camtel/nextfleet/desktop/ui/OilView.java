@@ -160,7 +160,7 @@ final class OilView extends ScrollPane {
         all.addAll(directions);
         for (String d : all) {
             ToggleButton b = new ToggleButton(d == null ? "Toutes les directions" : d,
-                    d == null ? Icons.stroke(Icons.BUILDING, 13, "-nf-muted") : null);
+                    d == null ? Icons.stroke(Icons.BUILDING, 13, "-nf-color-text-secondary") : null);
             b.getStyleClass().add("chip");
             b.setToggleGroup(g);
             b.setMinWidth(Region.USE_PREF_SIZE);

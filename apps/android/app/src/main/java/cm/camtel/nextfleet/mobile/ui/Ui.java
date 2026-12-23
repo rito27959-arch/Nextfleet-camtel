@@ -27,29 +27,29 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Boîte à outils d'interface NexFleet (Android, sans bibliothèque tierce), design v2 « Liquid Glass teinté » d'iOS 26
- * (docs/RECHERCHE_DESIGN_IOS26.md) : échelle typographique iOS par défaut (34/22/20/17/15/13), contenu sur surfaces
+ * Boîte à outils d'interface NexFleet (Android, sans bibliothèque tierce), couleurs et polices du design system
+ * « Haute tension » (via NfLegacy) : échelle typographique (34/22/20/17/15/13), contenu sur surfaces
  * opaques à grands rayons, verre teinté réservé à la navigation (barre d'onglets flottante, panneaux sur la carte),
- * capsules pour les contrôles, rayons concentriques, alertes iOS 26. « Réduire la transparence » rend tout opaque.
+ * capsules pour les contrôles, rayons concentriques, alertes en carte. « Réduire la transparence » rend tout opaque.
  */
 public final class Ui {
 
-    public static final int NAVY = 0xFF0B2447, BRAND = 0xFF0057B8, ACCENT = 0xFF0057B8, ACCENT_TEXT = 0xFF0057B8;
-    /** Charte CAMTEL (bleu ESTIMÉ, voir res/values/colors.xml) : bleu vif, cyan de signature, encre. */
-    public static final int BLUE_BRIGHT = 0xFF1F7AE0, SKY = 0xFF2BB3F3, INK = 0xFF061830;
-    public static final int BG = 0xFFF2F5FA, SURFACE = 0xFFFFFFFF, TEXT = 0xFF0A1B33, MUTED = 0xFF52617A, TERTIARY = 0xFF8A97AB;
-    public static final int FILL = 0x1F767680, SEPARATOR = 0x1F102434, RED = 0xFFE9152D, ORANGE = 0xFFC55300, GREEN = 0xFF008932;
-    public static final int BLUE = 0xFF1E6EF4;
-    /** Sélection teintée (bleu CAMTEL à 10 %) et ombre des panneaux de verre. */
-    public static final int SELECT = 0x1A0057B8;
-    /** Texte secondaire et accent sur verre : contraste ≥ 4,5:1 au pire cas (verre à 90 % sur fond noir). */
-    public static final int GLASS_MUTED = 0xFF525D66, GLASS_ACCENT = 0xFF0057B8;
+    /** Couleurs : jetons du design system « Haute tension » (thème clair), via {@link NfLegacy}. */
+    public static final int NAVY = NfLegacy.NIGHT, BRAND = NfLegacy.ACCENT, ACCENT = NfLegacy.ACCENT, ACCENT_TEXT = NfLegacy.ACCENT;
+    public static final int BLUE_BRIGHT = NfLegacy.ACCENT, SKY = NfLegacy.INFO, INK = NfLegacy.TEXT;
+    public static final int BG = NfLegacy.BACKGROUND, SURFACE = NfLegacy.SURFACE, TEXT = NfLegacy.TEXT, MUTED = NfLegacy.MUTED, TERTIARY = NfLegacy.TERTIARY;
+    public static final int FILL = NfLegacy.SEPARATOR, SEPARATOR = NfLegacy.SEPARATOR, RED = NfLegacy.DANGER, ORANGE = NfLegacy.WARNING, GREEN = NfLegacy.SUCCESS;
+    public static final int BLUE = NfLegacy.ACCENT;
+    /** Sélection teintée et conteneur d'action. */
+    public static final int SELECT = NfLegacy.ACCENT_CONTAINER;
+    /** Texte secondaire et accent sur surface. */
+    public static final int GLASS_MUTED = NfLegacy.MUTED, GLASS_ACCENT = NfLegacy.ACCENT;
     /** Espace réservé sous le contenu pour la barre d'onglets flottante. */
     public static final float TAB_CLEARANCE = 112;
 
     private static volatile boolean opaque;
 
-    /** Réglage « Réduire la transparence » (équivalent du réglage d'accessibilité d'Apple). */
+    /** Réglage « Réduire la transparence » (réglage d'accessibilité de l'application). */
     public static boolean opaque() {
         return opaque;
     }
@@ -154,17 +154,17 @@ public final class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = column(c, 8);
         GradientDrawable g = rounded(c, SURFACE, 22);
-        g.setStroke(1, 0x12102434);
+        g.setStroke(1, NfLegacy.SEPARATOR);
         l.setBackground(g);
         l.setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 16));
         l.setElevation(dp(c, 1.5f));
         return l;
     }
 
-    /** Fond doux des écrans (dégradé très léger, comme les fonds d'iOS 26) : le verre se lit dessus. */
+    /** Fond doux des écrans (dégradé très léger, papier mat) : le verre se lit dessus. */
     public static GradientDrawable backdrop() {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFFF4F5F7, 0xFFF4F5F7, 0xFFF1F3F5});   // v3 : base neutre, la couleur va au sens
+                new int[]{NfLegacy.BACKGROUND, NfLegacy.BACKGROUND, NfLegacy.BACKGROUND});   // papier crème mat (pas de dégradé)
         return g;
     }
 
@@ -174,19 +174,19 @@ public final class Ui {
      */
     public static GradientDrawable glass(Context c, float radiusDp) {
         GradientDrawable g = opaque ? new GradientDrawable() :
-                new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF2FFFFFF, 0xE6FFFFFF});
+                new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{NfLegacy.SURFACE, NfLegacy.SURFACE});
         if (opaque) g.setColor(SURFACE);
         g.setCornerRadius(dp(c, radiusDp));
-        g.setStroke(Math.max(1, dp(c, 0.7f)), 0x1A102434);
+        g.setStroke(Math.max(1, dp(c, 0.7f)), NfLegacy.SEPARATOR);
         return g;
     }
 
-    /** Groupe de lignes iOS (« inset grouped ») : carte de rayon 22, séparateurs alignés sur le texte. */
+    /** Groupe de lignes : carte de rayon 22, séparateurs alignés sur le texte. */
     public static LinearLayout group(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = rounded(c, SURFACE, 22);
-        g.setStroke(1, 0x12102434);
+        g.setStroke(1, NfLegacy.SEPARATOR);
         l.setBackground(g);
         l.setClipToOutline(true);
         l.setElevation(dp(c, 1));
@@ -220,7 +220,7 @@ public final class Ui {
     /** Bloc gris arrondi qui « respire » pendant un chargement (forme du contenu attendu, jamais un texte d'attente). */
     public static View skeleton(Context c, int heightDp, float radiusDp) {
         View v = new View(c);
-        v.setBackground(rounded(c, 0x14102434, radiusDp));
+        v.setBackground(rounded(c, NfLegacy.SUNKEN, radiusDp));
         v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, heightDp)));
         v.setContentDescription("Chargement");
         if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
@@ -261,9 +261,9 @@ public final class Ui {
         String when = java.time.format.DateTimeFormatter.ofPattern("d MMM 'à' HH:mm", java.util.Locale.FRANCE)
                 .format(java.time.Instant.ofEpochMilli(since).atZone(java.time.ZoneId.of("Africa/Douala")));
         TextView t = text(c, "Hors connexion · données du " + when + ". Elles se mettront à jour dès le retour du réseau.",
-                13, 0xFF8A3B00, NexFleetApp.get().semibold());
+                13, NfLegacy.WARNING_ON_CONTAINER, NexFleetApp.get().semibold());
         t.setPadding(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 10));
-        t.setBackground(rounded(c, 0x26FF9500, 14));
+        t.setBackground(rounded(c, NfLegacy.WARNING_CONTAINER, 14));
         return t;
     }
 
@@ -321,23 +321,17 @@ public final class Ui {
         b.setPadding(dp(c, 22), 0, dp(c, 22), 0);
         int bg, fg;
         switch (style) {
-            case FILLED: bg = ACCENT; fg = Color.WHITE; break;
-            case TINTED: bg = 0x1A0057B8; fg = ACCENT_TEXT; break;
-            case GRAY: bg = FILL; fg = TEXT; break;
-            case ON_DARK: bg = Color.WHITE; fg = NAVY; break;
-            case GLASS: bg = 0x2EFFFFFF; fg = Color.WHITE; break;
+            case FILLED: bg = NfLegacy.MANDARINE; fg = NfLegacy.ON_MANDARINE; break;
+            case TINTED: bg = NfLegacy.ACCENT_CONTAINER; fg = NfLegacy.ON_ACCENT_CONTAINER; break;
+            case GRAY: bg = NfLegacy.SUNKEN; fg = TEXT; break;
+            case ON_DARK: bg = NfLegacy.SURFACE; fg = TEXT; break;
+            case GLASS: bg = NfLegacy.SURFACE; fg = TEXT; break;
             default: bg = Color.TRANSPARENT; fg = ACCENT_TEXT;
         }
         b.setTextColor(fg);
-        // iOS 26 : boutons en capsules ; l'action principale est la seule pleine de l'écran
+        // boutons en capsules ; l'action principale est la seule pleine de l'écran
         android.graphics.drawable.Drawable fillBg = rounded(c, bg, 999);
-        if (style == Style.FILLED) {   // action principale : dégradé bleu CAMTEL
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1A6FD6, ACCENT});
-            g.setCornerRadius(dp(c, 999));
-            fillBg = g;
-        }
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), fillBg, rounded(c, Color.BLACK, 999)));
-        if (style == Style.FILLED) b.setElevation(dp(c, 2));
         b.setOnClickListener(onClick);
         Motion.pressable(b);
         return b;
@@ -347,6 +341,14 @@ public final class Ui {
 
     /** Ajoute aux marges intérieures de la vue la taille des barres système et du clavier. */
     public static void applyInsets(View root, boolean top, boolean bottom) {
+        if (top && root.getContext() instanceof Activity) {
+            // icônes de barre d'état lisibles sur le fond du thème (clair : foncées ; sombre : claires)
+            Activity a = (Activity) root.getContext();
+            androidx.core.view.WindowInsetsControllerCompat w =
+                    androidx.core.view.WindowCompat.getInsetsController(a.getWindow(), a.getWindow().getDecorView());
+            w.setAppearanceLightStatusBars(!NfLegacy.IS_DARK);
+            w.setAppearanceLightNavigationBars(!NfLegacy.IS_DARK);
+        }
         final int l = root.getPaddingLeft(), t = root.getPaddingTop(), r = root.getPaddingRight(), b = root.getPaddingBottom();
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int it, ib, il, ir;
@@ -390,7 +392,7 @@ public final class Ui {
     }
 
     /**
-     * Alerte iOS 26 : carte de rayon 28, titre gras, message, boutons capsules concentriques (Annuler à gauche en gris,
+     * Alerte : carte de rayon 28, titre gras, message, boutons capsules concentriques (Annuler à gauche en gris,
      * action à droite, pleine ou rouge si destructive). Fermeture par le bouton retour = Annuler.
      */
     public static void alert(Activity a, String title, String message, String cancel, String action, boolean destructive, Runnable onAction) {
@@ -398,7 +400,7 @@ public final class Ui {
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout card = column(a, 8);
         card.setPadding(dp(a, 22), dp(a, 22), dp(a, 22), dp(a, 16));
-        card.setBackground(rounded(a, 0xFAFAFBFC, 28));
+        card.setBackground(rounded(a, NfLegacy.SURFACE, 28));
         TextView t = text(a, title, 18, TEXT, NexFleetApp.get().semibold());
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         card.addView(t, matchWrap());

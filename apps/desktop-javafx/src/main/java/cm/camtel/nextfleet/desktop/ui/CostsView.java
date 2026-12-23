@@ -66,10 +66,10 @@ final class CostsView extends ScrollPane {
         BigDecimal workshop = c.maintenanceXaf().add(c.oilXaf());
         String consumed = c.budgetXaf().signum() > 0
                 ? c.totalXaf().multiply(BigDecimal.valueOf(100)).divide(c.budgetXaf(), 0, RoundingMode.HALF_UP) + " %" : "—";
-        Node tiles = Views.tiles(Views.tile(Ui.compactXaf(c.totalXaf()), "Dépense totale " + c.year(), "summary-ok"),
-                Views.tile(Ui.compactXaf(c.fuelXaf()), "Carburant · " + Views.liters(c.liters()), "summary-soon"),
-                Views.tile(Ui.compactXaf(workshop), "Atelier et vidanges", "summary-expire"),
-                Views.tile(consumed, c.budgetXaf().signum() > 0 ? "du budget (" + Ui.compactXaf(c.budgetXaf()) + ")" : "Aucun budget importé", "summary-ok"));
+        Node tiles = Views.tiles(Views.tile(Ui.compactXaf(c.totalXaf()), "FCFA", "Dépense totale " + c.year(), "summary-ok"),
+                Views.tile(Ui.compactXaf(c.fuelXaf()), "FCFA", "Carburant · " + Views.liters(c.liters()), "summary-ok"),
+                Views.tile(Ui.compactXaf(workshop), "FCFA", "Atelier et vidanges", "summary-ok"),
+                Views.tile(consumed, c.budgetXaf().signum() > 0 ? "Part du budget consommée · " + Ui.compactXaf(c.budgetXaf()) + " FCFA" : "Aucun budget importé", "summary-ok"));
         List<Node> nodes = new ArrayList<>(List.of(header(), tiles));
         if (c.totalXaf().signum() == 0 && c.budgetXaf().signum() == 0) {
             nodes.add(Ui.statePanel(Icons.CHART, "Aucune dépense en " + c.year(),

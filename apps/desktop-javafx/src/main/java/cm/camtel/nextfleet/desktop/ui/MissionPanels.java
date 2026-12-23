@@ -29,10 +29,7 @@ final class MissionPanels {
     private MissionPanels() { }
 
     static Label statusPill(MissionStatus s) {
-        Label l = Ui.label(s.label, "pill", "pill-" + s.tone);
-        javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(3.5);
-        dot.getStyleClass().add("dot-" + s.tone);
-        l.setGraphic(dot);
+        Label l = Jetons.puce(s.label, s.tone);
         l.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         return l;
     }
@@ -91,7 +88,7 @@ final class MissionPanels {
         Label l = Ui.label(text, "footnote");
         l.setWrapText(true);
         HBox.setHgrow(l, Priority.ALWAYS);
-        HBox h = new HBox(10, Icons.stroke(Icons.SHIELD, 18, "-nf-blue-text"), l);
+        HBox h = new HBox(10, Icons.stroke(Icons.SHIELD, 18, "-nf-color-status-info-content"), l);
         h.getStyleClass().add("privacy-note");
         return h;
     }

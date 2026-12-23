@@ -13,6 +13,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -52,7 +53,7 @@ public final class DriversView extends ScrollPane {
         search.getStyleClass().add("search-field");
         search.setPrefWidth(300);
         search.setAccessibleText("Rechercher un conducteur");
-        StackPane sbox = new StackPane(search, Icons.stroke(Icons.SEARCH, 16, "-nf-muted"));
+        StackPane sbox = new StackPane(search, Icons.stroke(Icons.SEARCH, 16, "-nf-color-text-secondary"));
         StackPane.setAlignment(sbox.getChildren().get(1), Pos.CENTER_LEFT);
         sbox.getChildren().get(1).setTranslateX(12);
         sbox.getChildren().get(1).setMouseTransparent(true);
@@ -100,6 +101,17 @@ public final class DriversView extends ScrollPane {
         FlowPane grid = new FlowPane(16, 16);
         int i = 0;
         for (Driver d : drivers) grid.getChildren().add(card(d, i++));
+        // colonnes égales qui remplissent la largeur (pas de vide à droite) : autant de cartes de 280 px au moins que possible
+        grid.widthProperty().addListener((o, a, w) -> {
+            double width = w.doubleValue();
+            int n = Math.max(1, (int) Math.floor((width + 16) / (280 + 16)));
+            double cw = Math.floor((width - 16 * (n - 1)) / n) - 1;
+            for (Node c : grid.getChildren()) if (c instanceof Region r) {
+                r.setPrefWidth(cw);
+                r.setMinWidth(cw);
+                r.setMaxWidth(cw);
+            }
+        });
         Label count = Ui.label(drivers.size() + " conducteur" + (drivers.size() > 1 ? "s" : ""), "muted", "t-12");
         body.getChildren().setAll(count, grid);
         Motion.stagger(grid.getChildren());
@@ -131,7 +143,7 @@ public final class DriversView extends ScrollPane {
         }
         VBox card = new VBox(14, top, Ui.divider(), rows);
         if (shell != null && !gateway.isDemo() && shell.session().can(cm.camtel.nextfleet.domain.security.Permission.DRIVER_WRITE)) {
-            javafx.scene.control.Button edit = new javafx.scene.control.Button(null, Icons.stroke(Icons.PENCIL, 14, "-nf-muted"));
+            javafx.scene.control.Button edit = new javafx.scene.control.Button(null, Icons.stroke(Icons.PENCIL, 14, "-nf-color-text-secondary"));
             edit.getStyleClass().add("btn-plain");
             edit.setAccessibleText("Modifier ou archiver " + d.fullName());
             edit.setTooltip(new javafx.scene.control.Tooltip("Modifier ou archiver"));
@@ -156,7 +168,7 @@ public final class DriversView extends ScrollPane {
 
     private static Node row(String icon, String caption, String value, Node trailing) {
         VBox kv = new VBox(1, Ui.label(caption, "kv-caption"), Ui.label(value, "kv-value"));
-        HBox h = new HBox(10, Icons.stroke(icon, 16, "-nf-muted"), kv, Ui.spacer());
+        HBox h = new HBox(10, Icons.stroke(icon, 16, "-nf-color-text-secondary"), kv, Ui.spacer());
         if (trailing != null) h.getChildren().add(trailing);
         h.setAlignment(Pos.CENTER_LEFT);
         return h;

@@ -1,0 +1,1417 @@
+{
+  "$description": "NexFleet — direction 03 « Haute tension » : jetons indépendants du thème.",
+  "$extensions": {
+    "cm.camtel.nexfleet": {
+      "direction": "haute-tension",
+      "statut": "retenue",
+      "titre": "03 · Haute tension",
+      "avertissement": "Direction retenue pour Android et bureau. Discipline : mandarine jamais en texte (aplat uniquement), une seule surface citron par écran, écran de conduite forcé en « Nuit », aucune animation pendant la conduite."
+    }
+  },
+  "palette": {
+    "$type": "color",
+    "$description": "Direction 03 « Haute tension » : aplats saturés sur papier crème. Seul endroit où figurent des couleurs littérales. Aucune couleur officielle CAMTEL (seul le logo porte la marque).",
+    "papier": {
+      "creme": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9843,
+            0.9569,
+            0.9098
+          ],
+          "hex": "#FBF4E8"
+        },
+        "$description": "Crème, fond."
+      },
+      "creme-fonce": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.949,
+            0.9098,
+            0.8392
+          ],
+          "hex": "#F2E8D6"
+        },
+        "$description": "Crème enfoncée (zones en creux)."
+      },
+      "blanc": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1,
+            1,
+            1
+          ],
+          "hex": "#FFFFFF"
+        }
+      }
+    },
+    "encre": {
+      "600": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4157,
+            0.3765,
+            0.3373
+          ],
+          "hex": "#6A6056"
+        },
+        "$description": "Encre tertiaire."
+      },
+      "700": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3686,
+            0.3333,
+            0.298
+          ],
+          "hex": "#5E554C"
+        },
+        "$description": "Encre secondaire (6,67:1 sur crème)."
+      },
+      "1000": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0902,
+            0.0706,
+            0.0549
+          ],
+          "hex": "#17120E"
+        },
+        "$description": "Encre."
+      },
+      "surface-nuit": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1333,
+            0.1059,
+            0.0863
+          ],
+          "hex": "#221B16"
+        },
+        "$description": "Surface sombre chaude."
+      },
+      "elevee-nuit": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1765,
+            0.1451,
+            0.1216
+          ],
+          "hex": "#2D251F"
+        }
+      },
+      "profond": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0549,
+            0.0431,
+            0.0314
+          ],
+          "hex": "#0E0B08"
+        }
+      },
+      "sable": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8118,
+            0.7686,
+            0.7137
+          ],
+          "hex": "#CFC4B6"
+        }
+      },
+      "sable-2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6392,
+            0.5922,
+            0.5412
+          ],
+          "hex": "#A3978A"
+        }
+      }
+    },
+    "indigo": {
+      "500": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2275,
+            0.1216,
+            0.8196
+          ],
+          "hex": "#3A1FD1"
+        },
+        "$description": "Indigo, primaire."
+      },
+      "600": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1647,
+            0.0706,
+            0.6588
+          ],
+          "hex": "#2A12A8"
+        },
+        "$description": "Indigo appuyé."
+      },
+      "pale": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8941,
+            0.8706,
+            1
+          ],
+          "hex": "#E4DEFF"
+        }
+      },
+      "lavande": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6627,
+            0.6118,
+            1
+          ],
+          "hex": "#A99CFF"
+        },
+        "$description": "Lavande : texte secondaire de nuit (7,82:1 sur Nuit)."
+      },
+      "lavande-pale": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7882,
+            0.7529,
+            1
+          ],
+          "hex": "#C9C0FF"
+        }
+      }
+    },
+    "nuit": {
+      "fond": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0706,
+            0.0392,
+            0.2392
+          ],
+          "hex": "#120A3D"
+        },
+        "$description": "Nuit : fond du mode conduite."
+      },
+      "surface": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1059,
+            0.0627,
+            0.2941
+          ],
+          "hex": "#1B104B"
+        }
+      },
+      "carte": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1647,
+            0.1098,
+            0.5412
+          ],
+          "hex": "#2A1C8A"
+        },
+        "$description": "Carte indigo du mode conduite."
+      }
+    },
+    "mandarine": {
+      "500": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1,
+            0.3529,
+            0.1216
+          ],
+          "hex": "#FF5A1F"
+        },
+        "$description": "Mandarine : aplat d’action. JAMAIS en texte sur crème (2,85:1)."
+      },
+      "nuit": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1,
+            0.502,
+            0.2824
+          ],
+          "hex": "#FF8048"
+        },
+        "$description": "Mandarine éclaircie pour la pilule de conduite (encre dessus 7,47:1 ; la #FF5A1F ne fait que 5,96:1)."
+      }
+    },
+    "citron": {
+      "500": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8902,
+            1,
+            0.2314
+          ],
+          "hex": "#E3FF3B"
+        },
+        "$description": "Citron : « regarde ici », une seule surface par écran."
+      }
+    },
+    "rose": {
+      "500": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1,
+            0.702,
+            0.851
+          ],
+          "hex": "#FFB3D9"
+        },
+        "$description": "Rose, secondaire."
+      },
+      "alerte": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9529,
+            0.7255,
+            0.8078
+          ],
+          "hex": "#F3B9CE"
+        },
+        "$description": "Rose du conteneur d’alerte (ajusté pour le daltonisme)."
+      }
+    },
+    "alerte": {
+      "500": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7686,
+            0.1176,
+            0.2275
+          ],
+          "hex": "#C41E3A"
+        },
+        "$description": "Alerte (5,34:1 sur crème)."
+      },
+      "corail": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9647,
+            0.4275,
+            0.4824
+          ],
+          "hex": "#F66D7B"
+        }
+      },
+      "bordeaux": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2667,
+            0.0275,
+            0.1098
+          ],
+          "hex": "#44071C"
+        }
+      }
+    },
+    "statut": {
+      "vert": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0706,
+            0.4902,
+            0.3804
+          ],
+          "hex": "#127D61"
+        }
+      },
+      "vert-pale": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.698,
+            0.9098,
+            0.6784
+          ],
+          "hex": "#B2E8AD"
+        }
+      },
+      "brun": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2471,
+            0.1294,
+            0.0039
+          ],
+          "hex": "#3F2101"
+        }
+      },
+      "bleuet": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7098,
+            0.7294,
+            0.9608
+          ],
+          "hex": "#B5BAF5"
+        }
+      },
+      "menthe": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4549,
+            0.9255,
+            0.7294
+          ],
+          "hex": "#74ECBA"
+        }
+      },
+      "vert-nuit": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1176,
+            0.3059,
+            0.2588
+          ],
+          "hex": "#1E4E42"
+        }
+      },
+      "abricot": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9961,
+            0.702,
+            0.4784
+          ],
+          "hex": "#FEB37A"
+        }
+      },
+      "brun-nuit": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.451,
+            0.2353,
+            0.0706
+          ],
+          "hex": "#733C12"
+        }
+      },
+      "pervenche": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6275,
+            0.5922,
+            0.9569
+          ],
+          "hex": "#A097F4"
+        }
+      },
+      "indigo-nuit": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2078,
+            0.1608,
+            0.502
+          ],
+          "hex": "#352980"
+        }
+      }
+    },
+    "carte": {
+      "terre-clair": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9255,
+            0.9098,
+            1
+          ],
+          "hex": "#ECE8FF"
+        },
+        "$description": "Fond de carte lavande pâle."
+      },
+      "eau-clair": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.749,
+            0.902,
+            0.9412
+          ],
+          "hex": "#BFE6F0"
+        }
+      },
+      "terre-sombre": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1216,
+            0.0941,
+            0.2196
+          ],
+          "hex": "#1F1838"
+        }
+      },
+      "eau-sombre": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0706,
+            0.1882,
+            0.2902
+          ],
+          "hex": "#12304A"
+        }
+      },
+      "route-sombre": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2275,
+            0.1882,
+            0.3451
+          ],
+          "hex": "#3A3058"
+        }
+      }
+    },
+    "alpha": {
+      "encre-12": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0902,
+            0.0706,
+            0.0549
+          ],
+          "hex": "#17120E",
+          "alpha": 0.12
+        }
+      },
+      "encre-50": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0902,
+            0.0706,
+            0.0549
+          ],
+          "hex": "#17120E",
+          "alpha": 0.5
+        }
+      },
+      "noir-50": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "hex": "#000000",
+          "alpha": 0.5
+        }
+      },
+      "noir-60": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "hex": "#000000",
+          "alpha": 0.6
+        }
+      },
+      "creme-14": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9843,
+            0.9569,
+            0.9098
+          ],
+          "hex": "#FBF4E8",
+          "alpha": 0.14
+        }
+      },
+      "encre-10": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0902,
+            0.0706,
+            0.0549
+          ],
+          "hex": "#17120E",
+          "alpha": 0.1
+        }
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "text": {
+        "$value": [
+          "NF Inter",
+          "Inter",
+          "system-ui",
+          "sans-serif"
+        ],
+        "$description": "Inter (OFL-1.1), interface et texte courant. Instances statiques embarquées.",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "android": "SansSerif",
+            "javafx": "System",
+            "faces": [
+              {
+                "poids": 400,
+                "fichier": "polices/nf_inter_regular.ttf",
+                "android": "nf_inter_regular",
+                "javafx": {
+                  "famille": "NF Inter",
+                  "gras": false,
+                  "nom": "NF Inter Regular"
+                }
+              },
+              {
+                "poids": 500,
+                "fichier": "polices/nf_inter_medium.ttf",
+                "android": "nf_inter_medium",
+                "javafx": {
+                  "famille": "NF Inter Medium",
+                  "gras": false,
+                  "nom": "NF Inter Medium"
+                }
+              },
+              {
+                "poids": 600,
+                "fichier": "polices/nf_inter_semibold.ttf",
+                "android": "nf_inter_semibold",
+                "javafx": {
+                  "famille": "NF Inter SemiBold",
+                  "gras": false,
+                  "nom": "NF Inter SemiBold"
+                }
+              },
+              {
+                "poids": 700,
+                "fichier": "polices/nf_inter_bold.ttf",
+                "android": "nf_inter_bold",
+                "javafx": {
+                  "famille": "NF Inter",
+                  "gras": true,
+                  "nom": "NF Inter Bold"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "display": {
+        "$value": [
+          "NF Bricolage Condensed",
+          "Bricolage Grotesque",
+          "Arial Narrow",
+          "sans-serif"
+        ],
+        "$description": "Bricolage Grotesque (OFL-1.1), largeur 75 % : affiches, titres, chiffres héros.",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "android": "SansSerif",
+            "javafx": "System",
+            "faces": [
+              {
+                "poids": 700,
+                "fichier": "polices/nf_bricolage_condensed_bold.ttf",
+                "android": "nf_bricolage_condensed_bold",
+                "javafx": {
+                  "famille": "NF Bricolage Condensed",
+                  "gras": true,
+                  "nom": "NF Bricolage Condensed Bold"
+                }
+              },
+              {
+                "poids": 800,
+                "fichier": "polices/nf_bricolage_condensed_extrabold.ttf",
+                "android": "nf_bricolage_condensed_extrabold",
+                "javafx": {
+                  "famille": "NF Bricolage Condensed ExtraBold",
+                  "gras": false,
+                  "nom": "NF Bricolage Condensed ExtraBold"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "mono": {
+        "$value": [
+          "ui-monospace",
+          "DejaVu Sans Mono",
+          "Menlo",
+          "Consolas",
+          "monospace"
+        ],
+        "$description": "Plaques et identifiants : chasse fixe système (aucune police mono dans la direction).",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "android": "Monospace",
+            "javafx": "Monospaced"
+          }
+        }
+      }
+    },
+    "weight": {
+      "$type": "fontWeight",
+      "regular": {
+        "$value": 400
+      },
+      "medium": {
+        "$value": 500
+      },
+      "semibold": {
+        "$value": 600
+      },
+      "bold": {
+        "$value": 700
+      },
+      "extrabold": {
+        "$value": 800
+      }
+    }
+  },
+  "typography": {
+    "$type": "typography",
+    "$description": "Échelle de la direction : 13 · 15 · 17 · 22 · 30 · 46 · 72 · 96 · 150 (+ étiquette 14).",
+    "display-large": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 96,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.extrabold}",
+        "letterSpacing": {
+          "value": -2,
+          "unit": "px"
+        },
+        "lineHeight": 1.1
+      },
+      "$description": "Affiche, chiffre de tuile."
+    },
+    "display": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 72,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.extrabold}",
+        "letterSpacing": {
+          "value": -1.5,
+          "unit": "px"
+        },
+        "lineHeight": 1.1
+      }
+    },
+    "headline": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 46,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.bold}",
+        "letterSpacing": {
+          "value": -1,
+          "unit": "px"
+        },
+        "lineHeight": 1.1
+      },
+      "$description": "Titre éditorial (« Lundi matin, 07:42 »)."
+    },
+    "title-large": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 30,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.bold}",
+        "letterSpacing": {
+          "value": -0.5,
+          "unit": "px"
+        },
+        "lineHeight": 1.15
+      }
+    },
+    "title": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 22,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.bold}",
+        "letterSpacing": {
+          "value": -0.2,
+          "unit": "px"
+        },
+        "lineHeight": 1.27
+      }
+    },
+    "body-large": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 17,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.medium}",
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.47
+      }
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.medium}",
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.47
+      },
+      "$description": "Corps : Inter 500."
+    },
+    "label": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 14,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.bold}",
+        "letterSpacing": {
+          "value": 0.1,
+          "unit": "px"
+        },
+        "lineHeight": 1.29
+      },
+      "$description": "Étiquette : Inter 700."
+    },
+    "caption": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.medium}",
+        "letterSpacing": {
+          "value": 0.1,
+          "unit": "px"
+        },
+        "lineHeight": 1.38
+      }
+    },
+    "numeric": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 17,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.semibold}",
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.41
+      },
+      "$description": "Chiffres tabulaires (montants, kilométrages).",
+      "$extensions": {
+        "cm.camtel.nexfleet": {
+          "fontFeatures": [
+            "tnum",
+            "lnum"
+          ]
+        }
+      }
+    },
+    "plate": {
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": {
+          "value": 18,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.bold}",
+        "letterSpacing": {
+          "value": 1,
+          "unit": "px"
+        },
+        "lineHeight": 1.33
+      },
+      "$description": "Plaques d’immatriculation."
+    },
+    "driving": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 34,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.extrabold}",
+        "letterSpacing": {
+          "value": -0.5,
+          "unit": "px"
+        },
+        "lineHeight": 1.12
+      },
+      "$description": "Instruction de conduite."
+    },
+    "hero": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 96,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.extrabold}",
+        "letterSpacing": {
+          "value": -2,
+          "unit": "px"
+        },
+        "lineHeight": 1.1
+      },
+      "$description": "Chiffre héros d’une tuile (bento).",
+      "$extensions": {
+        "cm.camtel.nexfleet": {
+          "fontFeatures": [
+            "tnum",
+            "lnum"
+          ]
+        }
+      }
+    },
+    "speed": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 150,
+          "unit": "px"
+        },
+        "fontWeight": "{font.weight.extrabold}",
+        "letterSpacing": {
+          "value": -4,
+          "unit": "px"
+        },
+        "lineHeight": 1.1
+      },
+      "$description": "Vitesse en conduite (Bricolage condensé).",
+      "$extensions": {
+        "cm.camtel.nexfleet": {
+          "fontFeatures": [
+            "tnum",
+            "lnum"
+          ]
+        }
+      }
+    }
+  },
+  "space": {
+    "0": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "1": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "2": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "3": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "4": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "5": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "6": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "8": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    },
+    "10": {
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      }
+    },
+    "12": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "16": {
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      }
+    },
+    "$type": "dimension",
+    "$description": "Base 4."
+  },
+  "radius": {
+    "$type": "dimension",
+    "none": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "sm": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$description": "Rayon de la direction (20)."
+    },
+    "xl": {
+      "$value": {
+        "value": 30,
+        "unit": "px"
+      },
+      "$description": "Rayon de la direction (30)."
+    },
+    "xxl": {
+      "$value": {
+        "value": 38,
+        "unit": "px"
+      },
+      "$description": "Rayon de la direction (38)."
+    },
+    "full": {
+      "$value": {
+        "value": 999,
+        "unit": "px"
+      },
+      "$description": "Pilules (actions)."
+    },
+    "tile": {
+      "$description": "Coins asymétriques des tuiles (28/28/80/28).",
+      "top-start": {
+        "$value": {
+          "value": 28,
+          "unit": "px"
+        }
+      },
+      "top-end": {
+        "$value": "{radius.tile.top-start}"
+      },
+      "bottom-end": {
+        "$value": {
+          "value": 80,
+          "unit": "px"
+        }
+      },
+      "bottom-start": {
+        "$value": "{radius.tile.top-start}"
+      }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "target": {
+      "standard": {
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        },
+        "$description": "Cible minimale (≥ 48 dp)."
+      },
+      "field": {
+        "$value": {
+          "value": 64,
+          "unit": "px"
+        },
+        "$description": "Actions de mission (64 à 80 dp)."
+      },
+      "driving": {
+        "$value": {
+          "value": 76,
+          "unit": "px"
+        },
+        "$description": "Pilules de conduite (76 dp)."
+      }
+    },
+    "icon": {
+      "sm": {
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "md": {
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        }
+      },
+      "lg": {
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        }
+      },
+      "xl": {
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        }
+      }
+    },
+    "border": {
+      "hairline": {
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        }
+      },
+      "focus": {
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        }
+      }
+    }
+  },
+  "elevation": {
+    "0": {
+      "$value": {
+        "color": "{color.shadow}",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "1": {
+      "$value": {
+        "color": "{color.shadow}",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 1,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 2,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "2": {
+      "$value": {
+        "color": "{color.shadow}",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 6,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 16,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "3": {
+      "$value": {
+        "color": "{color.shadow}",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 16,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 40,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    },
+    "$type": "shadow",
+    "$description": "Aplats mats : ombres discrètes, la couleur fait la profondeur."
+  },
+  "material": {
+    "glass": {
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 0,
+          "unit": "px"
+        },
+        "$description": "Pas de verre dans cette direction (aplats mats)."
+      }
+    }
+  },
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "instant": {
+        "$value": {
+          "value": 90,
+          "unit": "ms"
+        }
+      },
+      "short": {
+        "$value": {
+          "value": 160,
+          "unit": "ms"
+        }
+      },
+      "medium": {
+        "$value": {
+          "value": 280,
+          "unit": "ms"
+        }
+      },
+      "long": {
+        "$value": {
+          "value": 450,
+          "unit": "ms"
+        }
+      },
+      "extra-long": {
+        "$value": {
+          "value": 700,
+          "unit": "ms"
+        },
+        "$description": "Compteurs qui « roulent »."
+      }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "standard": {
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      },
+      "decelerate": {
+        "$value": [
+          0.05,
+          0.7,
+          0.1,
+          1
+        ]
+      },
+      "accelerate": {
+        "$value": [
+          0.3,
+          0,
+          0.8,
+          0.15
+        ]
+      },
+      "emphasized": {
+        "$value": [
+          0.3,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "spring": {
+      "$type": "number",
+      "$description": "Ressorts (amortissement ≈ 0,8) pour feuilles et tuiles. Désactivés en conduite et si « animations réduites ».",
+      "standard": {
+        "damping-ratio": {
+          "$value": 0.8
+        },
+        "stiffness": {
+          "$value": 380
+        }
+      },
+      "gentle": {
+        "damping-ratio": {
+          "$value": "{motion.spring.standard.damping-ratio}"
+        },
+        "stiffness": {
+          "$value": 200
+        }
+      },
+      "snappy": {
+        "damping-ratio": {
+          "$value": "{motion.spring.standard.damping-ratio}"
+        },
+        "stiffness": {
+          "$value": 1400
+        }
+      }
+    }
+  },
+  "status": {
+    "$description": "Formes des invariants : ● conforme, ◆ attention, ▲ alerte, ■ information. Chemins SVG 24×24.",
+    "success": {
+      "$extensions": {
+        "cm.camtel.nexfleet": {
+          "libelle": "Conforme",
+          "forme": "cercle",
+          "glyphe": "●",
+          "svg": "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z"
+        }
+      }
+    },
+    "warning": {
+      "$extensions": {
+        "cm.camtel.nexfleet": {
+          "libelle": "Attention",
+          "forme": "losange",
+          "glyphe": "◆",
+          "svg": "M12 1L23 12L12 23L1 12z"
+        }
+      }
+    },
+    "danger": {
+      "$extensions": {
+        "cm.camtel.nexfleet": {
+          "libelle": "Alerte",
+          "forme": "triangle",
+          "glyphe": "▲",
+          "svg": "M12 2L23 21H1z"
+        }
+      }
+    },
+    "info": {
+      "$extensions": {
+        "cm.camtel.nexfleet": {
+          "libelle": "Information",
+          "forme": "carré",
+          "glyphe": "■",
+          "svg": "M4 4H20V20H4z"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,377 @@
+/* FICHIER GÉNÉRÉ — NE PAS MODIFIER À LA MAIN.
+ * Source : design-system/directions/haute-tension/*.tokens.json (W3C DTCG 2025.10)
+ * Régénérer : node design-system/scripts/generer.mjs
+ */
+@font-face { font-family: "NF Inter"; font-weight: 400; font-style: normal; font-display: block; src: url("polices/nf_inter_regular.ttf") format("truetype"); }
+@font-face { font-family: "NF Inter"; font-weight: 500; font-style: normal; font-display: block; src: url("polices/nf_inter_medium.ttf") format("truetype"); }
+@font-face { font-family: "NF Inter"; font-weight: 600; font-style: normal; font-display: block; src: url("polices/nf_inter_semibold.ttf") format("truetype"); }
+@font-face { font-family: "NF Inter"; font-weight: 700; font-style: normal; font-display: block; src: url("polices/nf_inter_bold.ttf") format("truetype"); }
+@font-face { font-family: "NF Bricolage Condensed"; font-weight: 700; font-style: normal; font-display: block; src: url("polices/nf_bricolage_condensed_bold.ttf") format("truetype"); }
+@font-face { font-family: "NF Bricolage Condensed"; font-weight: 800; font-style: normal; font-display: block; src: url("polices/nf_bricolage_condensed_extrabold.ttf") format("truetype"); }
+/* Thème clair par défaut ; sombre via [data-theme="dark"] ou la préférence système (sauf [data-theme="light"]). */
+:root {
+  --nf-space-0: 0px;
+  --nf-space-1: 4px;
+  --nf-space-2: 8px;
+  --nf-space-3: 12px;
+  --nf-space-4: 16px;
+  --nf-space-5: 20px;
+  --nf-space-6: 24px;
+  --nf-space-8: 32px;
+  --nf-space-10: 40px;
+  --nf-space-12: 48px;
+  --nf-space-16: 64px;
+  --nf-radius-none: 0px;
+  --nf-radius-sm: 8px;
+  --nf-radius-md: 14px;
+  --nf-radius-lg: 20px;
+  --nf-radius-xl: 30px;
+  --nf-radius-xxl: 38px;
+  --nf-radius-full: 999px;
+  --nf-radius-tile-top-start: 28px;
+  --nf-radius-tile-top-end: 28px;
+  --nf-radius-tile-bottom-end: 80px;
+  --nf-radius-tile-bottom-start: 28px;
+  --nf-size-target-standard: 48px;
+  --nf-size-target-field: 64px;
+  --nf-size-target-driving: 76px;
+  --nf-size-icon-sm: 16px;
+  --nf-size-icon-md: 20px;
+  --nf-size-icon-lg: 24px;
+  --nf-size-icon-xl: 32px;
+  --nf-size-border-hairline: 1px;
+  --nf-size-border-focus: 3px;
+  --nf-material-glass-blur: 0px;
+  --nf-motion-duration-instant: 90ms;
+  --nf-motion-duration-short: 160ms;
+  --nf-motion-duration-medium: 280ms;
+  --nf-motion-duration-long: 450ms;
+  --nf-motion-duration-extra-long: 700ms;
+  --nf-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --nf-motion-easing-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --nf-motion-easing-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --nf-motion-easing-emphasized: cubic-bezier(0.3, 0, 0, 1);
+  --nf-motion-spring-standard-damping-ratio: 0.8;
+  --nf-motion-spring-standard-stiffness: 380;
+  --nf-motion-spring-gentle-damping-ratio: 0.8;
+  --nf-motion-spring-gentle-stiffness: 200;
+  --nf-motion-spring-snappy-damping-ratio: 0.8;
+  --nf-motion-spring-snappy-stiffness: 1400;
+  --nf-font-weight-regular: 400;
+  --nf-font-weight-medium: 500;
+  --nf-font-weight-semibold: 600;
+  --nf-font-weight-bold: 700;
+  --nf-font-weight-extrabold: 800;
+  --nf-font-family-text: "NF Inter", Inter, system-ui, sans-serif;
+  --nf-font-family-display: "NF Bricolage Condensed", "Bricolage Grotesque", "Arial Narrow", sans-serif;
+  --nf-font-family-mono: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --nf-typography-display-large-font-family: var(--nf-font-family-display);
+  --nf-typography-display-large-font-size: 96px;
+  --nf-typography-display-large-font-weight: 800;
+  --nf-typography-display-large-line-height: 1.1;
+  --nf-typography-display-large-letter-spacing: -2px;
+  --nf-typography-display-large-font-feature-settings: normal;
+  --nf-typography-display-font-family: var(--nf-font-family-display);
+  --nf-typography-display-font-size: 72px;
+  --nf-typography-display-font-weight: 800;
+  --nf-typography-display-line-height: 1.1;
+  --nf-typography-display-letter-spacing: -1.5px;
+  --nf-typography-display-font-feature-settings: normal;
+  --nf-typography-headline-font-family: var(--nf-font-family-display);
+  --nf-typography-headline-font-size: 46px;
+  --nf-typography-headline-font-weight: 700;
+  --nf-typography-headline-line-height: 1.1;
+  --nf-typography-headline-letter-spacing: -1px;
+  --nf-typography-headline-font-feature-settings: normal;
+  --nf-typography-title-large-font-family: var(--nf-font-family-display);
+  --nf-typography-title-large-font-size: 30px;
+  --nf-typography-title-large-font-weight: 700;
+  --nf-typography-title-large-line-height: 1.15;
+  --nf-typography-title-large-letter-spacing: -0.5px;
+  --nf-typography-title-large-font-feature-settings: normal;
+  --nf-typography-title-font-family: var(--nf-font-family-text);
+  --nf-typography-title-font-size: 22px;
+  --nf-typography-title-font-weight: 700;
+  --nf-typography-title-line-height: 1.27;
+  --nf-typography-title-letter-spacing: -0.2px;
+  --nf-typography-title-font-feature-settings: normal;
+  --nf-typography-body-large-font-family: var(--nf-font-family-text);
+  --nf-typography-body-large-font-size: 17px;
+  --nf-typography-body-large-font-weight: 500;
+  --nf-typography-body-large-line-height: 1.47;
+  --nf-typography-body-large-letter-spacing: 0px;
+  --nf-typography-body-large-font-feature-settings: normal;
+  --nf-typography-body-font-family: var(--nf-font-family-text);
+  --nf-typography-body-font-size: 15px;
+  --nf-typography-body-font-weight: 500;
+  --nf-typography-body-line-height: 1.47;
+  --nf-typography-body-letter-spacing: 0px;
+  --nf-typography-body-font-feature-settings: normal;
+  --nf-typography-label-font-family: var(--nf-font-family-text);
+  --nf-typography-label-font-size: 14px;
+  --nf-typography-label-font-weight: 700;
+  --nf-typography-label-line-height: 1.29;
+  --nf-typography-label-letter-spacing: 0.1px;
+  --nf-typography-label-font-feature-settings: normal;
+  --nf-typography-caption-font-family: var(--nf-font-family-text);
+  --nf-typography-caption-font-size: 13px;
+  --nf-typography-caption-font-weight: 500;
+  --nf-typography-caption-line-height: 1.38;
+  --nf-typography-caption-letter-spacing: 0.1px;
+  --nf-typography-caption-font-feature-settings: normal;
+  --nf-typography-numeric-font-family: var(--nf-font-family-text);
+  --nf-typography-numeric-font-size: 17px;
+  --nf-typography-numeric-font-weight: 600;
+  --nf-typography-numeric-line-height: 1.41;
+  --nf-typography-numeric-letter-spacing: 0px;
+  --nf-typography-numeric-font-feature-settings: "tnum", "lnum";
+  --nf-typography-plate-font-family: var(--nf-font-family-mono);
+  --nf-typography-plate-font-size: 18px;
+  --nf-typography-plate-font-weight: 700;
+  --nf-typography-plate-line-height: 1.33;
+  --nf-typography-plate-letter-spacing: 1px;
+  --nf-typography-plate-font-feature-settings: normal;
+  --nf-typography-driving-font-family: var(--nf-font-family-display);
+  --nf-typography-driving-font-size: 34px;
+  --nf-typography-driving-font-weight: 800;
+  --nf-typography-driving-line-height: 1.12;
+  --nf-typography-driving-letter-spacing: -0.5px;
+  --nf-typography-driving-font-feature-settings: normal;
+  --nf-typography-hero-font-family: var(--nf-font-family-display);
+  --nf-typography-hero-font-size: 96px;
+  --nf-typography-hero-font-weight: 800;
+  --nf-typography-hero-line-height: 1.1;
+  --nf-typography-hero-letter-spacing: -2px;
+  --nf-typography-hero-font-feature-settings: "tnum", "lnum";
+  --nf-typography-speed-font-family: var(--nf-font-family-display);
+  --nf-typography-speed-font-size: 150px;
+  --nf-typography-speed-font-weight: 800;
+  --nf-typography-speed-line-height: 1.1;
+  --nf-typography-speed-letter-spacing: -4px;
+  --nf-typography-speed-font-feature-settings: "tnum", "lnum";
+}
+
+:root, [data-theme="light"] {
+  --nf-color-background: #FBF4E8;
+  --nf-color-surface: #FFFFFF;
+  --nf-color-surface-elevated: #FFFFFF;
+  --nf-color-surface-sunken: #F2E8D6;
+  --nf-color-text-primary: #17120E;
+  --nf-color-text-secondary: #5E554C;
+  --nf-color-text-tertiary: #6A6056;
+  --nf-color-separator: rgba(23, 18, 14, 0.12);
+  --nf-color-border-control: #5E554C;
+  --nf-color-focus: #3A1FD1;
+  --nf-color-action-accent: #3A1FD1;
+  --nf-color-action-accent-pressed: #2A12A8;
+  --nf-color-action-on-accent: #FFFFFF;
+  --nf-color-action-accent-container: #E4DEFF;
+  --nf-color-action-on-accent-container: #120A3D;
+  --nf-color-status-success-content: #127D61;
+  --nf-color-status-success-container: #B2E8AD;
+  --nf-color-status-success-on-container: #17120E;
+  --nf-color-status-warning-content: #3F2101;
+  --nf-color-status-warning-container: #FF5A1F;
+  --nf-color-status-warning-on-container: #17120E;
+  --nf-color-status-danger-content: #C41E3A;
+  --nf-color-status-danger-container: #F3B9CE;
+  --nf-color-status-danger-on-container: #17120E;
+  --nf-color-status-info-content: #3A1FD1;
+  --nf-color-status-info-container: #B5BAF5;
+  --nf-color-status-info-on-container: #17120E;
+  --nf-color-inverse-surface: #17120E;
+  --nf-color-inverse-text: #FBF4E8;
+  --nf-color-inverse-accent: #A99CFF;
+  --nf-color-scrim: rgba(23, 18, 14, 0.5);
+  --nf-color-shadow: rgba(23, 18, 14, 0.1);
+  --nf-color-material-glass: #FFFFFF;
+  --nf-color-map-land: #ECE8FF;
+  --nf-color-map-water: #BFE6F0;
+  --nf-color-map-road: #FFFFFF;
+  --nf-color-map-label: #5E554C;
+  --nf-color-map-route: #3A1FD1;
+  --nf-color-map-vehicle: #17120E;
+  --nf-color-map-vehicle-outline: #FFFFFF;
+  --nf-color-map-geofence: #C41E3A;
+  --nf-color-driving-background: #120A3D;
+  --nf-color-driving-surface: #1B104B;
+  --nf-color-driving-text: #FBF4E8;
+  --nf-color-driving-text-secondary: #A99CFF;
+  --nf-color-driving-action: #FF8048;
+  --nf-color-driving-on-action: #17120E;
+  --nf-color-driving-highlight: #E3FF3B;
+  --nf-color-driving-on-highlight: #17120E;
+  --nf-color-driving-map-land: #2A1C8A;
+  --nf-color-driving-map-route: #E3FF3B;
+  --nf-color-expressive-mandarine: #FF5A1F;
+  --nf-color-expressive-on-mandarine: #17120E;
+  --nf-color-expressive-citron: #E3FF3B;
+  --nf-color-expressive-on-citron: #17120E;
+  --nf-color-expressive-rose: #FFB3D9;
+  --nf-color-expressive-on-rose: #17120E;
+  --nf-color-expressive-indigo: #3A1FD1;
+  --nf-color-expressive-on-indigo: #FFFFFF;
+  --nf-elevation-0: none;
+  --nf-elevation-1: 0px 1px 2px 0px rgba(23, 18, 14, 0.1);
+  --nf-elevation-2: 0px 6px 16px 0px rgba(23, 18, 14, 0.1);
+  --nf-elevation-3: 0px 16px 40px 0px rgba(23, 18, 14, 0.1);
+  --nf-material-glass-opacity: 1;
+  --nf-material-glass-fill: #FFFFFF;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --nf-color-background: #17120E;
+  --nf-color-surface: #221B16;
+  --nf-color-surface-elevated: #2D251F;
+  --nf-color-surface-sunken: #0E0B08;
+  --nf-color-text-primary: #FBF4E8;
+  --nf-color-text-secondary: #CFC4B6;
+  --nf-color-text-tertiary: #A3978A;
+  --nf-color-separator: rgba(251, 244, 232, 0.14);
+  --nf-color-border-control: #A3978A;
+  --nf-color-focus: #E3FF3B;
+  --nf-color-action-accent: #A99CFF;
+  --nf-color-action-accent-pressed: #C9C0FF;
+  --nf-color-action-on-accent: #17120E;
+  --nf-color-action-accent-container: #3A1FD1;
+  --nf-color-action-on-accent-container: #FFFFFF;
+  --nf-color-status-success-content: #74ECBA;
+  --nf-color-status-success-container: #1E4E42;
+  --nf-color-status-success-on-container: #FBF4E8;
+  --nf-color-status-warning-content: #FEB37A;
+  --nf-color-status-warning-container: #733C12;
+  --nf-color-status-warning-on-container: #FBF4E8;
+  --nf-color-status-danger-content: #F66D7B;
+  --nf-color-status-danger-container: #44071C;
+  --nf-color-status-danger-on-container: #FBF4E8;
+  --nf-color-status-info-content: #A097F4;
+  --nf-color-status-info-container: #352980;
+  --nf-color-status-info-on-container: #FBF4E8;
+  --nf-color-inverse-surface: #FBF4E8;
+  --nf-color-inverse-text: #17120E;
+  --nf-color-inverse-accent: #3A1FD1;
+  --nf-color-scrim: rgba(0, 0, 0, 0.6);
+  --nf-color-shadow: rgba(0, 0, 0, 0.5);
+  --nf-color-material-glass: #221B16;
+  --nf-color-map-land: #1F1838;
+  --nf-color-map-water: #12304A;
+  --nf-color-map-road: #3A3058;
+  --nf-color-map-label: #CFC4B6;
+  --nf-color-map-route: #A99CFF;
+  --nf-color-map-vehicle: #FBF4E8;
+  --nf-color-map-vehicle-outline: #17120E;
+  --nf-color-map-geofence: #F66D7B;
+  --nf-color-driving-background: #120A3D;
+  --nf-color-driving-surface: #1B104B;
+  --nf-color-driving-text: #FBF4E8;
+  --nf-color-driving-text-secondary: #A99CFF;
+  --nf-color-driving-action: #FF8048;
+  --nf-color-driving-on-action: #17120E;
+  --nf-color-driving-highlight: #E3FF3B;
+  --nf-color-driving-on-highlight: #17120E;
+  --nf-color-driving-map-land: #2A1C8A;
+  --nf-color-driving-map-route: #E3FF3B;
+  --nf-color-expressive-mandarine: #FF5A1F;
+  --nf-color-expressive-on-mandarine: #17120E;
+  --nf-color-expressive-citron: #E3FF3B;
+  --nf-color-expressive-on-citron: #17120E;
+  --nf-color-expressive-rose: #FFB3D9;
+  --nf-color-expressive-on-rose: #17120E;
+  --nf-color-expressive-indigo: #3A1FD1;
+  --nf-color-expressive-on-indigo: #FFFFFF;
+  --nf-elevation-0: none;
+  --nf-elevation-1: 0px 1px 2px 0px rgba(0, 0, 0, 0.5);
+  --nf-elevation-2: 0px 6px 16px 0px rgba(0, 0, 0, 0.5);
+  --nf-elevation-3: 0px 16px 40px 0px rgba(0, 0, 0, 0.5);
+  --nf-material-glass-opacity: 1;
+  --nf-material-glass-fill: #221B16;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --nf-color-background: #17120E;
+    --nf-color-surface: #221B16;
+    --nf-color-surface-elevated: #2D251F;
+    --nf-color-surface-sunken: #0E0B08;
+    --nf-color-text-primary: #FBF4E8;
+    --nf-color-text-secondary: #CFC4B6;
+    --nf-color-text-tertiary: #A3978A;
+    --nf-color-separator: rgba(251, 244, 232, 0.14);
+    --nf-color-border-control: #A3978A;
+    --nf-color-focus: #E3FF3B;
+    --nf-color-action-accent: #A99CFF;
+    --nf-color-action-accent-pressed: #C9C0FF;
+    --nf-color-action-on-accent: #17120E;
+    --nf-color-action-accent-container: #3A1FD1;
+    --nf-color-action-on-accent-container: #FFFFFF;
+    --nf-color-status-success-content: #74ECBA;
+    --nf-color-status-success-container: #1E4E42;
+    --nf-color-status-success-on-container: #FBF4E8;
+    --nf-color-status-warning-content: #FEB37A;
+    --nf-color-status-warning-container: #733C12;
+    --nf-color-status-warning-on-container: #FBF4E8;
+    --nf-color-status-danger-content: #F66D7B;
+    --nf-color-status-danger-container: #44071C;
+    --nf-color-status-danger-on-container: #FBF4E8;
+    --nf-color-status-info-content: #A097F4;
+    --nf-color-status-info-container: #352980;
+    --nf-color-status-info-on-container: #FBF4E8;
+    --nf-color-inverse-surface: #FBF4E8;
+    --nf-color-inverse-text: #17120E;
+    --nf-color-inverse-accent: #3A1FD1;
+    --nf-color-scrim: rgba(0, 0, 0, 0.6);
+    --nf-color-shadow: rgba(0, 0, 0, 0.5);
+    --nf-color-material-glass: #221B16;
+    --nf-color-map-land: #1F1838;
+    --nf-color-map-water: #12304A;
+    --nf-color-map-road: #3A3058;
+    --nf-color-map-label: #CFC4B6;
+    --nf-color-map-route: #A99CFF;
+    --nf-color-map-vehicle: #FBF4E8;
+    --nf-color-map-vehicle-outline: #17120E;
+    --nf-color-map-geofence: #F66D7B;
+    --nf-color-driving-background: #120A3D;
+    --nf-color-driving-surface: #1B104B;
+    --nf-color-driving-text: #FBF4E8;
+    --nf-color-driving-text-secondary: #A99CFF;
+    --nf-color-driving-action: #FF8048;
+    --nf-color-driving-on-action: #17120E;
+    --nf-color-driving-highlight: #E3FF3B;
+    --nf-color-driving-on-highlight: #17120E;
+    --nf-color-driving-map-land: #2A1C8A;
+    --nf-color-driving-map-route: #E3FF3B;
+    --nf-color-expressive-mandarine: #FF5A1F;
+    --nf-color-expressive-on-mandarine: #17120E;
+    --nf-color-expressive-citron: #E3FF3B;
+    --nf-color-expressive-on-citron: #17120E;
+    --nf-color-expressive-rose: #FFB3D9;
+    --nf-color-expressive-on-rose: #17120E;
+    --nf-color-expressive-indigo: #3A1FD1;
+    --nf-color-expressive-on-indigo: #FFFFFF;
+    --nf-elevation-0: none;
+    --nf-elevation-1: 0px 1px 2px 0px rgba(0, 0, 0, 0.5);
+    --nf-elevation-2: 0px 6px 16px 0px rgba(0, 0, 0, 0.5);
+    --nf-elevation-3: 0px 16px 40px 0px rgba(0, 0, 0, 0.5);
+    --nf-material-glass-opacity: 1;
+    --nf-material-glass-fill: #221B16;
+    color-scheme: dark;
+  }
+}
+
+/* Classes typographiques */
+.nf-typography-display-large { font-family: var(--nf-typography-display-large-font-family); font-size: var(--nf-typography-display-large-font-size); font-weight: var(--nf-typography-display-large-font-weight); line-height: var(--nf-typography-display-large-line-height); letter-spacing: var(--nf-typography-display-large-letter-spacing); font-feature-settings: var(--nf-typography-display-large-font-feature-settings); }
+.nf-typography-display { font-family: var(--nf-typography-display-font-family); font-size: var(--nf-typography-display-font-size); font-weight: var(--nf-typography-display-font-weight); line-height: var(--nf-typography-display-line-height); letter-spacing: var(--nf-typography-display-letter-spacing); font-feature-settings: var(--nf-typography-display-font-feature-settings); }
+.nf-typography-headline { font-family: var(--nf-typography-headline-font-family); font-size: var(--nf-typography-headline-font-size); font-weight: var(--nf-typography-headline-font-weight); line-height: var(--nf-typography-headline-line-height); letter-spacing: var(--nf-typography-headline-letter-spacing); font-feature-settings: var(--nf-typography-headline-font-feature-settings); }
+.nf-typography-title-large { font-family: var(--nf-typography-title-large-font-family); font-size: var(--nf-typography-title-large-font-size); font-weight: var(--nf-typography-title-large-font-weight); line-height: var(--nf-typography-title-large-line-height); letter-spacing: var(--nf-typography-title-large-letter-spacing); font-feature-settings: var(--nf-typography-title-large-font-feature-settings); }
+.nf-typography-title { font-family: var(--nf-typography-title-font-family); font-size: var(--nf-typography-title-font-size); font-weight: var(--nf-typography-title-font-weight); line-height: var(--nf-typography-title-line-height); letter-spacing: var(--nf-typography-title-letter-spacing); font-feature-settings: var(--nf-typography-title-font-feature-settings); }
+.nf-typography-body-large { font-family: var(--nf-typography-body-large-font-family); font-size: var(--nf-typography-body-large-font-size); font-weight: var(--nf-typography-body-large-font-weight); line-height: var(--nf-typography-body-large-line-height); letter-spacing: var(--nf-typography-body-large-letter-spacing); font-feature-settings: var(--nf-typography-body-large-font-feature-settings); }
+.nf-typography-body { font-family: var(--nf-typography-body-font-family); font-size: var(--nf-typography-body-font-size); font-weight: var(--nf-typography-body-font-weight); line-height: var(--nf-typography-body-line-height); letter-spacing: var(--nf-typography-body-letter-spacing); font-feature-settings: var(--nf-typography-body-font-feature-settings); }
+.nf-typography-label { font-family: var(--nf-typography-label-font-family); font-size: var(--nf-typography-label-font-size); font-weight: var(--nf-typography-label-font-weight); line-height: var(--nf-typography-label-line-height); letter-spacing: var(--nf-typography-label-letter-spacing); font-feature-settings: var(--nf-typography-label-font-feature-settings); }
+.nf-typography-caption { font-family: var(--nf-typography-caption-font-family); font-size: var(--nf-typography-caption-font-size); font-weight: var(--nf-typography-caption-font-weight); line-height: var(--nf-typography-caption-line-height); letter-spacing: var(--nf-typography-caption-letter-spacing); font-feature-settings: var(--nf-typography-caption-font-feature-settings); }
+.nf-typography-numeric { font-family: var(--nf-typography-numeric-font-family); font-size: var(--nf-typography-numeric-font-size); font-weight: var(--nf-typography-numeric-font-weight); line-height: var(--nf-typography-numeric-line-height); letter-spacing: var(--nf-typography-numeric-letter-spacing); font-feature-settings: var(--nf-typography-numeric-font-feature-settings); }
+.nf-typography-plate { font-family: var(--nf-typography-plate-font-family); font-size: var(--nf-typography-plate-font-size); font-weight: var(--nf-typography-plate-font-weight); line-height: var(--nf-typography-plate-line-height); letter-spacing: var(--nf-typography-plate-letter-spacing); font-feature-settings: var(--nf-typography-plate-font-feature-settings); }
+.nf-typography-driving { font-family: var(--nf-typography-driving-font-family); font-size: var(--nf-typography-driving-font-size); font-weight: var(--nf-typography-driving-font-weight); line-height: var(--nf-typography-driving-line-height); letter-spacing: var(--nf-typography-driving-letter-spacing); font-feature-settings: var(--nf-typography-driving-font-feature-settings); }
+.nf-typography-hero { font-family: var(--nf-typography-hero-font-family); font-size: var(--nf-typography-hero-font-size); font-weight: var(--nf-typography-hero-font-weight); line-height: var(--nf-typography-hero-line-height); letter-spacing: var(--nf-typography-hero-letter-spacing); font-feature-settings: var(--nf-typography-hero-font-feature-settings); }
+.nf-typography-speed { font-family: var(--nf-typography-speed-font-family); font-size: var(--nf-typography-speed-font-size); font-weight: var(--nf-typography-speed-font-weight); line-height: var(--nf-typography-speed-line-height); letter-spacing: var(--nf-typography-speed-letter-spacing); font-feature-settings: var(--nf-typography-speed-font-feature-settings); }

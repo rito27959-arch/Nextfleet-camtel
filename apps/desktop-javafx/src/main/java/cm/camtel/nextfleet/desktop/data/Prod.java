@@ -104,7 +104,7 @@ public final class Prod {
 
     public enum WorkStatus {
         DEMANDE("Demandée", "warning"), QUALIFIEE("Qualifiée", "info"), PLANIFIEE("Planifiée", "info"),
-        EN_COURS("En cours", "danger"), CLOTUREE("Clôturée", "ok"), ANNULEE("Annulée", "neutral");
+        EN_COURS("En cours", "info"), CLOTUREE("Clôturée", "ok"), ANNULEE("Annulée", "neutral");
 
         public final String label;
         public final String tone;

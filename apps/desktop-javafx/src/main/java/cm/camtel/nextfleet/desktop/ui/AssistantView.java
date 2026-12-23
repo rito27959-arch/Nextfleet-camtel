@@ -38,18 +38,20 @@ final class AssistantView extends BorderPane {
     private final VBox feed = new VBox(14);
     private final ScrollPane scroll = new ScrollPane();
     private final TextField input = new TextField();
-    private final Button send = new Button(null, Icons.stroke(Icons.SEND, 16, "white"));
+    private final Button send = new Button(null, Icons.icon(Icons.SEND, 16));
 
     AssistantView(AppShell shell) {
         this.shell = shell;
-        setStyle("-fx-background-color: -nf-bg;");
+        getStyleClass().add("assistant");
         Ui.async(() -> shell.gateway().assistantState(), this::build,
                 err -> setCenter(Ui.errorBanner(err, () -> shell.show(AppShell.Section.ASSISTANT))));
     }
 
     private void build(AssistantActivation.State state) {
         Label title = Ui.label("Assistant", "large-title");
-        HBox badges = new HBox(8, Ui.label("LECTURE SEULE", "readonly-pill"), Ui.label("Moteur " + FleetAssistant.ENGINE, "meta-chip"));
+        // lecture seule : une puce neutre avec sa forme (pas un statut « conforme »), sans jargon de moteur
+        Label ro = Jetons.puce("Lecture seule", "neutral");
+        HBox badges = new HBox(8, ro);
         badges.setAlignment(Pos.CENTER_LEFT);
         Label sub = Ui.label("Réponses chiffrées, avec période, filtres et sources. L'assistant ne modifie jamais NexFleet.", "body", "muted");
         sub.setWrapText(true);
@@ -58,7 +60,8 @@ final class AssistantView extends BorderPane {
         orb.getStyleClass().add("assistant-orb");
         javafx.scene.shape.Circle orbGlow = new javafx.scene.shape.Circle(34);
         orbGlow.getStyleClass().add("assistant-orb-glow");
-        StackPane orbPane = new StackPane(orbGlow, orb, Icons.stroke(Icons.SPARK, 22, "white"));
+        StackPane orbPane = new StackPane(orbGlow, orb, Icons.icon(Icons.SPARK, 22));
+        orbPane.getStyleClass().add("assistant-orb-pane");
         orbPane.setMinSize(72, 72);
         orbPane.setMaxSize(72, 72);
         if (!Motion.isReduced()) Motion.pulse(orbGlow, 0.35, javafx.util.Duration.millis(2200));
@@ -72,7 +75,7 @@ final class AssistantView extends BorderPane {
         setTop(headWrap);
 
         if (!state.enabled()) {
-            VBox p = Ui.statePanel(Icons.SPARK, "Assistant désactivé",
+            Region p = Ui.statePanel(Icons.SPARK, "Assistant désactivé",
                     "L'assistant sera ouvert après la validation de sécurité (DS / RSSI) et la décision de l'administration technique. "
                             + "Aucune question n'est traitée d'ici là.");
             setCenter(p);
@@ -92,7 +95,7 @@ final class AssistantView extends BorderPane {
         chips.setPrefColumns(2);
         chips.setPrefTileWidth(390);
         for (String s : SUGGESTIONS) {
-            Button b = new Button(s, Icons.stroke(Icons.SPARK, 15, "-nf-accent-text"));
+            Button b = new Button(s, Icons.icon(Icons.SPARK, 16));
             b.getStyleClass().addAll("suggestion", "suggestion-card");
             b.setMaxWidth(Double.MAX_VALUE);
             b.setWrapText(true);
@@ -102,7 +105,7 @@ final class AssistantView extends BorderPane {
         }
         Label intro = Ui.label("Exemples de questions", "footnote", "muted");
         feed.getChildren().addAll(intro, chips);
-        Label activation = Ui.label("Activé sur validation " + state.securityReviewRef() + " (" + state.approvedBy() + ") · "
+        Label activation = Ui.label("Activé sur validation " + state.securityReviewRef() + ", approuvée par " + state.approvedBy() + " · "
                 + "chaque question est journalisée.", "footnote", "muted");
         activation.setWrapText(true);
         feed.getChildren().add(activation);
@@ -126,7 +129,7 @@ final class AssistantView extends BorderPane {
         StackPane cw = new StackPane(composer);
         cw.getStyleClass().add("composer");
         cw.setPadding(Insets.EMPTY);
-        cw.setStyle("-fx-padding: 8 32 18 32;");
+        cw.setPadding(new Insets(8, 32, 18, 32));
         setBottom(cw);
         Platform.runLater(input::requestFocus);
     }
@@ -148,12 +151,12 @@ final class AssistantView extends BorderPane {
             Node card = answer(a);
             feed.getChildren().set(feed.getChildren().indexOf(wait), card);
             Motion.enter(card, javafx.util.Duration.ZERO, 10);
-        }, err -> feed.getChildren().set(feed.getChildren().indexOf(wait), Ui.errorBanner(err, null)));
+        }, err -> feed.getChildren().set(feed.getChildren().indexOf(wait), Ui.inlineError(err, null)));
     }
 
     private Node answer(FleetAssistant.Answer a) {
         StackPane tile = a.refused() ? Ui.symbolTile(Icons.LOCK, "tile-gray") : Ui.symbolTile(Icons.SPARK, "tile-mint");
-        Label text = Ui.label(a.text(), "answer-text");
+        Label text = Ui.label(fcfa(a.text()), "answer-text");
         text.setWrapText(true);
         text.setMinHeight(Region.USE_PREF_SIZE);
         HBox.setHgrow(text, Priority.ALWAYS);
@@ -170,11 +173,11 @@ final class AssistantView extends BorderPane {
                 l.setWrapText(true);
                 l.setMaxWidth(Double.MAX_VALUE);
                 HBox.setHgrow(l, Priority.ALWAYS);
-                Label v = Ui.label(f.value(), "figure-value");
+                Label v = Ui.label(fcfa(f.value()), "figure-value");
                 v.setMinWidth(Region.USE_PREF_SIZE);
                 if ("Total".equals(f.label())) {
-                    l.setStyle("-fx-font-weight: 600;");
-                    v.setStyle("-fx-text-fill: -nf-accent-text;");
+                    l.getStyleClass().add("w-700");
+                    v.getStyleClass().add("accent-text");
                 }
                 HBox r = new HBox(12, l, v);
                 r.getStyleClass().add("figure-row");
@@ -192,10 +195,10 @@ final class AssistantView extends BorderPane {
         }
         if (!a.sources().isEmpty()) {
             VBox list = new VBox(3);
-            a.sources().forEach(s -> list.getChildren().add(Ui.label(s.ref() + "  ·  " + s.description(), "source-row")));
+            a.sources().forEach(s -> list.getChildren().add(Ui.label(s.ref() + "  ·  " + fcfa(s.description()), "source-row")));
             list.setManaged(false);
             list.setVisible(false);
-            Button toggle = new Button("Sources (" + a.sources().size() + ")", Icons.stroke(Icons.CHEVRON_RIGHT, 11, "-nf-accent-text"));
+            Button toggle = new Button("Sources (" + a.sources().size() + ")", Icons.stroke(Icons.CHEVRON_RIGHT, 11, "-nf-color-action-accent"));
             toggle.getStyleClass().addAll("btn-plain", "btn-small");
             toggle.setOnAction(e -> {
                 boolean show = !list.isVisible();
@@ -218,5 +221,10 @@ final class AssistantView extends BorderPane {
 
     void openSourcesForTest() {
         feed.lookupAll(".btn-small").forEach(n -> ((Button) n).fire());
+    }
+
+    /** Unité monétaire unique de l'interface : « FCFA » (le moteur de règles répond en « XAF »). */
+    static String fcfa(String s) {
+        return s == null ? null : s.replace(" XAF", " FCFA");
     }
 }

@@ -108,13 +108,19 @@ public final class DemoFleetGateway implements FleetGateway {
         List<MonthlyConsumption> series = monthlySeries(current);
         BigDecimal last = series.isEmpty() ? null : series.get(series.size() - 1).litersPer100Km();
         BigDecimal prev = series.size() < 2 ? null : series.get(series.size() - 2).litersPer100Km();
-        BigDecimal cost = sum(monthCostByVehicle.values());
-        BigDecimal prevCost = sum(previousMonthCostByVehicle.values());
+        // coûts du mois : même source que l'écran Coûts (aucune contradiction entre l'accueil et Analyses › Coûts)
+        BigDecimal cost = monthTotal(current);
+        BigDecimal prevCost = monthTotal(current.minusMonths(1));
 
         List<Vehicle> recent = vehicles.stream().sorted(Comparator.comparing(Vehicle::registration)).limit(5).toList();
         return new DashboardData(active, vehicles.size(), upcoming, 2, last, trend(last, prev),
                 "Moyenne flotte, méthode plein-à-plein (périodes fiables uniquement)", cost, trend(cost, prevCost),
                 current, series, alerts(today), recent, clock.instant());
+    }
+
+    private BigDecimal monthTotal(YearMonth ym) {
+        return prod().costs(ym.getYear()).months().stream().filter(m -> m.month() == ym.getMonthValue())
+                .map(Prod.CostMonth::totalXaf).findFirst().orElse(BigDecimal.ZERO);
     }
 
     /** Direction et site fictifs (codes au format CAMTEL) selon la ville de rattachement du véhicule de démonstration. */
@@ -675,7 +681,13 @@ public final class DemoFleetGateway implements FleetGateway {
 
     @Override
     public ParcGateway parc() {
-        if (parc == null) parc = new DemoParc(clock, vehicles, drivers, () -> session, this::pause);
+        if (parc == null) {
+            parc = new DemoParc(clock, vehicles, drivers, () -> session, this::pause);
+            parc.reference(() -> {
+                Prod.CostSummary y = prod().costs(LocalDate.now(clock.withZone(DOUALA)).getYear());
+                return new BigDecimal[]{y.fuelXaf(), y.maintenanceXaf().add(y.oilXaf())};
+            });
+        }
         return parc;
     }
 

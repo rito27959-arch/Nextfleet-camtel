@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par design-system/illustrations/source/genere.py : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+    <path
+        android:name="socle"
+        android:pathData="M44 40H276A28 28 0 0 1 304 68V152A72 72 0 0 1 232 224H44A28 28 0 0 1 16 196V68A28 28 0 0 1 44 40Z"
+        android:fillColor="#2D251F" />
+    <path
+        android:pathData="M86 30H138A24 24 0 0 1 162 54V178A24 24 0 0 1 138 202H86A24 24 0 0 1 62 178V54A24 24 0 0 1 86 30Z"
+        android:fillColor="#0E0B08" />
+    <path
+        android:pathData="M86 44H138A15 15 0 0 1 153 59V175A15 15 0 0 1 138 190H86A15 15 0 0 1 71 175V59A15 15 0 0 1 86 44Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:pathData="M100.5 35H123.5A2.5 2.5 0 0 1 126 37.5V37.5A2.5 2.5 0 0 1 123.5 40H100.5A2.5 2.5 0 0 1 98 37.5V37.5A2.5 2.5 0 0 1 100.5 35Z"
+        android:fillColor="#2D251F" />
+    <group android:name="saisie_1">
+        <path
+            android:pathData="M90 54H134A11 11 0 0 1 145 65V79A11 11 0 0 1 134 90H90A11 11 0 0 1 79 79V65A11 11 0 0 1 90 54Z"
+            android:fillColor="#E3FF3B" />
+        <path
+            android:pathData="M91 64H119A3 3 0 0 1 122 67V67A3 3 0 0 1 119 70H91A3 3 0 0 1 88 67V67A3 3 0 0 1 91 64Z"
+            android:fillColor="#0E0B08" />
+        <path
+            android:pathData="M91 75H105A3 3 0 0 1 108 78V78A3 3 0 0 1 105 81H91A3 3 0 0 1 88 78V78A3 3 0 0 1 91 75Z"
+            android:fillColor="#0E0B08" />
+    </group>
+    <group android:name="saisie_2">
+        <path
+            android:pathData="M90 98H134A11 11 0 0 1 145 109V123A11 11 0 0 1 134 134H90A11 11 0 0 1 79 123V109A11 11 0 0 1 90 98Z"
+            android:fillColor="#3A1FD1" />
+        <path
+            android:pathData="M91 108H119A3 3 0 0 1 122 111V111A3 3 0 0 1 119 114H91A3 3 0 0 1 88 111V111A3 3 0 0 1 91 108Z"
+            android:fillColor="#FBF4E8" />
+        <path
+            android:pathData="M91 119H105A3 3 0 0 1 108 122V122A3 3 0 0 1 105 125H91A3 3 0 0 1 88 122V122A3 3 0 0 1 91 119Z"
+            android:fillColor="#FBF4E8" />
+    </group>
+    <group android:name="saisie_3">
+        <path
+            android:pathData="M90 142H134A11 11 0 0 1 145 153V167A11 11 0 0 1 134 178H90A11 11 0 0 1 79 167V153A11 11 0 0 1 90 142Z"
+            android:fillColor="#2D251F" />
+        <path
+            android:pathData="M91 152H119A3 3 0 0 1 122 155V155A3 3 0 0 1 119 158H91A3 3 0 0 1 88 155V155A3 3 0 0 1 91 152Z"
+            android:fillColor="#0E0B08" />
+        <path
+            android:pathData="M91 163H105A3 3 0 0 1 108 166V166A3 3 0 0 1 105 169H91A3 3 0 0 1 88 166V166A3 3 0 0 1 91 163Z"
+            android:fillColor="#0E0B08" />
+    </group>
+    <path
+        android:pathData="M215 84H279A19 19 0 0 1 298 103V103A19 19 0 0 1 279 122H215A19 19 0 0 1 196 103V103A19 19 0 0 1 215 84Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:pathData="M206 86a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:pathData="M231 76a27 27 0 1 0 54 0a27 27 0 1 0 -54 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:pathData="M267 92a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:pathData="M239 92a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"
+        android:fillColor="#0E0B08" />
+    <group android:name="aiguille" android:pivotX="254" android:pivotY="92">
+        <path
+            android:pathData="M254 92L254 82.5"
+            android:strokeColor="#FBF4E8"
+            android:strokeWidth="3.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+    <path
+        android:pathData="M254 92L260 95"
+        android:strokeColor="#FBF4E8"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="flux_1"
+        android:pathData="M166.6 156a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:name="flux_2"
+        android:pathData="M179.04 154.97a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:name="flux_3"
+        android:pathData="M191.02 151.49a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:name="flux_4"
+        android:pathData="M201.73 145.12a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:name="flux_5"
+        android:pathData="M210.26 136.05a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:name="flux_6"
+        android:pathData="M216.19 125.07a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#FBF4E8" />
+</vector>

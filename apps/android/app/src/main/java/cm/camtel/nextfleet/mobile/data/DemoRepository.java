@@ -145,6 +145,10 @@ public final class DemoRepository implements Repository {
         add(new Mission("m-014", "MIS-2026-014", "Intervention fibre — site de Mbalmayo", "Yaoundé, Poste centrale", "Mbalmayo",
                 "LT 5520 CE", "Renault Duster", "SUV", "Alain Mbarga", MissionStatus.ACTIVE, now.minus(Duration.ofMinutes(70)),
                 now.minus(Duration.ofMinutes(52)), null, "AND-7F3K", "conv-014"), "mbarga");
+        // mission en cours de Lucie Abena : la vue flotte la positionne, elle figure donc aussi dans la liste
+        add(new Mission("m-013", "MIS-2026-013", "Maintenance d'antenne — Campo", "Kribi, agence", "Campo (direction)",
+                "CE 4210 MK", "Toyota Hilux", "Pick-up", "Lucie Abena", MissionStatus.ACTIVE, now.minus(Duration.ofMinutes(200)),
+                now.minus(Duration.ofMinutes(185)), null, "AND-2C8Q", null), "abena");
         add(new Mission("m-016", "MIS-2026-016", "Audit d'infrastructure — Dschang", "Bafoussam, agence", "Dschang",
                 "OU 1180 PL", "Hyundai Tucson", "SUV", "Claire Ngono", MissionStatus.DRAFT, now.plus(Duration.ofDays(1)),
                 null, null, null, null), "ngono");
@@ -159,7 +163,7 @@ public final class DemoRepository implements Repository {
         say("conv-015", "gestionnaire", now.minus(Duration.ofMinutes(40)), "Félix, la mission d'Obala est autorisée. Tu peux démarrer quand tu es prêt.");
         say("conv-015", "conducteur", now.minus(Duration.ofMinutes(35)), "Merci, je pars vers 10 h après le plein.");
         say("conv-014", "gestionnaire", now.minus(Duration.ofMinutes(58)), "Bonjour Alain, mission autorisée. Merci de confirmer le départ.");
-        say("conv-014", "mbarga", now.minus(Duration.ofMinutes(53)), "Départ confirmé, compteur 61 204 km.");
+        say("conv-014", "mbarga", now.minus(Duration.ofMinutes(53)), "Départ confirmé, compteur 61\u202F204 km.");
         say("conv-014", "controleur", now.minus(Duration.ofMinutes(31)), "Le site de Mbalmayo est prévenu de votre arrivée.");
         say("conv-atelier", "maintenance", now.minus(Duration.ofHours(20)), "Le Prado BK 7280 LT est sur le pont : plaquettes et disques avant à changer.");
         say("conv-atelier", "gestionnaire", now.minus(Duration.ofHours(19)), "D'accord. Délai estimé ?");
@@ -298,11 +302,62 @@ public final class DemoRepository implements Repository {
                 new Models.Supplier("sup-2", "Station Mvan (fictive)", "STATION"));
     }
 
+    /** Bons fictifs : un bon validé (utilisable au plein) et un bon soumis par le conducteur, en attente de validation. */
+    private final List<Models.FuelOrder> orders = new CopyOnWriteArrayList<>();
+    private final Map<String, String> orderRequester = new java.util.HashMap<>();
+
+    private void seedOrders() {
+        if (!orders.isEmpty()) return;
+        java.time.LocalDate today = java.time.LocalDate.now(clock.getZone());
+        orders.add(new Models.FuelOrder("fo-1", "BON-DEMO-0001", "veh-7302", "CE 7302 RT", "sup-1", "Station Nlongkak (fictive)",
+                "APPROVED", 60, 0, today.plusDays(5)));
+        orders.add(new Models.FuelOrder("fo-2", "BON-DEMO-0003", "veh-5520", "LT 5520 CE", "sup-2", "Station Mvan (fictive)",
+                "SUBMITTED", 40, 0, today.plusDays(7)));
+        orderRequester.put("fo-1", "conducteur");
+        orderRequester.put("fo-2", "mbarga");   // demandé par le conducteur de LT 5520 CE (Alain Mbarga)
+    }
+
     @Override
     public java.util.List<Models.FuelOrder> fuelOrders() {
         require();
-        return java.util.List.of(new Models.FuelOrder("fo-1", "BON-DEMO-0001", "veh-7302", "CE 7302 RT", "sup-1", "Station Nlongkak (fictive)",
-                "APPROVED", 60, 0, java.time.LocalDate.now(clock.getZone()).plusDays(5)));
+        seedOrders();
+        return new ArrayList<>(orders);
+    }
+
+    @Override
+    public Models.FuelOrder approveFuelOrder(String fuelOrderId) {
+        Session s = require();
+        seedOrders();
+        if (!s.can(Permission.FUEL_ORDER_APPROVE)) {
+            throw new RepositoryException(RepositoryException.Kind.FORBIDDEN, "La validation des bons n'est pas ouverte à votre profil.");
+        }
+        if (s.login.equals(orderRequester.get(fuelOrderId))) {
+            throw new RepositoryException(RepositoryException.Kind.VALIDATION, "Le valideur doit être distinct du demandeur (NF-40).");
+        }
+        for (Models.FuelOrder o : orders) {
+            if (!o.id.equals(fuelOrderId)) continue;
+            if (!"SUBMITTED".equals(o.status)) throw new RepositoryException(RepositoryException.Kind.CONFLICT, "Ce bon n'est plus à valider.");
+            Models.FuelOrder v = new Models.FuelOrder(o.id, o.orderNumber, o.vehicleId, o.registration, o.supplierId, o.supplierName,
+                    "APPROVED", o.authorizedLiters, o.deliveredLiters, o.validUntil);
+            orders.replaceAll(x -> x.id.equals(fuelOrderId) ? v : x);
+            return v;
+        }
+        throw new RepositoryException(RepositoryException.Kind.NOT_FOUND, "Bon introuvable.");
+    }
+
+    @Override
+    public Mission authorizeMission(String missionId) {
+        Session s = require();
+        if (!s.can(Permission.MISSION_MANAGE)) {
+            throw new RepositoryException(RepositoryException.Kind.FORBIDDEN, "L'autorisation des missions n'est pas ouverte à votre profil.");
+        }
+        Mission m = find(missionId);
+        if (m.status != MissionStatus.DRAFT) {
+            throw new RepositoryException(RepositoryException.Kind.CONFLICT, "Cette mission n'est plus en brouillon.");
+        }
+        Mission a = m.with(MissionStatus.AUTHORIZED, null, null, null);
+        missions.replaceAll(x -> x.id.equals(missionId) ? a : x);
+        return a;
     }
 
     @Override

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fenêtre de lancement Android 8 à 11 : papier (color.background), puis l'icône « N-trajet » exactement comme l'écran
+     système Android 12+ la montre : disque indigo de 160 dp (nf_icone_fond) + avant-plan de l'icône adaptative à 240 dp.
+     C'est aussi la première image de SplashScreen.kt : aucun saut au passage vers Compose. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/nf_splash" />
+    <item android:gravity="center" android:width="160dp" android:height="160dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/nf_icone_fond" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_nexfleet_foreground" android:gravity="center"
+        android:width="240dp" android:height="240dp" />
+</layer-list>

@@ -103,7 +103,7 @@ final class ReservationsView extends ScrollPane {
         long mine = bookings.stream().filter(Parc.Booking::mine).count();
 
         HBox strip = Console.strip(
-                Console.kpi("À valider", String.valueOf(pending), null, pending > 0 ? Console.delta("action requise", false) : null,
+                Console.kpi("À valider", String.valueOf(pending), null, pending > 0 ? Jetons.puce("À valider", "warning") : null,
                         "Demandes d'autres agents", null),
                 Console.kpi("Clés remises", String.valueOf(out), "véhicule" + (out > 1 ? "s" : ""), null, "Actuellement en circulation", null),
                 Console.kpi("Cette semaine", String.valueOf(week.size()), "réservation" + (week.size() > 1 ? "s" : ""), null,
@@ -133,8 +133,8 @@ final class ReservationsView extends ScrollPane {
     // ------------------------------------------------------------------ planning (Gantt)
 
     private Node gantt(Instant now) {
-        Button prev = new Button(null, Icons.stroke(Icons.CHEVRON_LEFT, 14, "-nf-text"));
-        Button next = new Button(null, Icons.stroke(Icons.CHEVRON_RIGHT, 14, "-nf-text"));
+        Button prev = new Button(null, Icons.stroke(Icons.CHEVRON_LEFT, 14, "-nf-color-text-primary"));
+        Button next = new Button(null, Icons.stroke(Icons.CHEVRON_RIGHT, 14, "-nf-color-text-primary"));
         Button today = new Button("Aujourd'hui");
         for (Button b : new Button[]{prev, next, today}) b.getStyleClass().add("btn-secondary");
         prev.setAccessibleText("Semaine précédente");
@@ -149,12 +149,16 @@ final class ReservationsView extends ScrollPane {
         String range = monday.format(DateTimeFormatter.ofPattern("d MMMM", FR)) + " – " + monday.plusDays(6).format(DateTimeFormatter.ofPattern("d MMMM yyyy", FR));
         HBox nav = new HBox(6, prev, next, today);
         nav.setAlignment(Pos.CENTER_RIGHT);
-        HBox legend = Viz.legend(List.of(new Viz.Segment("Demandée", 0, "#F59E0B"), new Viz.Segment("Validée", 0, "#0057B8"),
-                new Viz.Segment("Clés remises", 0, "#1F7AE0"), new Viz.Segment("Rendue", 0, "#B8C2D0")));
+        HBox legend = Viz.legend(List.of(new Viz.Segment("Demandée", 0, "bar-DEMANDEE"), new Viz.Segment("Validée", 0, "bar-APPROUVEE"),
+                new Viz.Segment("Clés remises", 0, "bar-REMISE"), new Viz.Segment("Rendue", 0, "bar-RETOURNEE")));
 
         GanttGrid grid = new GanttGrid(now);
+        // légende sur sa propre ligne : rose = clés dehors, contour = à venir, pointillé = à valider, sable = rendue
+        for (Node n : nav.getChildren()) ((javafx.scene.layout.Region) n).setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        legend.setPadding(new Insets(0, 24, 12, 24));
+        VBox body = new VBox(legend, grid);
         VBox panel = Console.panel(range, "Plage ouvrée 7 h – 19 h. Cliquez sur une réservation pour la traiter, sur une case libre pour réserver.",
-                grid, legend, nav);
+                body, nav);
         return panel;
     }
 
@@ -224,7 +228,7 @@ final class ReservationsView extends ScrollPane {
                 cell.resize(dayW, ROW);
                 LocalDate day = monday.plusDays(d);
                 if (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY) cell.getStyleClass().add("gantt-weekend");
-                cell.setStyle("-fx-border-color: transparent transparent transparent -nf-separator; -fx-border-width: 0 0 0 1;");
+                cell.setStyle("-fx-border-color: transparent transparent transparent -nf-color-separator; -fx-border-width: 0 0 0 1;");
                 if (!unavailable && shell.session().can(Permission.BOOKING_REQUEST) && !day.isBefore(LocalDate.now(Views.DOUALA))) {
                     cell.setCursor(javafx.scene.Cursor.HAND);
                     cell.setOnMouseClicked(e -> openNew(lane.getUserData() instanceof UUID u ? u : null, day));
@@ -235,8 +239,13 @@ final class ReservationsView extends ScrollPane {
                 double x0 = Math.max(0, x(b.start(), dayW));
                 double x1 = Math.min(w, x(b.end(), dayW));
                 if (x1 <= 0 || x0 >= w || x1 - x0 < 1) continue;
-                Label text = new Label(b.detailsHidden() ? "Réservé" : (b.driverName() != null ? b.driverName() : b.requestedBy())
-                        + (b.destination() == null ? "" : " → " + b.destination()));
+                // libellé choisi pour tenir entier dans la barre (jamais tronqué) : nom et destination, nom, initiale et
+                // nom, initiales ; le détail complet reste dans l'infobulle et la fiche
+                String who = b.driverName() != null ? b.driverName() : b.requestedBy();
+                double room = Math.max(18, x1 - x0 - 4) - 26;
+                String label = b.detailsHidden() ? fit(room, "Réservé", "R.")
+                        : fit(room, who + (b.destination() == null ? "" : " → " + b.destination()), who, shortName(who), initials(who));
+                Label text = new Label(label);
                 text.setMinWidth(0);
                 HBox bar = new HBox(text);
                 bar.setAlignment(Pos.CENTER_LEFT);
@@ -273,6 +282,34 @@ final class ReservationsView extends ScrollPane {
         }
     }
 
+    private static final javafx.scene.text.Font BAR_FONT = javafx.scene.text.Font.font("NF Inter", javafx.scene.text.FontWeight.BOLD, 13);
+
+    /** Premier libellé qui tient dans {@code room} pixels ; aucun si même le plus court déborde. */
+    static String fit(double room, String... candidates) {
+        for (String c : candidates) {
+            if (c == null || c.isBlank()) continue;
+            javafx.scene.text.Text t = new javafx.scene.text.Text(c);
+            t.setFont(BAR_FONT);
+            if (t.getLayoutBounds().getWidth() <= room) return c;
+        }
+        return "";
+    }
+
+    /** « Jean Nguema » → « J. Nguema ». */
+    static String shortName(String n) {
+        if (n == null) return "";
+        String[] p = n.trim().split("\\s+");
+        return p.length < 2 ? n : p[0].charAt(0) + ". " + p[p.length - 1];
+    }
+
+    /** « Jean Nguema » → « JN ». */
+    static String initials(String n) {
+        if (n == null || n.isBlank()) return "";
+        StringBuilder b = new StringBuilder();
+        for (String w : n.trim().split("\\s+")) if (!w.isEmpty() && Character.isLetter(w.charAt(0))) b.append(Character.toUpperCase(w.charAt(0)));
+        return b.length() > 3 ? b.substring(0, 3) : b.toString();
+    }
+
     private static int rowIndex(Pane lane) {
         javafx.scene.Parent row = lane.getParent();
         if (row == null || row.getParent() == null) return 0;
@@ -297,7 +334,7 @@ final class ReservationsView extends ScrollPane {
 
     private Node listPanel(List<Parc.Booking> list, String emptyTitle, String emptyText) {
         if (list.isEmpty()) {
-            VBox p = Ui.statePanel(Icons.CALENDAR, emptyTitle, emptyText);
+            Region p = Ui.statePanel(Icons.CALENDAR, emptyTitle, emptyText);
             p.getStyleClass().add("panel");
             p.setPadding(new Insets(40));
             return p;

@@ -1,0 +1,7 @@
+# Les sorties générées SONT versionnées (le test « à jour » compare build/ à la source) :
+# on annule ici la règle « build/ » du .gitignore racine pour ce seul dossier.
+!/build/
+# Artefacts du module de vérification Android
+/tests/android/.gradle/
+/tests/android/build/
+/tests/android/local.properties

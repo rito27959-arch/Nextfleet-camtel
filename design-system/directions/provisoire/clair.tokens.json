@@ -1,0 +1,192 @@
+{
+  "$description": "NexFleet — couleurs sémantiques, thème clair. Direction PROVISOIRE. Uniquement des alias vers palette.*",
+  "color": {
+    "$type": "color",
+    "background": {
+      "$value": "{palette.neutre.50}"
+    },
+    "surface": {
+      "$value": "{palette.neutre.0}"
+    },
+    "surface-elevated": {
+      "$value": "{palette.neutre.0}"
+    },
+    "surface-sunken": {
+      "$value": "{palette.neutre.100}"
+    },
+    "text": {
+      "primary": {
+        "$value": "{palette.neutre.900}"
+      },
+      "secondary": {
+        "$value": "{palette.neutre.600}"
+      },
+      "tertiary": {
+        "$value": "{palette.neutre.500}"
+      }
+    },
+    "separator": {
+      "$value": "{palette.alpha.noir-12}"
+    },
+    "border": {
+      "control": {
+        "$value": "{palette.neutre.500}"
+      }
+    },
+    "focus": {
+      "$value": "{palette.bleu.500}"
+    },
+    "action": {
+      "accent": {
+        "$value": "{palette.bleu.600}"
+      },
+      "accent-pressed": {
+        "$value": "{palette.bleu.700}"
+      },
+      "on-accent": {
+        "$value": "{palette.neutre.0}"
+      },
+      "accent-container": {
+        "$value": "{palette.bleu.100}"
+      },
+      "on-accent-container": {
+        "$value": "{palette.bleu.900}"
+      }
+    },
+    "status": {
+      "success": {
+        "content": {
+          "$value": "{palette.sarcelle.700}"
+        },
+        "container": {
+          "$value": "{palette.sarcelle.100}"
+        },
+        "on-container": {
+          "$value": "{palette.sarcelle.900}"
+        }
+      },
+      "warning": {
+        "content": {
+          "$value": "{palette.ambre.700}"
+        },
+        "container": {
+          "$value": "{palette.ambre.100}"
+        },
+        "on-container": {
+          "$value": "{palette.ambre.900}"
+        }
+      },
+      "danger": {
+        "content": {
+          "$value": "{palette.rouge.700}"
+        },
+        "container": {
+          "$value": "{palette.rouge.100}"
+        },
+        "on-container": {
+          "$value": "{palette.rouge.900}"
+        }
+      },
+      "info": {
+        "content": {
+          "$value": "{palette.indigo.700}"
+        },
+        "container": {
+          "$value": "{palette.indigo.100}"
+        },
+        "on-container": {
+          "$value": "{palette.indigo.900}"
+        }
+      }
+    },
+    "inverse": {
+      "surface": {
+        "$value": "{palette.neutre.850}"
+      },
+      "text": {
+        "$value": "{palette.neutre.50}"
+      },
+      "accent": {
+        "$value": "{palette.bleu.300}"
+      }
+    },
+    "scrim": {
+      "$value": "{palette.alpha.noir-50}"
+    },
+    "shadow": {
+      "$value": "{palette.alpha.noir-18}"
+    },
+    "material": {
+      "glass": {
+        "$value": "{palette.neutre.0}"
+      }
+    },
+    "map": {
+      "land": {
+        "$value": "{palette.neutre.100}"
+      },
+      "water": {
+        "$value": "{palette.carte.eau-clair}"
+      },
+      "road": {
+        "$value": "{palette.neutre.0}"
+      },
+      "label": {
+        "$value": "{palette.neutre.700}"
+      },
+      "route": {
+        "$value": "{palette.carte.trace-clair}"
+      },
+      "vehicle": {
+        "$value": "{palette.neutre.950}"
+      },
+      "vehicle-outline": {
+        "$value": "{palette.neutre.0}"
+      },
+      "geofence": {
+        "$value": "{palette.carte.zone-clair}"
+      }
+    },
+    "driving": {
+      "background": {
+        "$value": "{palette.neutre.0}"
+      },
+      "text": {
+        "$value": "{palette.neutre.1000}"
+      },
+      "text-secondary": {
+        "$value": "{palette.neutre.800}"
+      },
+      "action": {
+        "$value": "{palette.bleu.700}"
+      },
+      "on-action": {
+        "$value": "{palette.neutre.0}"
+      },
+      "surface": {
+        "$value": "{palette.neutre.50}"
+      },
+      "highlight": {
+        "$value": "{palette.bleu.900}"
+      },
+      "on-highlight": {
+        "$value": "{palette.neutre.0}"
+      },
+      "map-land": {
+        "$value": "{palette.neutre.100}"
+      },
+      "map-route": {
+        "$value": "{palette.carte.trace-clair}"
+      }
+    }
+  },
+  "material": {
+    "glass": {
+      "opacity": {
+        "$type": "number",
+        "$value": 0.8,
+        "$description": "Opacité de la teinte verre."
+      }
+    }
+  }
+}

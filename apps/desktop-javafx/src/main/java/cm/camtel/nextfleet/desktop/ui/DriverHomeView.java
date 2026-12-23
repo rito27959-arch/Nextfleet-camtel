@@ -39,7 +39,7 @@ final class DriverHomeView extends ScrollPane {
         this.shell = shell;
         setFitToWidth(true);
         col.getStyleClass().add("content");
-        col.setMaxWidth(980);
+        col.setMaxWidth(1144);
         StackPane center = new StackPane(col);
         center.setAlignment(Pos.TOP_CENTER);
         setContent(center);
@@ -109,11 +109,10 @@ final class DriverHomeView extends ScrollPane {
     private Node hero(Mission m, List<GpsFix> fixes) {
         boolean active = m.status() == MissionStatus.ACTIVE;
         Label over = Ui.label(active ? "MISSION EN COURS" : "PROCHAINE MISSION", "overline");
-        over.setStyle("-fx-text-fill: rgba(255,255,255,0.78);");
-        Label title = Ui.label(m.purpose(), "title1");
+        Label title = Ui.label(m.destination(), "hero-destination");
         title.setWrapText(true);
-        Label route = Ui.label(m.origin() + " → " + m.destination(), "title3");
-        route.setStyle("-fx-font-weight: 500;");
+        Label route = Ui.label(m.purpose() + " · depuis " + m.origin(), "title3", "w-500");
+        route.setWrapText(true);
         Label info = Ui.label(m.reference() + " · " + m.registration() + " · " + m.vehicleLabel(), "subhead", "muted");
         VBox text = new VBox(6, over, title, route, info);
 
@@ -123,20 +122,20 @@ final class DriverHomeView extends ScrollPane {
         buttons.setAlignment(Pos.CENTER_LEFT);
         if (active) {
             Circle dot = new Circle(5);
-            dot.setStyle("-fx-fill: white;");
+            dot.getStyleClass().add("hero-dot");
             Motion.pulse(dot, 0.3, Duration.millis(1300));
             status.getChildren().addAll(dot, Ui.label("Localisation active · " + fixes.size() + (fixes.size() > 1 ? " positions" : " position") + " · depuis "
                     + MissionPanels.HM.format(m.startedAt()), "callout"));
             if (m.conversationId() != null) buttons.getChildren().add(glass("Messages", Icons.BUBBLE, () -> shell.openConversation(m.conversationId())));
-            Button end = new Button("Terminer la mission", Icons.stroke(Icons.STOP, 14, "-nf-navy"));
+            Button end = new Button("Terminer la mission", Icons.icon(Icons.STOP, 14));
             end.getStyleClass().addAll("btn-on-dark", "btn-large");
             end.setOnAction(e -> confirmFinish(m));
             Motion.pressable(end);
             buttons.getChildren().add(0, end);
         } else {
             status.getChildren().add(Ui.label("Prévue " + MissionPanels.DAY_HM.format(m.plannedStart()) + " · localisation inactive", "callout", "muted"));
-            Button start = new Button("Démarrer la mission", Icons.stroke(Icons.PLAY, 14, "-nf-navy"));
-            start.getStyleClass().addAll("btn-on-dark", "btn-large");
+            Button start = new Button("Démarrer la mission", Icons.icon(Icons.PLAY, 14));
+            start.getStyleClass().addAll("btn-action", "btn-large");
             start.setDefaultButton(true);
             start.setOnAction(e -> confirmStart(m));
             Motion.pressable(start);
@@ -144,26 +143,26 @@ final class DriverHomeView extends ScrollPane {
             if (m.conversationId() != null) buttons.getChildren().add(glass("Messages", Icons.BUBBLE, () -> shell.openConversation(m.conversationId())));
         }
         VBox content = new VBox(16, text, status, buttons);
-        content.setStyle("-fx-padding: 26 28;");
-        // bandeau de marque : dégradé CAMTEL et itinéraires lumineux décoratifs derrière le texte
-        javafx.scene.layout.StackPane card = new javafx.scene.layout.StackPane(new RouteField(31, 5, 0.8).keepLeftClear(0.45), content);
+        content.setPadding(new javafx.geometry.Insets(28, 30, 28, 30));
+        // tuile héros indigo ; seul décor : la trajectoire pointillée (GPS éteint hors mission)
+        javafx.scene.layout.StackPane card = new javafx.scene.layout.StackPane(new Trajectoire(0.56, 0.80, 0.66, 0.62, 0.74, 0.66, 0.84, 0.40, 0.94, 0.30), content);
         card.getStyleClass().add("hero-card");
-        card.setStyle("-fx-padding: 0;");
+        card.setPadding(javafx.geometry.Insets.EMPTY);
         if (active) card.getStyleClass().add("hero-active");
         javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
-        clip.setArcWidth(44);
-        clip.setArcHeight(44);
+        clip.setArcWidth(76);
+        clip.setArcHeight(76);
         clip.widthProperty().bind(card.widthProperty());
         clip.heightProperty().bind(card.heightProperty());
         content.setClip(null);
-        RouteField rf = (RouteField) card.getChildren().get(0);
+        Trajectoire rf = (Trajectoire) card.getChildren().get(0);
         rf.setClip(clip);
         card.setAccessibleText((active ? "Mission en cours " : "Prochaine mission ") + m.reference() + ", " + m.purpose());
         return card;
     }
 
     private static Button glass(String text, String icon, Runnable r) {
-        Button b = new Button(text, Icons.stroke(icon, 15, "white"));
+        Button b = new Button(text, Icons.icon(icon, 15));
         b.getStyleClass().addAll("btn-glass", "btn-large");
         b.setOnAction(e -> r.run());
         Motion.pressable(b);

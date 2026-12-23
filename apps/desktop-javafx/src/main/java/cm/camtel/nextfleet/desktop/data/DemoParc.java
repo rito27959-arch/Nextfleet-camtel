@@ -49,6 +49,13 @@ final class DemoParc implements ParcGateway {
     private final Map<UUID, String> requesters = new ConcurrentHashMap<>();
     private long movementSeq = 1;
 
+    /** Référence de la démonstration : {carburant, atelier et vidanges} sur 12 mois, pour que les analyses égalent l'écran Coûts. */
+    private Supplier<BigDecimal[]> reference = () -> null;
+
+    void reference(Supplier<BigDecimal[]> r) {
+        this.reference = r;
+    }
+
     DemoParc(Clock clock, List<Vehicle> vehicles, List<Models.Driver> drivers, Supplier<Session> session, Runnable pause) {
         this.clock = clock;
         this.vehicles = vehicles;
@@ -465,6 +472,24 @@ final class DemoParc implements ParcGateway {
                     .map(Parc.Fine::amountXaf).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal pts = BigDecimal.valueOf(r.nextInt(6) * 15000L);
             raw.add(new Object[]{v, fuel, maint, inc, fin, pts, km});
+        }
+        // données démo cohérentes : carburant et atelier ramenés aux totaux de l'écran Coûts (même période), et distance
+        // déduite des litres (prix fictif 840 FCFA/L, 11 à 17 L/100 km selon le véhicule)
+        BigDecimal[] ref = reference.get();
+        if (ref != null && !raw.isEmpty()) {
+            BigDecimal f0 = raw.stream().map(o -> (BigDecimal) o[1]).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal m0 = raw.stream().map(o -> (BigDecimal) o[2]).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal kf = ref[0].multiply(BigDecimal.valueOf(months)).divide(BigDecimal.valueOf(12), 6, RoundingMode.HALF_UP);
+            BigDecimal km0 = ref[1].multiply(BigDecimal.valueOf(months)).divide(BigDecimal.valueOf(12), 6, RoundingMode.HALF_UP);
+            for (Object[] o : raw) {
+                Random r = rnd((Vehicle) o[0], 2);
+                BigDecimal fuel = ((BigDecimal) o[1]).multiply(kf).divide(f0, 0, RoundingMode.HALF_UP);
+                o[1] = fuel;
+                o[2] = ((BigDecimal) o[2]).multiply(km0).divide(m0, 0, RoundingMode.HALF_UP);
+                double lPer100 = 11 + r.nextInt(7);
+                o[6] = fuel.divide(BigDecimal.valueOf(840), 6, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(100 / lPer100)).setScale(0, RoundingMode.HALF_UP).max(BigDecimal.ONE);
+            }
         }
         List<BigDecimal> perKm = raw.stream().map(o -> total(o).divide((BigDecimal) o[6], 0, RoundingMode.HALF_UP)).sorted().toList();
         BigDecimal median = perKm.isEmpty() ? null : perKm.get(perKm.size() / 2);

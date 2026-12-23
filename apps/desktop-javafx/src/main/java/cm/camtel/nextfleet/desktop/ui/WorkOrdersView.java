@@ -67,7 +67,7 @@ final class WorkOrdersView extends ScrollPane {
         if (workshop()) actions.add(Views.tinted("Saisir une vidange", Icons.GAUGE, this::oilSheet));
         actions.add(Views.filled("Nouvelle demande", Icons.PLUS, this::requestSheet));
         boolean shop = section == AppShell.Section.WORKSHOP;
-        return Views.header(shop ? "Atelier" : "Entretiens",
+        return Views.header("Interventions",
                 shop ? "Demandes à qualifier, interventions en cours, clôtures visées et vidanges."
                         : "Demandes d'intervention, immobilisations et coûts d'atelier de votre parc.",
                 actions.toArray(Node[]::new));
@@ -84,7 +84,7 @@ final class WorkOrdersView extends ScrollPane {
         Node tiles = Views.tiles(Views.tile(String.valueOf(toQualify), "Demandes à qualifier", "summary-soon"),
                 Views.tile(String.valueOf(inProgress), "Véhicules immobilisés", "summary-expire"),
                 Views.tile(String.valueOf(planned), "Qualifiées ou planifiées", "summary-ok"),
-                Views.tile(Ui.compactXaf(monthCost), "Coût clôturé ce mois", "summary-ok"));
+                Views.tile(Ui.compactXaf(monthCost), "FCFA", "Coût clôturé ce mois", "summary-ok"));
 
         List<String> tabs = workshop() ? List.of("En cours", "Historique", "Vidanges") : List.of("En cours", "Historique");
         Controls.Segmented seg = new Controls.Segmented(tabs, Math.min(tab, tabs.size() - 1), i -> {

@@ -49,15 +49,23 @@ public final class VehiclesView extends BorderPane {
 
     private final AppShell shell;
     private final StackPane layers = new StackPane();
+    /** Bande « bento » des états du parc ; chaque tuile filtre la liste. */
+    private final HBox band = new HBox(12);
+    private final java.util.Map<VehicleStatus, ToggleButton> chipOf = new java.util.EnumMap<>(VehicleStatus.class);
+    private ToggleButton allChip;
     private Node overlay;
 
     public VehiclesView(FleetGateway gateway, Session session, String initialQuery, AppShell shell) {
         this.gateway = gateway;
         this.session = session;
         this.shell = shell;
-        VBox content = new VBox(16, header(), toolbar(), body);
+        VBox content = new VBox(16, header(), band, toolbar(), body);
         content.getStyleClass().add("content");
-        layers.getChildren().add(content);
+        // la page défile : la bande d'états et la liste complète restent lisibles à 900 px de haut
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(content);
+        scroll.setFitToWidth(true);
+        Motion.smoothScroll(scroll);
+        layers.getChildren().add(scroll);
         setCenter(layers);
 
         prev.getStyleClass().add("btn-secondary");
@@ -71,6 +79,7 @@ public final class VehiclesView extends BorderPane {
             else openSheet(v);
         });
         if (initialQuery != null) search.setText(initialQuery);
+        Ui.async(() -> gateway.vehicles(null, null, 0, 500).items(), this::renderBand, err -> band.setManaged(false));
         Ui.async(() -> gateway.dueDates(30), list -> {
             dues = list;
             health.clear();
@@ -81,12 +90,50 @@ public final class VehiclesView extends BorderPane {
         load();
     }
 
+    /**
+     * États du parc en tuiles à chiffre héros (coins asymétriques) : en mission en aplat indigo, entretien requis en
+     * aplat mandarine ; un clic applique le filtre correspondant.
+     */
+    private void renderBand(java.util.List<Vehicle> all) {
+        band.getChildren().clear();
+        Object[][] spec = {
+                {null, "Parc actif", "nf-tile-indigo", "info"},
+                {VehicleStatus.ON_MISSION, "En déplacement", "nf-tile-paper", "info"},
+                {VehicleStatus.IN_SERVICE, "En service", "nf-tile-paper", "ok"},
+                {VehicleStatus.AVAILABLE, "Disponibles", "nf-tile-paper", "ok"},
+                {VehicleStatus.MAINTENANCE, "Entretien requis", "nf-tile-paper", "warning"},
+                {VehicleStatus.OUT_OF_SERVICE, "Hors service", "nf-tile-paper", "neutral"}};
+        for (Object[] sp : spec) {
+            VehicleStatus st = (VehicleStatus) sp[0];
+            long n = st == null ? all.stream().filter(v -> v.status() != VehicleStatus.ARCHIVED).count()
+                    : all.stream().filter(v -> v.status() == st).count();
+            // même forme et même ton que la puce du tableau (une seule table statut → forme : VehicleStatus.tone)
+            HBox kick = new HBox(8, Jetons.forme(st == null ? (String) sp[3] : st.tone, 12), Ui.label((String) sp[1], "tile-kicker"));
+            kick.setAlignment(Pos.CENTER_LEFT);
+            VBox t = new VBox(2, kick, Ui.spacer(), Motion.odometer(String.valueOf(n), "tile-hero-sm"));
+            t.getStyleClass().addAll("nf-tile", "nf-tile-strip", (String) sp[2]);
+            t.setMinHeight(128);
+            t.setPrefWidth(180);
+            t.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(t, javafx.scene.layout.Priority.ALWAYS);
+            t.setAccessibleText(sp[1] + " : " + n);
+            t.setOnMouseClicked(e -> {
+                ToggleButton c = st == null ? allChip : chipOf.get(st);
+                if (c != null) c.fire();
+            });
+            Motion.cardHover(t);
+            band.getChildren().add(t);
+        }
+        Motion.stagger(band.getChildren());
+    }
+
     private Node header() {
-        VBox titles = new VBox(4, Ui.label("Votre flotte", "large-title"), Ui.label("Retrouvez votre véhicule.", "body", "muted"));
+        VBox titles = new VBox(4, Ui.label("Votre flotte", "large-title"),
+                Ui.label("Chaque véhicule, son état, son conducteur et sa prochaine échéance.", "page-sub"));
         HBox h = new HBox(titles, Ui.spacer());
         h.setAlignment(Pos.BOTTOM_LEFT);
-        Button add = new Button("Nouveau véhicule", Icons.stroke(Icons.PLUS, 15, "white"));
-        add.getStyleClass().add("btn-primary");
+        Button add = new Button("Nouveau véhicule", Icons.icon(Icons.PLUS, 15));
+        add.getStyleClass().add("btn-action");
         if (session.can(cm.camtel.nextfleet.domain.security.Permission.VEHICLE_WRITE)) {
             add.setOnAction(e -> openForm());
             h.getChildren().add(add);
@@ -100,28 +147,24 @@ public final class VehiclesView extends BorderPane {
     private Node toolbar() {
         search.setPromptText("Plaque, modèle, direction…");
         search.getStyleClass().add("search-field");
-        search.setPrefWidth(280);
-        search.setMinWidth(220);
+        search.setPrefWidth(340);
+        search.setMinWidth(320);   // l'invite « Plaque, modèle, direction… » reste entière
         search.setAccessibleText("Rechercher un véhicule");
-        StackPane sbox = new StackPane(search, Icons.stroke(Icons.SEARCH, 16, "-nf-muted"));
+        StackPane sbox = new StackPane(search, Icons.icon(Icons.SEARCH, 16));
         StackPane.setAlignment(sbox.getChildren().get(1), Pos.CENTER_LEFT);
         sbox.getChildren().get(1).setTranslateX(12);
         sbox.getChildren().get(1).setMouseTransparent(true);
-        HBox chips = new HBox(8);
+        // pastilles d'état sur une rangée qui passe à la ligne : le filtre actif est toujours visible
+        javafx.scene.layout.FlowPane chips = new javafx.scene.layout.FlowPane(8, 8);
         chips.setAlignment(Pos.CENTER_LEFT);
-        addChip(chips, "Tous", null).setSelected(true);
+        allChip = addChip(chips, "Tous", null);
+        allChip.setSelected(true);
         addChip(chips, "En service", VehicleStatus.IN_SERVICE);
         addChip(chips, "En déplacement", VehicleStatus.ON_MISSION);
         addChip(chips, "Disponible", VehicleStatus.AVAILABLE);
         addChip(chips, "Entretien", VehicleStatus.MAINTENANCE);
         addChip(chips, "Hors service", VehicleStatus.OUT_OF_SERVICE);
         addChip(chips, "Archivés", VehicleStatus.ARCHIVED);
-        javafx.scene.control.ScrollPane chipScroll = new javafx.scene.control.ScrollPane(chips);
-        chipScroll.setFitToHeight(true);
-        chipScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
-        chipScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
-        chipScroll.setStyle("-fx-background-color: transparent; -fx-padding: 2;");
-        HBox.setHgrow(chipScroll, javafx.scene.layout.Priority.ALWAYS);
         directionBox.setPromptText("Toutes les directions");
         directionBox.setAccessibleText("Filtrer par direction");
         directionBox.setMinWidth(215);
@@ -142,12 +185,12 @@ public final class VehiclesView extends BorderPane {
             directionBox.setVisible(true);
             directionBox.setManaged(true);
         }, err -> { });
-        HBox bar = new HBox(16, sbox, directionBox, chipScroll);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        return bar;
+        HBox fields = new HBox(16, sbox, directionBox);
+        fields.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(12, fields, chips);
     }
 
-    private ToggleButton addChip(HBox box, String label, VehicleStatus s) {
+    private ToggleButton addChip(javafx.scene.layout.Pane box, String label, VehicleStatus s) {
         ToggleButton b = new ToggleButton(label);
         b.getStyleClass().add("chip");
         b.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -159,6 +202,7 @@ public final class VehiclesView extends BorderPane {
             load();
         });
         b.setAccessibleText("Filtrer : " + label);
+        if (s != null) chipOf.put(s, b);
         box.getChildren().add(b);
         return b;
     }
@@ -168,7 +212,9 @@ public final class VehiclesView extends BorderPane {
         VehicleStatus st = status;
         String dir = direction;
         int p = page;
-        Ui.load("vehicles:" + q + ":" + st + ":" + dir + ":" + p, () -> gateway.vehicles(q, st, dir, p, PAGE_SIZE), this::render, this::fail, () -> {
+        // un tableau déjà affiché reste en place pendant le rechargement (pas de squelette) : hors ligne, il est gardé, grisé
+        boolean shown = body.lookup(".table-view") != null;
+        Ui.load("vehicles:" + q + ":" + st + ":" + dir + ":" + p, () -> gateway.vehicles(q, st, dir, p, PAGE_SIZE), this::render, this::fail, shown ? null : () -> {
             VBox sk = new VBox(8);
             for (int i = 0; i < 6; i++) sk.getChildren().add(Ui.skeleton(-1, 40));
             sk.getStyleClass().add("card");
@@ -178,11 +224,21 @@ public final class VehiclesView extends BorderPane {
 
     private void render(Page<Vehicle> r) {
         total = r.total();
+        loadedAt = java.time.Instant.now();
         if (r.items().isEmpty()) {
-            boolean filtered = !search.getText().isBlank() || status != null || direction != null;
-            body.getChildren().setAll(Ui.statePanel(Icons.SEARCH,
-                    filtered ? "Aucun véhicule ne correspond" : "Aucun véhicule dans votre périmètre",
-                    filtered ? "Modifiez la recherche ou le filtre." : "Les véhicules de votre entité apparaîtront ici."));
+            boolean searched = !search.getText().isBlank();
+            boolean filtered = searched || status != null || direction != null;
+            if (!searched && status != null) {
+                // filtre d'état sans recherche : une liste vide, pas une recherche infructueuse
+                ToggleButton chip = chipOf.get(status);
+                String etat = chip == null ? "ce filtre" : "le filtre « " + chip.getText() + " »";
+                body.getChildren().setAll(Ui.statePanel(Icons.CAR, "Aucun véhicule dans cet état",
+                        "Aucun véhicule de votre périmètre ne correspond à " + etat + " aujourd'hui."));
+            } else {
+                body.getChildren().setAll(Ui.statePanel(filtered ? Icons.SEARCH : Icons.CAR,
+                        filtered ? "Aucun véhicule ne correspond" : "Aucun véhicule dans votre périmètre",
+                        filtered ? "Modifiez la recherche ou le filtre." : "Les véhicules de votre entité apparaîtront ici."));
+            }
             return;
         }
         table.setItems(FXCollections.observableArrayList(r.items()));
@@ -200,8 +256,27 @@ public final class VehiclesView extends BorderPane {
         body.getChildren().setAll(card);
     }
 
+    private java.time.Instant loadedAt;
+
     private void fail(GatewayException e) {
+        // hors ligne avec des données déjà affichées : on les garde, grisées, sous un bandeau daté (jamais une page vide)
+        if (e.kind() == GatewayException.Kind.NETWORK && loadedAt != null && !body.getChildren().isEmpty()
+                && !body.getChildren().get(0).getStyleClass().contains("stale-banner") && body.lookup(".table-view") != null) {
+            body.getChildren().forEach(n -> {
+                n.setOpacity(0.45);
+                n.setDisable(true);
+            });
+            body.getChildren().add(0, Etats.horsLigne(loadedAt, this::load));
+            return;
+        }
+        if (e.kind() == GatewayException.Kind.NETWORK && !body.getChildren().isEmpty()
+                && body.getChildren().get(0).getStyleClass().contains("stale-banner")) return;   // déjà signalé
         body.getChildren().setAll(Ui.errorBanner(e, this::load));
+    }
+
+    /** Recette : relance le chargement (comme « Réessayer »). */
+    public void reloadForTest() {
+        load();
     }
 
     /** Ouvre directement la fiche d'un véhicule (depuis la recherche globale). */
@@ -279,6 +354,12 @@ public final class VehiclesView extends BorderPane {
     }
 
     /** Pour la recette automatisée : sélectionne le premier véhicule affiché. */
+    /** Recette : applique un filtre d'état comme un clic sur sa pastille. */
+    public void filterForTest(VehicleStatus s) {
+        ToggleButton b = chipOf.get(s);
+        if (b != null) b.fire();
+    }
+
     public void selectFirstForTest() {
         if (!table.getItems().isEmpty()) table.getSelectionModel().select(0);
     }

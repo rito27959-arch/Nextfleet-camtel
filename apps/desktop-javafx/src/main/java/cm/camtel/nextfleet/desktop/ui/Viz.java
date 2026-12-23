@@ -1,6 +1,5 @@
 package cm.camtel.nextfleet.desktop.ui;
 
-import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -14,30 +13,30 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
-import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.util.Duration;
 
 import java.util.List;
 
 /**
- * Graphiques de la console, dessinés en formes JavaFX (aucune bibliothèque) : barres empilées horizontales, barres
- * verticales, anneau, mini-courbe. Palette fixe et lisible en clair comme en sombre ; chaque série a sa légende
- * (la couleur n'est jamais la seule information : valeurs et libellés sont toujours écrits).
+ * Graphiques dessinés en formes JavaFX (aucune bibliothèque) : barres empilées horizontales, colonnes en pilules,
+ * anneau, mini-courbe. Les couleurs sont des classes CSS ({@code viz-c0…5}, {@code viz-col}, {@code viz-spark}) qui
+ * pointent vers les aplats du design system ; chaque série a sa légende (la couleur n'est jamais la seule
+ * information : valeurs et libellés sont toujours écrits).
  */
 final class Viz {
 
-    /** Palette catégorielle (bleu CAMTEL, cyan de signature, ambre, violet, rose, ardoise). */
-    static final String[] PALETTE = {"#0057B8", "#00AEEF", "#F59E0B", "#7C5CFF", "#E5484D", "#94A3B8"};
+    /** Palette catégorielle : classes CSS (indigo, mandarine, rose, vert, encre, encre tertiaire). */
+    static final String[] PALETTE = {"viz-c0", "viz-c1", "viz-c2", "viz-c3", "viz-c4", "viz-c5"};
 
     private Viz() { }
 
-    record Segment(String label, double value, String color) { }
+    /** Série : libellé, valeur, classe de couleur ({@link #PALETTE}). */
+    record Segment(String label, double value, String style) { }
 
     /** Légende horizontale. */
     static HBox legend(List<Segment> s) {
@@ -45,8 +44,7 @@ final class Viz {
         h.setAlignment(Pos.CENTER_LEFT);
         for (Segment g : s) {
             Region dot = new Region();
-            dot.getStyleClass().add("legend-dot");
-            dot.setStyle("-fx-background-color: " + g.color() + ";");
+            dot.getStyleClass().addAll("legend-dot", g.style());
             HBox item = new HBox(6, dot, Ui.label(g.label(), "legend-label"));
             item.setAlignment(Pos.CENTER_LEFT);
             h.getChildren().add(item);
@@ -70,10 +68,10 @@ final class Viz {
             r.setPrefWidth(w);
             r.setMinWidth(w);
             r.setMaxWidth(w);
-            r.setStyle("-fx-background-color: " + g.color() + "; -fx-background-radius: 3;");
+            r.getStyleClass().addAll("viz-seg", g.style());
             Motion.growWidth(r, w, javafx.util.Duration.millis(160 + 70L * bar.getChildren().size()));
             r.setMinWidth(0);
-            Tooltip.install(r, new Tooltip(g.label() + " : " + Console.compact(java.math.BigDecimal.valueOf(g.value())) + " F"));
+            Tooltip.install(r, new Tooltip(g.label() + " : " + Console.compact(java.math.BigDecimal.valueOf(g.value())) + " FCFA"));
             bar.getChildren().add(r);
         }
         StackPane host = new StackPane(bar);
@@ -98,13 +96,14 @@ final class Viz {
             bar.setMinHeight(h);
             bar.setPrefHeight(h);
             bar.setMaxHeight(h);
-            bar.setPrefWidth(26);
-            bar.setMaxWidth(34);
+            bar.setPrefWidth(28);
+            bar.setMaxWidth(36);
             boolean hi = i == highlight;
-            bar.setStyle("-fx-background-radius: 5 5 2 2; -fx-background-color: "
-                    + (hi ? "linear-gradient(to top, #0057B8, #1F7AE0)" : "rgba(0, 87, 184, 0.20)") + ";");
+            bar.getStyleClass().add("viz-col");
+            if (hi) bar.getStyleClass().add("viz-col-hi");
             Tooltip.install(bar, new Tooltip(labels.get(i) + " : " + format(v) + (unit == null ? "" : " " + unit)));
-            Label val = Ui.label(hi ? format(v) : "", "viz-value");
+            Label val = Ui.label(format(v), "viz-value");
+            if (!hi) val.getStyleClass().add("muted");
             Label lab = Ui.label(labels.get(i), "viz-axis");
             VBox c = new VBox(4, val, bar, lab);
             c.setAlignment(Pos.BOTTOM_CENTER);
@@ -124,18 +123,17 @@ final class Viz {
         double size = radius * 2 + 16;
         p.setPrefSize(size, size);
         p.setMinSize(size, size);
-        Circle track = new Circle(size / 2, size / 2, radius, Color.TRANSPARENT);
-        track.setStroke(Color.web("#94A3B8", 0.18));
-        track.setStrokeWidth(12);
+        Circle track = new Circle(size / 2, size / 2, radius);
+        track.getStyleClass().add("viz-track");
+        track.setStrokeWidth(16);
         p.getChildren().add(track);
         for (Segment g : segs) {
             if (g.value() <= 0 || total <= 0) continue;
             double extent = -360 * g.value() / total;
             Arc a = new Arc(size / 2, size / 2, radius, radius, start, extent + (Math.abs(extent) > 4 ? 1.6 : 0));
             a.setType(ArcType.OPEN);
-            a.setFill(Color.TRANSPARENT);
-            a.setStroke(Color.web(g.color()));
-            a.setStrokeWidth(12);
+            a.getStyleClass().addAll("viz-arc", g.style());
+            a.setStrokeWidth(16);
             a.setStrokeLineCap(StrokeLineCap.BUTT);
             Tooltip.install(a, new Tooltip(g.label() + " : " + Math.round(100 * g.value() / total) + " %"));
             p.getChildren().add(a);
@@ -148,15 +146,22 @@ final class Viz {
             }
             start += extent;
         }
-        Label v = Ui.label(centerValue, "kpi-figure");
-        v.setStyle("-fx-font-size: 20px;");
-        VBox c = new VBox(0, v, Ui.label(centerLabel, "kpi-foot"));
+        Label v = Ui.label(centerValue, "viz-donut-center");
+        Label l = Ui.label(centerLabel, "kpi-foot");
+        // le centre reste dans le trou de l'anneau (rayon intérieur moins une marge)
+        double inner = 2 * (radius - 8) - 12;
+        l.setMaxWidth(inner);
+        l.setWrapText(true);
+        l.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        v.setMaxWidth(inner);
+        VBox c = new VBox(0, v, l);
         c.setAlignment(Pos.CENTER);
+        c.setMaxSize(inner, inner);
         return new StackPane(p, c);
     }
 
-    /** Mini-courbe (tendance) sur la largeur donnée. */
-    static Node spark(List<Double> values, double width, double height, String color) {
+    /** Mini-courbe (tendance) sur la largeur donnée ; couleurs : classes viz-spark (jetons d'accent). */
+    static Node spark(List<Double> values, double width, double height) {
         Pane p = new Pane();
         p.setPrefSize(width, height);
         p.setMinSize(width, height);
@@ -176,33 +181,26 @@ final class Viz {
             area.getPoints().addAll(x, y);
         }
         area.getPoints().addAll(width, height);
-        area.setFill(Color.web(color, 0.10));
-        line.setStroke(Color.web(color));
-        line.setStrokeWidth(1.8);
-        line.setFill(null);
+        area.getStyleClass().add("viz-spark-area");
+        line.getStyleClass().add("viz-spark");
+        line.setStrokeWidth(2.4);
         line.setStrokeLineCap(StrokeLineCap.ROUND);
         line.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
         double lx = (values.size() - 1) * step;
         double ly = height - 2 - (values.get(values.size() - 1) - min) / span * (height - 4);
-        Circle end = new Circle(lx, ly, 2.6, Color.web(color));
+        Circle end = new Circle(lx, ly, 4);
+        end.getStyleClass().add("viz-spark-end");
         p.getChildren().addAll(area, line, end);
         Motion.drawOn(p, width, height, javafx.util.Duration.millis(200));
         return p;
     }
 
-    /** Ligne verticale de repère (ex. « maintenant » sur un planning). */
-    static Line rule(double x, double h, String color) {
+    /** Ligne verticale de repère (ex. « maintenant » sur un planning) : aplat mandarine. */
+    static Line rule(double x, double h) {
         Line l = new Line(x, 0, x, h);
-        l.setStroke(Color.web(color));
-        l.setStrokeWidth(2);
+        l.getStyleClass().add("viz-rule");
+        l.setStrokeWidth(3);
         return l;
-    }
-
-    static Rectangle block(double w, double h, String color, double arc) {
-        Rectangle r = new Rectangle(w, h, Color.web(color));
-        r.setArcWidth(arc);
-        r.setArcHeight(arc);
-        return r;
     }
 
     private static void grow(Region bar, double target) {
@@ -210,15 +208,16 @@ final class Viz {
         bar.setMinHeight(2);
         bar.setPrefHeight(2);
         bar.setMaxHeight(2);
-        Timeline t = new Timeline(new KeyFrame(Duration.millis(520),
-                new KeyValue(bar.minHeightProperty(), target, Interpolator.SPLINE(0.2, 0.8, 0.2, 1)),
-                new KeyValue(bar.prefHeightProperty(), target, Interpolator.SPLINE(0.2, 0.8, 0.2, 1)),
-                new KeyValue(bar.maxHeightProperty(), target, Interpolator.SPLINE(0.2, 0.8, 0.2, 1))));
+        Timeline t = new Timeline(new KeyFrame(Motion.EXTRA_LONG,
+                new KeyValue(bar.minHeightProperty(), target, Motion.SPRING_GENTLE),
+                new KeyValue(bar.prefHeightProperty(), target, Motion.SPRING_GENTLE),
+                new KeyValue(bar.maxHeightProperty(), target, Motion.SPRING_GENTLE)));
         t.setDelay(Duration.millis(120));
         t.play();
     }
 
     private static String format(double v) {
+        if (Math.abs(v) < 100 && v != Math.rint(v)) return String.format(java.util.Locale.FRANCE, "%.1f", v);
         return Console.compact(java.math.BigDecimal.valueOf(v));
     }
 }

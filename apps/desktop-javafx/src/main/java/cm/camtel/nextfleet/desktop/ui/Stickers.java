@@ -18,17 +18,18 @@ public final class Stickers {
 
     public static final String PREFIX = ":nf:sticker:";
 
-    private record S(String code, String emoji, String label, String c1, String c2) { }
+    /** {@code tone} : aplat du design system qui porte l'autocollant (classe CSS sticker-…). */
+    private record S(String code, String emoji, String label, String tone) { }
 
     private static final S[] ALL = {
-            new S("en-route", "🚙", "En route", "#5CC8FF", "#0057B8"),
-            new S("arrive", "✅", "Arrivé", "#6CF0A8", "#12A15A"),
-            new S("plein", "⛽", "Plein fait", "#FFC46B", "#E8692A"),
-            new S("panne", "🛠️", "Panne", "#FF8A80", "#D32F2F"),
-            new S("recu", "👍", "Bien reçu", "#8FD3FF", "#1A6FD6"),
-            new S("position", "📍", "Je suis ici", "#FF9EB5", "#D6336C"),
-            new S("retard", "⏱️", "En retard", "#FFE082", "#F59E0B"),
-            new S("merci", "🙏", "Merci", "#C4B5FD", "#6D28D9"),
+            new S("en-route", "🚙", "En route", "indigo"),
+            new S("arrive", "✅", "Arrivé", "success"),
+            new S("plein", "⛽", "Plein fait", "mandarine"),
+            new S("panne", "🛠️", "Panne", "danger"),
+            new S("recu", "👍", "Bien reçu", "info"),
+            new S("position", "📍", "Je suis ici", "rose"),
+            new S("retard", "⏱️", "En retard", "mandarine"),
+            new S("merci", "🙏", "Merci", "rose"),
     };
 
     private Stickers() { }
@@ -54,10 +55,9 @@ public final class Stickers {
         S s = of(body);
         if (s == null) return new Label(body);
         Circle disc = new Circle(46);
-        disc.setStyle("-fx-fill: linear-gradient(from 0% 0% to 100% 100%, " + s.c1 + ", " + s.c2 + ");"
-                + "-fx-effect: dropshadow(gaussian, " + s.c1 + ", 18, 0.15, 0, 4);");
+        disc.getStyleClass().addAll("sticker-disc", "sticker-" + s.tone);
         Label e = new Label(s.emoji);
-        e.setStyle("-fx-font-size: 40px;");
+        e.getStyleClass().add("sticker-emoji");
         StackPane art = new StackPane(disc, e);
         if (!Motion.isReduced()) {
             ScaleTransition t = new ScaleTransition(Duration.millis(900), e);

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par design-system/illustrations/source/genere.py : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+    <path
+        android:name="socle"
+        android:pathData="M44 40H276A28 28 0 0 1 304 68V152A72 72 0 0 1 232 224H44A28 28 0 0 1 16 196V68A28 28 0 0 1 44 40Z"
+        android:fillColor="#F2E8D6" />
+    <path
+        android:pathData="M35 196H281A5 5 0 0 1 286 201V201A5 5 0 0 1 281 206H35A5 5 0 0 1 30 201V201A5 5 0 0 1 35 196Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M66 96H90A14 14 0 0 1 104 110V192A4 4 0 0 1 100 196H56A4 4 0 0 1 52 192V110A14 14 0 0 1 66 96Z"
+        android:fillColor="#3A1FD1" />
+    <path
+        android:pathData="M53 88H103A7 7 0 0 1 110 95V95A7 7 0 0 1 103 102H53A7 7 0 0 1 46 95V95A7 7 0 0 1 53 88Z"
+        android:fillColor="#17120E" />
+    <path
+        android:pathData="M65 150H91A3 3 0 0 1 94 153V153A3 3 0 0 1 91 156H65A3 3 0 0 1 62 153V153A3 3 0 0 1 65 150Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M65 162H79A3 3 0 0 1 82 165V165A3 3 0 0 1 79 168H65A3 3 0 0 1 62 165V165A3 3 0 0 1 65 162Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M184 150V116A12 12 0 0 1 208 116V150"
+        android:strokeColor="#17120E"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M101 112H287A9 9 0 0 1 296 121V121A9 9 0 0 1 287 130H101A9 9 0 0 1 92 121V121A9 9 0 0 1 101 112Z"
+        android:fillColor="#17120E" />
+    <path
+        android:pathData="M126 112H150A0 0 0 0 1 150 112V130A0 0 0 0 1 150 130H126A0 0 0 0 1 126 130V112A0 0 0 0 1 126 112Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M174 112H198A0 0 0 0 1 198 112V130A0 0 0 0 1 198 130H174A0 0 0 0 1 174 130V112A0 0 0 0 1 174 112Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M222 112H246A0 0 0 0 1 246 112V130A0 0 0 0 1 246 130H222A0 0 0 0 1 222 130V112A0 0 0 0 1 222 112Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M95 121a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"
+        android:fillColor="#FFFFFF" />
+    <group android:name="cadenas" android:pivotX="196" android:pivotY="121">
+        <path
+            android:pathData="M186 140H206A12 12 0 0 1 218 152V166A12 12 0 0 1 206 178H186A12 12 0 0 1 174 166V152A12 12 0 0 1 186 140Z"
+            android:fillColor="#FFB3D9"
+            android:strokeColor="#17120E"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M191.2 155a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0Z"
+            android:fillColor="#17120E" />
+        <path
+            android:pathData="M196 156H196A2 2 0 0 1 198 158V166A2 2 0 0 1 196 168H196A2 2 0 0 1 194 166V158A2 2 0 0 1 196 156Z"
+            android:fillColor="#17120E" />
+    </group>
+    <path
+        android:name="trace"
+        android:pathData="M280.6 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM268.1 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM255.6 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM243.1 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#17120E" />
+    <path
+        android:pathData="M225.5 184a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z"
+        android:strokeColor="#17120E"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -73,7 +73,7 @@ final class PreventiveView extends ScrollPane {
             render();
         });
         List<Parc.Plan> list = tab == 0 ? all.stream().filter(p -> !"A_JOUR".equals(p.state())).toList() : all;
-        double[] w = {200, -1, 210, 200, 120};
+        double[] w = {170, -1, 180, 300, 130};
         VBox g = new VBox(Console.gridHead(new String[]{"Véhicule", "Tâche · périodicité", "Usure de l'intervalle", "Échéance", "État"}, w));
         for (Parc.Plan p : list) {
             String tone = switch (p.state()) {
