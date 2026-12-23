@@ -103,7 +103,7 @@ final class ReservationsView extends ScrollPane {
         long mine = bookings.stream().filter(Parc.Booking::mine).count();
 
         HBox strip = Console.strip(
-                Console.kpi("À valider", String.valueOf(pending), null, pending > 0 ? Console.delta("action requise", false) : null,
+                Console.kpi("À valider", String.valueOf(pending), null, pending > 0 ? Jetons.puce("À valider", "warning") : null,
                         "Demandes d'autres agents", null),
                 Console.kpi("Clés remises", String.valueOf(out), "véhicule" + (out > 1 ? "s" : ""), null, "Actuellement en circulation", null),
                 Console.kpi("Cette semaine", String.valueOf(week.size()), "réservation" + (week.size() > 1 ? "s" : ""), null,
@@ -239,8 +239,13 @@ final class ReservationsView extends ScrollPane {
                 double x0 = Math.max(0, x(b.start(), dayW));
                 double x1 = Math.min(w, x(b.end(), dayW));
                 if (x1 <= 0 || x0 >= w || x1 - x0 < 1) continue;
-                Label text = new Label(b.detailsHidden() ? "Réservé" : (b.driverName() != null ? b.driverName() : b.requestedBy())
-                        + (b.destination() == null ? "" : " → " + b.destination()));
+                // libellé choisi pour tenir entier dans la barre (jamais tronqué) : nom et destination, nom, initiale et
+                // nom, initiales ; le détail complet reste dans l'infobulle et la fiche
+                String who = b.driverName() != null ? b.driverName() : b.requestedBy();
+                double room = Math.max(18, x1 - x0 - 4) - 26;
+                String label = b.detailsHidden() ? fit(room, "Réservé", "R.")
+                        : fit(room, who + (b.destination() == null ? "" : " → " + b.destination()), who, shortName(who), initials(who));
+                Label text = new Label(label);
                 text.setMinWidth(0);
                 HBox bar = new HBox(text);
                 bar.setAlignment(Pos.CENTER_LEFT);
@@ -275,6 +280,34 @@ final class ReservationsView extends ScrollPane {
             }
             lane.getProperties().put("animated", true);
         }
+    }
+
+    private static final javafx.scene.text.Font BAR_FONT = javafx.scene.text.Font.font("NF Inter", javafx.scene.text.FontWeight.BOLD, 13);
+
+    /** Premier libellé qui tient dans {@code room} pixels ; aucun si même le plus court déborde. */
+    static String fit(double room, String... candidates) {
+        for (String c : candidates) {
+            if (c == null || c.isBlank()) continue;
+            javafx.scene.text.Text t = new javafx.scene.text.Text(c);
+            t.setFont(BAR_FONT);
+            if (t.getLayoutBounds().getWidth() <= room) return c;
+        }
+        return "";
+    }
+
+    /** « Jean Nguema » → « J. Nguema ». */
+    static String shortName(String n) {
+        if (n == null) return "";
+        String[] p = n.trim().split("\\s+");
+        return p.length < 2 ? n : p[0].charAt(0) + ". " + p[p.length - 1];
+    }
+
+    /** « Jean Nguema » → « JN ». */
+    static String initials(String n) {
+        if (n == null || n.isBlank()) return "";
+        StringBuilder b = new StringBuilder();
+        for (String w : n.trim().split("\\s+")) if (!w.isEmpty() && Character.isLetter(w.charAt(0))) b.append(Character.toUpperCase(w.charAt(0)));
+        return b.length() > 3 ? b.substring(0, 3) : b.toString();
     }
 
     private static int rowIndex(Pane lane) {

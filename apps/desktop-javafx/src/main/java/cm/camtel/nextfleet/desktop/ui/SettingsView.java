@@ -65,18 +65,17 @@ public final class SettingsView extends ScrollPane {
 
         // ---- Notifications
         col.getChildren().add(Ui.insetGroup("Notifications", List.of(
-                notifRow(NotificationKind.ECHEANCE, "Échéances", Icons.CALENDAR, "tile-orange"),
-                notifRow(NotificationKind.ENTRETIEN, "Entretiens", Icons.WRENCH, "tile-red"),
-                notifRow(NotificationKind.CARBURANT, "Carburant", Icons.FUEL, "tile-blue"),
+                notifRow(NotificationKind.ECHEANCE, "Échéances", Icons.CALENDAR, "tile-gray"),
+                notifRow(NotificationKind.ENTRETIEN, "Entretiens", Icons.WRENCH, "tile-gray"),
+                notifRow(NotificationKind.CARBURANT, "Carburant", Icons.FUEL, "tile-gray"),
                 Ui.listRow(Ui.symbolTile(Icons.BELL, "tile-gray"), "Seuil d'alerte des échéances", "30 jours", null, null)),
-                "Le seuil de 30 jours reprend l'ancien NexFleet ; il reste à approuver par le métier (NF-11). "
-                        + "Les notifications ne contiennent aucune donnée personnelle sensible."));
+                "Les notifications ne contiennent aucune donnée personnelle sensible."));
 
         // ---- Vos droits : puces compactes (le serveur revérifie chaque action)
         if (primary != null) {
             javafx.scene.layout.FlowPane perms = new javafx.scene.layout.FlowPane(8, 8);
             for (cm.camtel.nextfleet.domain.security.Permission p : session.permissions()) {
-                Label l = Jetons.puce(p.label, "ok");
+                Label l = Jetons.puce(p.label, "neutral");   // un droit n'est pas un statut « conforme »
                 perms.getChildren().add(l);
             }
             HBox roleRow = new HBox(12, RoleUi.symbol(primary), Ui.label(primary.label, "title3"));

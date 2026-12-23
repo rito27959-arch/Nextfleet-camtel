@@ -72,7 +72,7 @@ public final class LoginView extends StackPane {
 
         login.setPromptText("ex. a.mvondo");
         login.setAccessibleText("Identifiant");
-        password.setPromptText("••••••••");
+        password.setPromptText("Votre mot de passe");
         password.setAccessibleText("Mot de passe");
         VBox fields = new VBox(12, field("Identifiant", login), field("Mot de passe", password));
 
@@ -102,6 +102,7 @@ public final class LoginView extends StackPane {
             n.setWrapText(true);
             VBox b = new VBox(n);
             b.getStyleClass().add("banner-info");
+            noticeBox = b;
             form.getChildren().add(2, b);
         }
         if (gateway.isDemo()) {
@@ -314,7 +315,11 @@ public final class LoginView extends StackPane {
         password.setDisable(busy);
     }
 
+    private VBox noticeBox;
+
     private void showError(String m) {
+        // un seul message à la fois : l'erreur remplace l'avis d'expiration de session
+        if (noticeBox != null) form.getChildren().remove(noticeBox);
         error.setText(m);
         error.setManaged(true);
         error.setVisible(true);

@@ -11,6 +11,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
@@ -47,6 +48,7 @@ final class AnalyticsView extends ScrollPane {
         if (shell.session().can(Permission.VEHICLE_READ)) { labels.add("Utilisation"); map.add(0); }
         if (cost) { labels.add("Coût complet"); map.add(1); labels.add("Renouvellement"); map.add(2); }
         if (gps) { labels.add("Conduite"); map.add(3); }
+        if (shell.session().can(Permission.VEHICLE_READ)) { labels.add("Consommation"); map.add(4); }
         if (!map.contains(tab)) tab = map.isEmpty() ? 0 : map.get(0);
         HBox tabs = Console.tabs(labels, null, map.indexOf(tab), i -> {
             tab = map.get(i);
@@ -58,7 +60,11 @@ final class AnalyticsView extends ScrollPane {
             case 1 -> Ui.load("an-cost", () -> shell.gateway().parc().costs(12), l -> fill(body, costs(l)), e -> fail(body, e), () -> { });
             case 2 -> Ui.load("an-repl", () -> shell.gateway().parc().replacement(), l -> fill(body, replacement(l)), e -> fail(body, e), () -> { });
             case 3 -> Ui.load("an-drive", () -> shell.gateway().parc().driving(30, 100), l -> fill(body, driving(l)), e -> fail(body, e), () -> { });
-            default -> Ui.load("an-util", () -> shell.gateway().parc().utilization(30), l -> fill(body, utilization(l)), e -> fail(body, e), () -> { });
+            case 4 -> Ui.load("an-conso", () -> shell.gateway().dashboard(), d -> fill(body, consumption(d)), e -> fail(body, e), () -> { });
+            default -> Ui.load("an-util", () -> shell.gateway().parc().utilization(30), l -> {
+                fill(body, utilization(l));
+                fragile(body);
+            }, e -> fail(body, e), () -> { });
         }
     }
 
@@ -121,6 +127,100 @@ final class AnalyticsView extends ScrollPane {
         return List.of(strip, chart, g);
     }
 
+    // ------------------------------------------------------------------ santé de la flotte (ancien tableau de bord)
+
+    /** « Santé de la flotte » : note moyenne et les plus fragiles avec leur premier motif (la santé n'est jamais une boîte noire). */
+    private void fragile(VBox body) {
+        var gw = shell.gateway();
+        Ui.async(() -> new Object[]{gw.vehicles(null, null, 0, 500).items(), gw.dueDates(30),
+                        shell.session().can(Permission.VEHICLE_WRITE) || shell.session().can(Permission.MAINTENANCE_WRITE) ? gw.workOrders(true) : List.of()},
+                r -> {
+                    @SuppressWarnings("unchecked") List<cm.camtel.nextfleet.desktop.data.Models.Vehicle> vehicles = (List<cm.camtel.nextfleet.desktop.data.Models.Vehicle>) r[0];
+                    @SuppressWarnings("unchecked") List<cm.camtel.nextfleet.desktop.data.Models.DueItem> dues = (List<cm.camtel.nextfleet.desktop.data.Models.DueItem>) r[1];
+                    @SuppressWarnings("unchecked") List<cm.camtel.nextfleet.desktop.data.Prod.WorkOrder> works = (List<cm.camtel.nextfleet.desktop.data.Prod.WorkOrder>) r[2];
+                    java.util.Map<java.util.UUID, Long> open = new java.util.HashMap<>();
+                    for (var w : works) if (w.status() == cm.camtel.nextfleet.desktop.data.Prod.WorkStatus.DEMANDE) open.merge(w.vehicleId(), 1L, Long::sum);
+                    List<Health.Score> scores = vehicles.stream().map(v -> Health.of(v, dues, open.getOrDefault(v.id(), 0L))).toList();
+                    if (scores.isEmpty()) return;
+                    Node card = healthCard(vehicles, scores);
+                    body.getChildren().add(Math.min(2, body.getChildren().size()), card);
+                    Motion.enter(card);
+                }, e -> { });
+    }
+
+    private Node healthCard(List<cm.camtel.nextfleet.desktop.data.Models.Vehicle> vehicles, List<Health.Score> scores) {
+        Health.Score fleet = new Health.Score(Health.fleet(scores), List.of());
+        long critical = scores.stream().filter(x -> x.value() < 50).count();
+        long watch = scores.stream().filter(x -> x.value() >= 50 && x.value() < 80).count();
+        long good = scores.size() - critical - watch;
+        VBox legend = new VBox(8, Jetons.puce(good + " en bon état", "ok"), Jetons.puce(watch + " à surveiller", "warning"),
+                Jetons.puce(critical + " critique" + (critical > 1 ? "s" : ""), "danger"));
+        HBox mid = new HBox(22, Health.ring(fleet, 48, 10, 28), legend);
+        mid.setAlignment(Pos.CENTER_LEFT);
+        mid.setMinWidth(Region.USE_PREF_SIZE);
+        VBox fragile = new VBox(2);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < scores.size(); i++) if (scores.get(i).value() < 100) order.add(i);
+        order.sort(java.util.Comparator.comparingInt(i -> scores.get(i).value()));
+        for (int i : order.subList(0, Math.min(4, order.size()))) {
+            var v = vehicles.get(i);
+            Health.Score vs = scores.get(i);
+            Node[] ring = new Node[1];
+            Motion.quietly(() -> ring[0] = Health.ring(vs, 17, 3.5, 13));
+            Label why = Ui.label(vs.reasons().isEmpty() ? vs.label() : vs.reasons().get(0), "footnote", "muted");
+            why.setWrapText(true);
+            VBox tx = new VBox(1, Ui.label(v.registration() + " · " + v.label(), "row-title"), why);
+            tx.setMinWidth(0);
+            HBox.setHgrow(tx, Priority.ALWAYS);
+            HBox row = new HBox(12, ring[0], tx);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().addAll("list-row", "clickable-row");
+            row.setOnMouseClicked(e -> shell.openVehicle(v));
+            fragile.getChildren().add(row);
+        }
+        VBox right = new VBox(6, Ui.label("LES PLUS FRAGILES", "section-header"), fragile);
+        HBox.setHgrow(right, Priority.ALWAYS);
+        HBox content = new HBox(40, mid, right);
+        content.setPadding(new Insets(4, 16, 16, 16));
+        return Console.panel("Santé de la flotte", "Moyenne sur " + vehicles.size() + " véhicules : documents, entretiens et statut", content);
+    }
+
+    // ------------------------------------------------------------------ consommation (ancien tableau de bord)
+
+    private List<Node> consumption(cm.camtel.nextfleet.desktop.data.Models.DashboardData d) {
+        List<cm.camtel.nextfleet.desktop.data.Models.MonthlyConsumption> s = d.consumptionSeries();
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("MMM", java.util.Locale.FRANCE);
+        List<String> labels = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        for (var m : s) {
+            labels.add(m.month().format(f).replace(".", ""));
+            values.add(m.litersPer100Km() == null ? 0 : m.litersPer100Km().doubleValue());   // mois non fiable : colonne vide, pas un zéro réel
+        }
+        BigDecimal trend = d.consumptionTrendPercent();
+        HBox strip = Console.strip(
+                Console.kpi("Consommation moyenne", d.avgConsumption() == null ? "—" : Ui.decimal(d.avgConsumption(), 1), "L / 100 km",
+                        trend == null ? null : Console.delta((trend.signum() > 0 ? "+" : "") + Ui.decimal(trend, 0) + " % sur un mois", trend.signum() <= 0),
+                        d.period() == null ? null : "Période : " + d.period().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.FRANCE)), null),
+                Console.kpi("Mois à relevé fiable", String.valueOf(s.stream().filter(m -> "Fiable".equals(m.reliability())).count()), "sur " + s.size(),
+                        null, "Méthode plein-à-plein", null));
+        Node chart = Viz.columns(labels, values, values.size() - 1, "L/100", 220);
+        VBox wrap = new VBox(chart);
+        wrap.setPadding(new Insets(4, 16, 16, 16));
+        Label note = Ui.label(quality(s), "footnote", "muted");
+        note.setWrapText(true);
+        note.setPadding(new Insets(0, 16, 16, 16));
+        VBox panel = Console.panel("Consommation moyenne mensuelle", "Litres aux 100 km, flotte entière", new VBox(wrap, note));
+        return List.of(strip, panel);
+    }
+
+    private static String quality(List<cm.camtel.nextfleet.desktop.data.Models.MonthlyConsumption> s) {
+        return s.stream().filter(m -> !"Fiable".equals(m.reliability()))
+                .map(m -> m.month().format(java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.FRANCE)) + " : " + m.reliability().toLowerCase(java.util.Locale.FRANCE))
+                .reduce((a, b) -> a + " · " + b)
+                .map(x -> "Qualité des données — " + x + ". Un mois sans relevé fiable n'est pas compté.")
+                .orElse("Méthode plein-à-plein ; périodes à relevé fiable uniquement.");
+    }
+
     // ------------------------------------------------------------------ coût complet
 
     private List<Node> costs(List<Parc.VehicleCost> l) {
@@ -135,21 +235,21 @@ final class AnalyticsView extends ScrollPane {
                 new Viz.Segment("Amendes", fines.doubleValue(), Viz.PALETTE[2]),
                 new Viz.Segment("Pièces hors atelier", parts.doubleValue(), Viz.PALETTE[3]));
         HBox strip = Console.strip(
-                Console.kpi("Coût complet sur 12 mois", Console.compact(total), "F CFA", null, l.size() + " véhicules", null),
-                Console.kpi("Coût au km médian", median == null ? "—" : Console.num(median), "F / km", null, "Véhicules avec 100 km ou plus", null),
+                Console.kpi("Coût complet sur 12 mois", Console.compact(total), "FCFA", null, l.size() + " véhicules", null),
+                Console.kpi("Coût au km médian", median == null ? "—" : Console.num(median), "FCFA / km", null, "Véhicules avec 100 km ou plus", null),
                 Console.kpi("Écart le plus fort", worst == null ? "—" : worst.costPerKmIndex() + " %", null,
                         worst != null && worst.costPerKmIndex() > 130 ? Console.delta(worst.registration(), false) : null, "Du coût au km médian", null),
                 Console.kpi("Part du carburant", total.signum() == 0 ? "—" : Math.round(100 * fuel.doubleValue() / total.doubleValue()) + " %", null, null,
                         "Du coût complet", null));
 
-        HBox donutRow = new HBox(28, Viz.donut(share, 80, Console.compact(total), "F CFA · 12 mois"), legendList(share, total));
+        HBox donutRow = new HBox(28, Viz.donut(share, 80, Console.compact(total), "FCFA · 12 mois"), legendList(share, total));
         donutRow.setAlignment(Pos.CENTER_LEFT);
         donutRow.setPadding(new Insets(4, 16, 16, 16));
         VBox mix = Console.panel("Répartition des dépenses", "Carburant, atelier, sinistres (reste à charge), amendes payées, pièces", donutRow);
 
         double max = l.stream().mapToDouble(c -> c.totalXaf().doubleValue()).max().orElse(1);
-        double[] w = {170, -1, 130, 120, 120};
-        VBox g = new VBox(Console.gridHead(new String[]{"Véhicule", "Composition du coût", "Total", "Distance", "Coût au km"}, w));
+        double[] w = {170, -1, 140, 110, 190};
+        VBox g = new VBox(Console.gridHead(new String[]{"Véhicule", "Composition du coût", "Total", "Distance", "Coût au km · écart"}, w));
         for (Parc.VehicleCost c : l) {
             List<Viz.Segment> s = List.of(new Viz.Segment("Carburant", c.fuelXaf().doubleValue(), Viz.PALETTE[0]),
                     new Viz.Segment("Atelier", c.maintenanceXaf().doubleValue(), Viz.PALETTE[1]),
@@ -157,7 +257,7 @@ final class AnalyticsView extends ScrollPane {
                     new Viz.Segment("Amendes", c.finesXaf().doubleValue(), Viz.PALETTE[2]),
                     new Viz.Segment("Pièces", c.partsXaf().doubleValue(), Viz.PALETTE[3]));
             Node cpk = c.costPerKm() == null ? Ui.label("données insuffisantes", "footnote", "muted")
-                    : new HBox(6, Ui.label(Console.num(c.costPerKm()) + " F", "grid-strong"), c.costPerKmIndex() == null ? new Label()
+                    : new HBox(6, Ui.label(Console.num(c.costPerKm()) + " FCFA/km", "grid-strong"), c.costPerKmIndex() == null ? new Label()
                     : c.costPerKmIndex() > 130 ? Console.delta(c.costPerKmIndex() + " %", false) : Console.neutral(c.costPerKmIndex() + " %"));
             g.getChildren().add(Console.gridRow(new Node[]{Console.twoLines(c.registration(), c.label()), Viz.stackedBar(s, max, 380, 12),
                     Ui.label(Console.xaf(c.totalXaf()), "grid-strong"), Ui.label(Console.km(c.km()), "grid-cell"), cpk}, w, null));
@@ -174,9 +274,10 @@ final class AnalyticsView extends ScrollPane {
             dot.getStyleClass().add(g.style());
             Label name = Ui.label(g.label(), "grid-cell");
             name.setMinWidth(170);
-            Label val = Ui.label(Console.compact(BigDecimal.valueOf(g.value())) + " F", "grid-strong");
+            Label val = Ui.label(Console.compact(BigDecimal.valueOf(g.value())) + " FCFA", "grid-strong");
             val.setMinWidth(80);
-            Label pct = Ui.label(total.signum() == 0 ? "" : Math.round(100 * g.value() / total.doubleValue()) + " %", "footnote", "muted");
+            double share = total.signum() == 0 ? 0 : 100 * g.value() / total.doubleValue();
+            Label pct = Ui.label(total.signum() == 0 ? "" : share > 0 && share < 1 ? "< 1 %" : Math.round(share) + " %", "footnote", "muted");
             HBox r = new HBox(10, dot, name, val, pct);
             r.setAlignment(Pos.CENTER_LEFT);
             v.getChildren().add(r);
@@ -208,7 +309,7 @@ final class AnalyticsView extends ScrollPane {
             HBox figures = new HBox(18,
                     fig(r.ageYears() == null ? "—" : r.ageYears() + " ans", "âge"),
                     fig(Console.km(r.currentKm()), "compteur"),
-                    fig(r.costPerKm12m() == null ? "—" : Console.num(r.costPerKm12m()) + " F", "coût / km"),
+                    fig(r.costPerKm12m() == null ? "—" : Console.num(r.costPerKm12m()) + " FCFA", "coût / km"),
                     fig(r.immobilisedDays12m() + " j", "immobilisé"));
             Node bar = Console.gauge(r.score(), "A_REMPLACER".equals(r.recommendation()) ? "bad" : "A_SURVEILLER".equals(r.recommendation()) ? "warn" : "ok", 300);
             Label scl = Ui.label("Score " + r.score() + " / 100", "footnote");

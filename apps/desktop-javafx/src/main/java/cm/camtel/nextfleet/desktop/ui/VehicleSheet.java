@@ -62,9 +62,10 @@ final class VehicleSheet extends VBox {
         if (v.fuelLevelPercent() != null && v.fuelLevelPercent() > 0 && v.fuelLevelPercent() < 20) {
             VBox t = new VBox(2, Ui.label("Niveau de carburant bas", "t-12", "w-600"),
                     Ui.label("Le niveau déclaré est inférieur à 20 %.", "muted", "t-12"));
-            HBox warn = new HBox(12, Ui.bubble(Icons.FUEL, "warning", "-nf-color-status-warning-content"), t);
+            // attention : surface neutre et forme ◆ (le conteneur « warning » est la mandarine, réservée à l'action)
+            HBox warn = new HBox(12, Jetons.forme("warning", 14), t);
             warn.setAlignment(Pos.CENTER_LEFT);
-            warn.setStyle("-fx-background-color: -nf-color-status-warning-container; -fx-background-radius: 12; -fx-padding: 10;");
+            warn.getStyleClass().add("sheet-warning");
             getChildren().add(warn);
         }
 

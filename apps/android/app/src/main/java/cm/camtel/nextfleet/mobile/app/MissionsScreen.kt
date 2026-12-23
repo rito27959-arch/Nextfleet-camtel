@@ -57,7 +57,7 @@ fun MissionsScreen(session: Session, flow: MissionFlow, onDrive: () -> Unit, onT
     var authorizing by remember { mutableStateOf<Models.Mission?>(null) }
     var busy by remember { mutableStateOf(false) }
     val list = flow.missions
-    val active = flow.active
+    val active = flow.running
     val drives = session.can(Permission.MISSION_DRIVE)
     val drafts = list?.filter { it.status == Models.MissionStatus.DRAFT }.orEmpty()
     val history = list?.filter { it.status == Models.MissionStatus.FINISHED || it.status == Models.MissionStatus.CANCELLED }.orEmpty()
@@ -71,9 +71,10 @@ fun MissionsScreen(session: Session, flow: MissionFlow, onDrive: () -> Unit, onT
             }
         }
         if (list == null && flow.error == null) item { Loading() }
-        if (flow.error != null) item {
+        if (flow.error != null && active != null) item { ErrorBanner(flow) }
+        if (flow.error != null && active == null) item {
             val f = flow.failure
-            EtatIllustre(f?.etat() ?: cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.ErreurInattendue, vars = mapOf("code" to (f?.code() ?: "E-0"), "role" to (session.primaryRole()?.label ?: "")),
+            EtatIllustre(f?.etat() ?: cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.ErreurInattendue, vars = mapOf("code" to (f?.code() ?: "E-0"), "role" to (roleLabel(session))),
                 onAction = { flow.reload() })
         }
         if (active != null) {
@@ -141,12 +142,10 @@ fun MissionCard(m: Models.Mission, session: Session, modifier: Modifier = Modifi
                     Text(m.driverName, style = Nf.type.caption, color = c.textSecondary, maxLines = 1)
                 }
                 Spacer(Modifier.height(Space.s2))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (s, label) = m.status.statut()
-                    StatusChip(s, label)
-                    Spacer(Modifier.weight(1f))
-                    trailing()
-                }
+                val (s, label) = m.status.statut()
+                StatusChip(s, label)
+                // action sur sa propre ligne, alignée à droite : la puce n'est jamais écrasée
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { trailing() }
             }
         }
     }

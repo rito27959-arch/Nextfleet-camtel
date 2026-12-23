@@ -97,7 +97,7 @@ fun NexFleetTheme(state: ThemeState, forceDark: Boolean? = null, clock: () -> Lo
 @Composable
 fun SystemBars(lightIcons: Boolean) {
     val view = LocalView.current
-    val activity = LocalContext.current as? Activity ?: return
+    val activity = androidx.activity.compose.LocalActivity.current ?: return
     if (view.isInEditMode) return
     SideEffect {
         val c = WindowCompat.getInsetsController(activity.window, view)
@@ -108,6 +108,15 @@ fun SystemBars(lightIcons: Boolean) {
 
 /** Les animations système sont-elles actives ? (réglage d'accessibilité « Supprimer les animations ») */
 fun motionEnabled(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+
+/**
+ * Texte de conduite : Inter 700 à la taille du jeton title-large (30 sp). Le contrat impose au moins 24 px en conduite
+ * (tailleConduiteMinPx) : AUCUN texte de l'écran de conduite n'est plus petit.
+ */
+val NfDrivingText: androidx.compose.ui.text.TextStyle
+    @Composable get() = cm.camtel.nextfleet.designsystem.Nf.type.title.copy(
+        fontSize = cm.camtel.nextfleet.designsystem.Nf.type.titleLarge.fontSize,
+        lineHeight = cm.camtel.nextfleet.designsystem.Nf.type.titleLarge.lineHeight)
 
 /** Le mouvement est-il permis ici ? Jamais en conduite, jamais si « réduire les animations ». */
 @Composable

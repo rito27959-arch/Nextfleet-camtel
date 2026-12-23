@@ -71,6 +71,8 @@ private const val FLEET = "nf-fleet"
 data class MapPalette(
     val land: Color, val water: Color, val road: Color, val roadMinor: Color, val label: Color, val labelHalo: Color,
     val building: Color, val route: Color, val vehicle: Color, val vehicleOutline: Color, val geofence: Color, val stopped: Color,
+    /** Couleurs DISTINCTES d'« attention » (◆) et d'« alerte » (▲) : la forme porte le sens, la couleur le confirme. */
+    val attention: Color = geofence, val alert: Color = geofence,
 )
 
 /** Palette « Nuit » de conduite (jetons color.driving.*), identique en clair et en sombre. */
@@ -80,7 +82,8 @@ fun drivingPalette(): MapPalette {
     return MapPalette(
         land = c.drivingMapLand, water = c.drivingBackground, road = c.drivingTextSecondary, roadMinor = c.drivingSurface,
         label = c.drivingText, labelHalo = c.drivingBackground, building = c.drivingSurface, route = c.drivingMapRoute,
-        vehicle = c.drivingAction, vehicleOutline = c.drivingText, geofence = c.drivingAction, stopped = c.drivingText,
+        // le véhicule en crème : la seule mandarine de la conduite est la pilule d'action (driving.action)
+        vehicle = c.drivingText, vehicleOutline = c.drivingBackground, geofence = c.drivingTextSecondary, stopped = c.drivingText,
     )
 }
 
@@ -91,7 +94,7 @@ fun themePalette(): MapPalette {
     return MapPalette(
         land = c.mapLand, water = c.mapWater, road = c.mapRoad, roadMinor = c.mapRoad, label = c.mapLabel, labelHalo = c.mapRoad,
         building = c.surfaceSunken, route = c.mapRoute, vehicle = c.mapVehicle, vehicleOutline = c.mapVehicleOutline,
-        geofence = c.mapGeofence, stopped = c.mapVehicle,
+        geofence = c.mapGeofence, stopped = c.mapVehicle, attention = c.statusWarningContent, alert = c.statusDangerContent,
     )
 }
 
@@ -143,13 +146,17 @@ fun NfMap(palette: MapPalette, modifier: Modifier = Modifier, trail: List<Double
                     style.addLayer(CircleLayer("nf-me", ME).withProperties(
                         PropertyFactory.circleRadius(Space.s3.value), PropertyFactory.circleColor(palette.vehicle.toArgb()),
                         PropertyFactory.circleStrokeColor(palette.vehicleOutline.toArgb()), PropertyFactory.circleStrokeWidth(NfTokens.Size.Border.focus.value)))
+                    // pastille claire puis GLYPHE de statut (● ■ ◆ ▲) : le statut ne repose jamais sur la seule couleur
                     style.addLayer(CircleLayer("nf-fleet-dot", FLEET).withProperties(
-                        PropertyFactory.circleRadius(Space.s3.value), PropertyFactory.circleStrokeWidth(NfTokens.Size.Border.focus.value),
-                        PropertyFactory.circleStrokeColor(palette.vehicleOutline.toArgb()),
-                        PropertyFactory.circleColor(Expression.match(Expression.get("statut"), Expression.color(palette.stopped.toArgb()),
+                        PropertyFactory.circleRadius(Space.s4.value), PropertyFactory.circleColor(palette.vehicleOutline.toArgb()),
+                        PropertyFactory.circleStrokeWidth(NfTokens.Size.Border.hairline.value), PropertyFactory.circleStrokeColor(palette.label.toArgb())))
+                    style.addLayer(SymbolLayer("nf-fleet-glyph", FLEET).withProperties(
+                        PropertyFactory.textField(Expression.get("glyph")), PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
+                        PropertyFactory.textSize(Space.s5.value), PropertyFactory.textAllowOverlap(true), PropertyFactory.textIgnorePlacement(true),
+                        PropertyFactory.textColor(Expression.match(Expression.get("statut"), Expression.color(palette.stopped.toArgb()),
                             Expression.stop(Statut.CONFORME.name, Expression.color(palette.route.toArgb())),
-                            Expression.stop(Statut.ATTENTION.name, Expression.color(palette.geofence.toArgb())),
-                            Expression.stop(Statut.ALERTE.name, Expression.color(palette.geofence.toArgb()))))))
+                            Expression.stop(Statut.ATTENTION.name, Expression.color(palette.attention.toArgb())),
+                            Expression.stop(Statut.ALERTE.name, Expression.color(palette.alert.toArgb()))))))
                     style.addLayer(SymbolLayer("nf-fleet-label", FLEET).withProperties(
                         PropertyFactory.textField(Expression.get("label")), PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
                         PropertyFactory.textSize(textSize), PropertyFactory.textOffset(arrayOf(0f, 1.4f)), PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
@@ -198,7 +205,8 @@ fun NfMap(palette: MapPalette, modifier: Modifier = Modifier, trail: List<Double
         val (map, style) = holder.value ?: return@LaunchedEffect
         if (markers.isEmpty()) return@LaunchedEffect
         val features = markers.map { m ->
-            Feature.fromGeometry(Point.fromLngLat(m.lon, m.lat)).apply { addStringProperty("label", m.label); addStringProperty("statut", m.statut.name) }
+            Feature.fromGeometry(Point.fromLngLat(m.lon, m.lat)).apply { addStringProperty("label", m.label); addStringProperty("statut", m.statut.name)
+                addStringProperty("glyph", m.statut.meta.glyph) }
         }
         (style.getSource(FLEET) as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(features))
         if (markers.size == 1) map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(markers[0].lat, markers[0].lon), 11.0))
@@ -270,7 +278,7 @@ fun SchematicMap(p: MapPalette, trail: List<DoubleArray>, markers: List<MapMarke
             }
             markers.forEach { m ->
                 val o = pr(m.lat, m.lon)
-                val col = when (m.statut) { Statut.CONFORME -> p.route; Statut.INFO -> p.stopped; else -> p.geofence }
+                val col = when (m.statut) { Statut.CONFORME -> p.route; Statut.INFO -> p.stopped; Statut.ATTENTION -> p.attention; Statut.ALERTE -> p.alert }
                 val r = Space.s3.toPx()
                 drawCircle(p.vehicleOutline, r + ring * 2, o)
                 translate(o.x - r, o.y - r) {
@@ -285,7 +293,8 @@ fun SchematicMap(p: MapPalette, trail: List<DoubleArray>, markers: List<MapMarke
                 drawText(t, topLeft = tl)
             }
         }
-        Text("Aperçu schématique · carte indisponible", style = captionStyle, color = p.label,
+        val night = LocalDriving.current
+        Text(if (night) "Carte indisponible" else "Aperçu schématique · carte indisponible", style = if (night) NfDrivingText else captionStyle, color = p.label,
             modifier = Modifier.align(Alignment.BottomStart).padding(Space.s3).clip(PillShape).background(p.labelHalo)
                 .padding(horizontal = Space.s3, vertical = Space.s1))
     }

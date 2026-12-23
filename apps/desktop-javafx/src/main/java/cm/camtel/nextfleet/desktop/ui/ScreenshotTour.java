@@ -49,6 +49,9 @@ public final class ScreenshotTour {
         if (all || "accueil".equals(lot)) accueil();
         if (all || "ecrans".equals(lot)) ecrans();
         if (all || "profils".equals(lot)) profils();
+        // lots de la CI (job DEB) : 4x gestion de parc dans le parcours complet ; 2x carte 3D (Chromium intégré) à part
+        if (all || "lot3".equals(lot)) lot3();
+        if ("lot2".equals(lot)) lot2();
         add(Platform::exit);
         next();
     }
@@ -77,13 +80,6 @@ public final class ScreenshotTour {
         add(() -> login("gestionnaire"));
         pause(600);
         both("02-accueil", () -> shell().show(AppShell.Section.OVERVIEW));
-        add(() -> scrollTo(0.55));
-        add(() -> shot("02b-accueil-milieu-clair"));
-        add(() -> scrollTo(1.0));
-        add(() -> shot("02c-accueil-bas-clair"));
-        add(app::toggleTheme);
-        add(() -> shot("02c-accueil-bas-sombre"));
-        add(app::toggleTheme);
     }
 
     private void ecrans() {
@@ -137,6 +133,15 @@ public final class ScreenshotTour {
         add(app::toggleTheme);
         add(() -> shot("16b-analyses-cout-complet-sombre"));
         add(app::toggleTheme);
+        // consommation et santé de la flotte (déplacées de l'ancien tableau de bord vers Analyses)
+        add(() -> find(AnalyticsView.class).tab(4));
+        pause(900);
+        both("16c-analyses-consommation", () -> { });
+        add(() -> find(AnalyticsView.class).tab(0));
+        pause(1500);
+        add(() -> find(AnalyticsView.class).setVvalue(0.42));
+        pause(500);
+        both("16d-analyses-sante-flotte", () -> { });
         both("17-couts", () -> shell().show(AppShell.Section.COSTS));
         both("18-rapports", () -> shell().show(AppShell.Section.REPORTS));
         both("19-messages", () -> shell().show(AppShell.Section.MESSAGES));
@@ -166,15 +171,151 @@ public final class ScreenshotTour {
         add(() -> shell().toasts().success("Réservation validée", "LT 5520 CE · remise des clés demain 07:30 (fictif)."));
         pause(200);
         add(() -> shot("25-toast-clair"));
+        // hors ligne avec des données affichées : elles restent, grisées, sous un bandeau daté (revue DA §4.5)
+        add(() -> shell().show(AppShell.Section.VEHICLES));
+        pause(900);
         add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(true));
+        both("26-etat-hors-ligne-donnees-perimees", () -> find(VehiclesView.class).reloadForTest());
+        // hors ligne sans aucune donnée (premier chargement) : composition illustrée
         add(() -> cm.camtel.nextfleet.desktop.data.ViewCache.invalidate());
-        both("26-etat-hors-ligne", () -> shell().show(AppShell.Section.VEHICLES));
+        both("26b-etat-hors-ligne", () -> shell().show(AppShell.Section.VEHICLES));
         add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(false));
         // états illustrés : recherche sans résultat, liste vide
         both("27-etat-recherche-sans-resultat", () -> shell().openVehicles("ZZ 0000 ZZ (fictif)"));
         add(() -> shell().openVehicles(null));
         pause(800);
         both("28-etat-liste-vide", () -> find(VehiclesView.class).filterForTest(cm.camtel.nextfleet.desktop.data.Models.VehicleStatus.ARCHIVED));
+    }
+
+    /**
+     * Lot 2 (CI, poste avec Chromium intégré) : missions et carte en direct, carte 3D si disponible, messagerie,
+     * assistant et profils. Captures numérotées 2x, attendues par la CI dans deb-shots2/.
+     */
+    private void lot2() {
+        add(() -> app.showLogin(null));
+        add(() -> shot("20-connexion-six-profils"));
+        add(() -> login("gestionnaire"));
+        record("anim-07-trace-mission-en-direct", () -> shell().show(AppShell.Section.MISSIONS), 28, 50);
+        pause(600);
+        add(() -> shot("21-missions-carte-en-direct"));
+        add(() -> find(MissionsView.class).selectReference("MIS-2026-012"));
+        add(() -> shot("21b-mission-terminee"));
+        add(() -> { var n = app.scene().getRoot().lookup(".map-card"); if (n instanceof TrackMap t) t.seek(0.55); });
+        add(() -> shot("21e-relecture-trajet"));
+        add(() -> find(MissionsView.class).selectReference("MIS-2026-014"));
+        add(app::toggleTheme);
+        add(() -> shot("21c-missions-sombre"));
+        add(app::toggleTheme);
+        add(() -> FleetTrackingView.setPrefer3d(false));
+        add(() -> shell().show(AppShell.Section.TRACKING));
+        pause(800);
+        add(() -> shot("21d-suivi-gps-flotte"));
+        // carte 3D : seulement si disponible sur ce poste ; tuiles et relief chargés par le réseau
+        add(() -> FleetTrackingView.setPrefer3d(true));
+        add(() -> shell().show(AppShell.Section.TRACKING));
+        pause(25_000);
+        add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21f-suivi-gps-3d"); });
+        add(() -> find(FleetTrackingView.class).flyToFirstForTest());
+        pause(12_000);
+        add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21g-suivi-gps-3d-vehicule"); });
+        add(() -> FleetTrackingView.setPrefer3d(false));
+        add(() -> shell().show(AppShell.Section.CATALOGUE));
+        pause(800);
+        add(() -> shot("23-catalogue-3d"));
+        add(() -> shell().show(AppShell.Section.MESSAGES));
+        add(() -> shot("22-messages"));
+        add(() -> find(MessagesView.class).typeAndSendForTest("Bien noté, merci Alain. Bonne fin de route."));
+        add(() -> shot("22b-message-envoye"));
+        add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(true));
+        add(() -> find(MessagesView.class).typeAndSendForTest("Peux-tu m'appeler à l'arrivée ?"));
+        add(() -> shot("22c-message-non-envoye"));
+        add(() -> ((DemoFleetGateway) app.gateway()).setNetworkDown(false));
+        add(app::toggleTheme);
+        add(() -> shot("22d-messages-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().show(AppShell.Section.ASSISTANT));
+        add(() -> shot("23-assistant"));
+        add(() -> find(AssistantView.class).askForTest("Coût des véhicules CE 3205 KJ, LT 5520 CE et CE 4401 LT ce mois-ci ?"));
+        add(() -> find(AssistantView.class).openSourcesForTest());
+        add(() -> shot("23b-assistant-reponse-sources"));
+        add(() -> find(AssistantView.class).askForTest("Supprime le véhicule CE 3205 KJ"));
+        add(() -> shot("23c-assistant-refus-ecriture"));
+        add(() -> app.showLogin(null));
+        add(() -> login("conducteur"));
+        add(() -> shot("24-conducteur-mes-missions"));
+        record("anim-08-alerte-localisation", () -> find(DriverHomeView.class).startForTest(), 14, 40);
+        add(() -> shot("24b-alerte-information-localisation"));
+        add(() -> app.scene().getRoot().lookupAll(".alert-button").stream()
+                .filter(b -> ((javafx.scene.control.Button) b).getText().equals("Démarrer")).findFirst()
+                .ifPresent(b -> ((javafx.scene.control.Button) b).fire()));
+        pause(600);
+        add(() -> shot("24c-conducteur-mission-en-cours"));
+        add(() -> app.showLogin(null));
+        add(() -> login("maintenance"));
+        add(() -> shot("25-maintenance-atelier"));
+        add(() -> app.showLogin(null));
+        add(() -> login("controleur"));
+        add(() -> shell().show(AppShell.Section.MISSIONS));
+        add(() -> shot("26-controleur-trajets"));
+        add(() -> app.showLogin(null));
+        add(() -> login("admin"));
+        add(() -> shot("27-admin-comptes-roles"));
+        add(() -> find(UsersView.class).showTab(1));
+        add(() -> shot("27b-admin-matrice-habilitations"));
+        add(() -> find(UsersView.class).showTab(2));
+        add(() -> shot("27c-admin-activation-assistant"));
+        add(() -> app.showLogin(null));
+        add(() -> login("auditeur"));
+        add(() -> shell().show(AppShell.Section.AUDIT));
+        add(() -> shot("28-auditeur-journal-chaine"));
+        add(() -> shell().show(AppShell.Section.SETTINGS));
+        add(() -> shot("29-auditeur-reglages-droits"));
+    }
+
+    /** Lot 3 (CI) : gestion de parc, captures numérotées 4x (réservations, sinistres, amendes, préventif, analyses, magasin). */
+    private void lot3() {
+        add(() -> app.showLogin(null));
+        add(() -> login("gestionnaire"));
+        add(() -> shell().show(AppShell.Section.BOOKINGS));
+        pause(600);
+        add(() -> shot("40-reservations-planning"));
+        add(() -> find(ReservationsView.class).tab(1));
+        add(() -> shot("40b-reservations-a-valider"));
+        add(() -> find(ReservationsView.class).newForTest());
+        add(() -> shot("40c-nouvelle-reservation"));
+        add(() -> shell().closeSheet());
+        add(() -> shell().show(AppShell.Section.INCIDENTS));
+        add(() -> shot("41-sinistres"));
+        add(() -> find(IncidentsView.class).openFirstForTest());
+        add(() -> shot("41b-sinistre-detail"));
+        add(() -> shell().closeSheet());
+        add(() -> shell().show(AppShell.Section.FINES));
+        add(() -> shot("42-contraventions"));
+        add(() -> shell().show(AppShell.Section.PREVENTIVE));
+        add(() -> shot("43-entretien-preventif"));
+        add(() -> shell().show(AppShell.Section.ANALYTICS));
+        pause(800);
+        add(() -> shot("44-analyses-utilisation"));
+        for (int i = 1; i <= 3; i++) {
+            int t = i;
+            add(() -> find(AnalyticsView.class).tab(t));
+            pause(900);
+            add(() -> shot("44" + (char) ('a' + t) + "-analyses-" + switch (t) {
+                case 1 -> "cout-complet";
+                case 2 -> "renouvellement";
+                default -> "conduite";
+            }));
+        }
+        add(app::toggleTheme);
+        add(() -> find(AnalyticsView.class).tab(1));
+        pause(900);
+        add(() -> shot("44e-analyses-sombre"));
+        add(() -> shell().show(AppShell.Section.BOOKINGS));
+        pause(600);
+        add(() -> shot("40d-reservations-sombre"));
+        add(app::toggleTheme);
+        add(() -> shell().show(AppShell.Section.STOCK));
+        add(() -> shot("45-magasin"));
     }
 
     private void profils() {
@@ -207,9 +348,6 @@ public final class ScreenshotTour {
         add(app::toggleTheme);
     }
 
-    private void scrollTo(double v) {
-        if (shell().currentView() instanceof javafx.scene.control.ScrollPane sp) sp.setVvalue(v);
-    }
 
     private void pause(long ms) {
         steps.add(done -> {

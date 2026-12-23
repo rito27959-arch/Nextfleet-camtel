@@ -95,11 +95,35 @@ public final class Etats {
             default -> Kind.ERREUR;
         };
         String text = switch (k) {
-            case HORS_LIGNE -> fill("Le serveur NexFleet est injoignable depuis {heure}. Rien n'est perdu : la page se remplit dès le retour du réseau.", null);
+            case HORS_LIGNE -> fill("La connexion au serveur NexFleet est coupée depuis {heure}. Rien n'est perdu : la page se remplit dès le retour du réseau.", null);
             case REFUS -> e.getMessage();
             default -> null;
         };
         return etat(k, null, text, e.kind() == GatewayException.Kind.FORBIDDEN ? null : retry);
+    }
+
+    /**
+     * Bandeau « données périmées » (revue DA §4.5) : la page garde ses dernières données, grisées, et dit depuis quand
+     * le poste est hors ligne et de quand datent les données. « Réessayer » en encre (la mandarine reste à l'action de la vue).
+     */
+    public static Region horsLigne(java.time.Instant dataAt, Runnable retry) {
+        java.time.format.DateTimeFormatter hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+        java.time.ZoneId dla = java.time.ZoneId.of("Africa/Douala");
+        String since = java.time.ZonedDateTime.now(dla).format(hm);
+        Label t = Ui.label("Hors ligne depuis " + since + (dataAt == null ? "" : " · données de " + dataAt.atZone(dla).format(hm)), "stale-title");
+        Label d = Ui.label("Les dernières données connues restent affichées ; elles seront mises à jour au retour du réseau.", "stale-text");
+        d.setWrapText(true);
+        javafx.scene.layout.VBox text = new javafx.scene.layout.VBox(2, t, d);
+        javafx.scene.layout.HBox.setHgrow(text, javafx.scene.layout.Priority.ALWAYS);
+        Button b = new Button("Réessayer", Icons.icon(Icons.RESTORE, 16));
+        b.getStyleClass().add("btn-ink");
+        b.setOnAction(e -> retry.run());
+        b.setMinWidth(Region.USE_PREF_SIZE);
+        javafx.scene.layout.HBox h = new javafx.scene.layout.HBox(14, Jetons.forme("danger", 14), text, b);
+        h.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        h.getStyleClass().add("stale-banner");
+        h.setAccessibleText(t.getText());
+        return h;
     }
 
     /** État illustré ; {@code title}/{@code text} remplacent les textes de l'illustrateur s'ils sont fournis. */

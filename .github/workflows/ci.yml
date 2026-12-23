@@ -345,7 +345,7 @@ jobs:
           # carte 3D (Chromium intégré) : parcours lot 2 de l'application installée, captures publiées sur captures-bureau
           xvfb-run -a -s "-screen 0 1600x1000x24" timeout 420 /opt/nexfleet/bin/NexFleet --demo --tour=lot2 --screenshot="$PWD/deb-shots2" > run2.log 2>&1 || true
           echo "::notice title=Carte 3D::$(grep -a 'Carte 3D' run2.log | head -3 | tr -cd '[:print:]') $(ls deb-shots2 | grep -c 3d) capture(s) 3D"
-          mkdir -p shots-bureau && cp deb-shots2/2*.png deb-shots/0*.png deb-shots/3*.png deb-shots/4*.png shots-bureau/ 2>/dev/null; cp run2.log shots-bureau/ 2>/dev/null
+          mkdir -p shots-bureau && { cp deb-shots2/2*.png deb-shots/0*.png deb-shots/3*.png deb-shots/4*.png shots-bureau/ 2>/dev/null || true; }; cp run2.log shots-bureau/ 2>/dev/null || true
           if [ "${{ github.event_name }}" = push ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

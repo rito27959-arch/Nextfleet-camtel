@@ -277,6 +277,13 @@ public final class Ui {
             }
         }
         Label l = label(text, "due-chip", cls);
+        // forme et libellé : ▲ expiré, ◆ à échéance, ● à jour
+        l.setGraphic(Jetons.forme(switch (d.level()) {
+            case EXPIRE -> "danger";
+            case A_ECHEANCE -> "warning";
+            default -> "ok";
+        }, 9));
+        l.setGraphicTextGap(6);
         l.setMinWidth(Region.USE_PREF_SIZE);
         l.setAccessibleText(d.kind().label + " : " + text);
         if (d.level() == cm.camtel.nextfleet.desktop.data.Models.DueLevel.EXPIRE) {

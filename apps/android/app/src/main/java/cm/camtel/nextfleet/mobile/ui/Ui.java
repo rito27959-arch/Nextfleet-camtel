@@ -27,10 +27,10 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Boîte à outils d'interface NexFleet (Android, sans bibliothèque tierce), design v2 « Liquid Glass teinté » d'iOS 26
- * (docs/RECHERCHE_DESIGN_IOS26.md) : échelle typographique iOS par défaut (34/22/20/17/15/13), contenu sur surfaces
+ * Boîte à outils d'interface NexFleet (Android, sans bibliothèque tierce), couleurs et polices du design system
+ * « Haute tension » (via NfLegacy) : échelle typographique (34/22/20/17/15/13), contenu sur surfaces
  * opaques à grands rayons, verre teinté réservé à la navigation (barre d'onglets flottante, panneaux sur la carte),
- * capsules pour les contrôles, rayons concentriques, alertes iOS 26. « Réduire la transparence » rend tout opaque.
+ * capsules pour les contrôles, rayons concentriques, alertes en carte. « Réduire la transparence » rend tout opaque.
  */
 public final class Ui {
 
@@ -49,7 +49,7 @@ public final class Ui {
 
     private static volatile boolean opaque;
 
-    /** Réglage « Réduire la transparence » (équivalent du réglage d'accessibilité d'Apple). */
+    /** Réglage « Réduire la transparence » (réglage d'accessibilité de l'application). */
     public static boolean opaque() {
         return opaque;
     }
@@ -161,7 +161,7 @@ public final class Ui {
         return l;
     }
 
-    /** Fond doux des écrans (dégradé très léger, comme les fonds d'iOS 26) : le verre se lit dessus. */
+    /** Fond doux des écrans (dégradé très léger, papier mat) : le verre se lit dessus. */
     public static GradientDrawable backdrop() {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{NfLegacy.BACKGROUND, NfLegacy.BACKGROUND, NfLegacy.BACKGROUND});   // papier crème mat (pas de dégradé)
@@ -181,7 +181,7 @@ public final class Ui {
         return g;
     }
 
-    /** Groupe de lignes iOS (« inset grouped ») : carte de rayon 22, séparateurs alignés sur le texte. */
+    /** Groupe de lignes : carte de rayon 22, séparateurs alignés sur le texte. */
     public static LinearLayout group(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -329,7 +329,7 @@ public final class Ui {
             default: bg = Color.TRANSPARENT; fg = ACCENT_TEXT;
         }
         b.setTextColor(fg);
-        // iOS 26 : boutons en capsules ; l'action principale est la seule pleine de l'écran
+        // boutons en capsules ; l'action principale est la seule pleine de l'écran
         android.graphics.drawable.Drawable fillBg = rounded(c, bg, 999);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), fillBg, rounded(c, Color.BLACK, 999)));
         b.setOnClickListener(onClick);
@@ -341,6 +341,14 @@ public final class Ui {
 
     /** Ajoute aux marges intérieures de la vue la taille des barres système et du clavier. */
     public static void applyInsets(View root, boolean top, boolean bottom) {
+        if (top && root.getContext() instanceof Activity) {
+            // icônes de barre d'état lisibles sur le fond du thème (clair : foncées ; sombre : claires)
+            Activity a = (Activity) root.getContext();
+            androidx.core.view.WindowInsetsControllerCompat w =
+                    androidx.core.view.WindowCompat.getInsetsController(a.getWindow(), a.getWindow().getDecorView());
+            w.setAppearanceLightStatusBars(!NfLegacy.IS_DARK);
+            w.setAppearanceLightNavigationBars(!NfLegacy.IS_DARK);
+        }
         final int l = root.getPaddingLeft(), t = root.getPaddingTop(), r = root.getPaddingRight(), b = root.getPaddingBottom();
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int it, ib, il, ir;
@@ -384,7 +392,7 @@ public final class Ui {
     }
 
     /**
-     * Alerte iOS 26 : carte de rayon 28, titre gras, message, boutons capsules concentriques (Annuler à gauche en gris,
+     * Alerte : carte de rayon 28, titre gras, message, boutons capsules concentriques (Annuler à gauche en gris,
      * action à droite, pleine ou rouge si destructive). Fermeture par le bouton retour = Annuler.
      */
     public static void alert(Activity a, String title, String message, String cancel, String action, boolean destructive, Runnable onAction) {

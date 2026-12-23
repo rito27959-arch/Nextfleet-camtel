@@ -180,6 +180,8 @@
     -fx-text-fill: -nf-color-text-primary; -fx-background-color: transparent; -fx-font-size: 15px;
 }
 .date-picker .text-field { -fx-background-color: transparent; -fx-background-insets: 0; -fx-min-height: 40; -fx-pref-height: 40; }
+/* liste modifiable : le champ interne n'ajoute pas une seconde bordure */
+.combo-box .text-field, .combo-box .text-field:focused { -fx-background-color: transparent; -fx-border-color: transparent; -fx-border-width: 0; -fx-effect: null; }
 .combo-box .arrow-button, .date-picker .arrow-button, .choice-box .open-button { -fx-background-color: transparent; -fx-padding: 0 12 0 6; }
 .combo-box .arrow, .choice-box .arrow { -fx-background-color: -nf-color-text-secondary; }
 .date-picker .calendar-button { -fx-background-color: transparent; }
@@ -298,8 +300,9 @@
     -fx-border-color: -nf-color-separator; -fx-border-width: 1.5; -fx-border-radius: 999;
 }
 .subnav-pill:hover { -fx-background-color: -nf-color-surface; -fx-text-fill: -nf-color-text-primary; }
+/* état sélectionné : une seule règle dans les deux thèmes (accent d'action), pastilles, onglets et segments */
 .subnav-pill.selected, .subnav-pill.selected:hover {
-    -fx-background-color: -nf-color-inverse-surface; -fx-text-fill: -nf-color-inverse-text; -fx-border-color: transparent;
+    -fx-background-color: -nf-color-action-accent; -fx-text-fill: -nf-color-action-on-accent; -fx-border-color: transparent;
 }
 .tool-round { -fx-background-color: -nf-color-surface; -fx-effect: dropshadow(gaussian, -nf-color-shadow, 2, 0, 0, 1); }
 .brand-button { -fx-background-color: transparent; -fx-padding: 0 0 0 8; -fx-min-height: 44; -fx-alignment: center-left; }
@@ -467,6 +470,8 @@
 .due-expire { -fx-background-color: -nf-color-status-danger-container; -fx-text-fill: -nf-color-status-danger-on-container; }
 .due-soon { -fx-background-color: -nf-color-surface-sunken; -fx-text-fill: -nf-color-status-warning-content; }
 .due-ok { -fx-background-color: -nf-color-status-success-container; -fx-text-fill: -nf-color-status-success-on-container; }
+.due-expire .nf-forme { -fx-background-color: -nf-color-status-danger-on-container; }
+.due-ok .nf-forme { -fx-background-color: -nf-color-status-success-on-container; }
 .due-danger { -fx-text-fill: -nf-color-status-danger-content; -fx-font-family: "NF Inter"; -fx-font-weight: bold; -fx-font-size: 13px; }
 .due-warning { -fx-text-fill: -nf-color-text-secondary; -fx-font-size: 13px; }
 .due-info { -fx-text-fill: -nf-color-status-info-content; -fx-font-family: "NF Inter"; -fx-font-weight: bold; -fx-font-size: 13px; }
@@ -486,10 +491,10 @@
 }
 .chip:hover { -fx-background-color: -nf-color-surface; }
 .chip:selected, .chip:selected:hover {
-    -fx-background-color: -nf-color-inverse-surface; -fx-text-fill: -nf-color-inverse-text; -fx-border-color: transparent;
+    -fx-background-color: -nf-color-action-accent; -fx-text-fill: -nf-color-action-on-accent; -fx-border-color: transparent;
     -fx-font-family: "NF Inter"; -fx-font-weight: bold;
 }
-.chip:selected .icon { -fx-stroke: -nf-color-inverse-text; }
+.chip:selected .icon { -fx-stroke: -nf-color-action-on-accent; }
 
 /* tuiles de symbole (aplats du design system) */
 .symbol-tile, .app-glyph {
@@ -558,13 +563,13 @@
 
 /* contrôle segmenté */
 .segmented { -fx-background-color: -nf-color-surface-sunken; -fx-background-radius: 999; -fx-padding: 4; }
-.segmented-thumb { -fx-background-color: -nf-color-inverse-surface; -fx-background-radius: 999; }
+.segmented-thumb { -fx-background-color: -nf-color-action-accent; -fx-background-radius: 999; }
 .segment {
     -fx-background-color: transparent; -fx-background-radius: 999; -fx-padding: 0 16; -fx-min-height: 34; -fx-pref-height: 34;
     -fx-font-family: "NF Inter"; -fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: -nf-color-text-primary;
 }
 .segment:hover { -fx-background-color: transparent; }
-.segment:selected, .segment.on { -fx-text-fill: -nf-color-inverse-text; -fx-background-color: transparent; }
+.segment:selected, .segment.on { -fx-text-fill: -nf-color-action-on-accent; -fx-background-color: transparent; }
 /* interrupteur */
 .switch-track { -fx-background-radius: 999; -fx-background-color: -nf-color-border-control, -nf-color-surface-sunken; -fx-background-insets: 0, 2; }
 .switch.on .switch-track { -fx-background-color: -nf-color-action-accent; -fx-background-insets: 0; }
@@ -747,6 +752,7 @@
 .health-good { -fx-stroke: -nf-color-status-success-content; -fx-fill: transparent; }
 .health-warn { -fx-stroke: -nf-color-status-warning-content; -fx-fill: transparent; }
 .health-bad { -fx-stroke: -nf-color-status-danger-content; -fx-fill: transparent; }
+.vehicle-cell-icon { -fx-background-color: -nf-color-action-accent-container; -fx-background-radius: 999; -fx-min-width: 38; -fx-min-height: 38; -fx-max-width: 38; -fx-max-height: 38; }
 .health-value { -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-weight: normal; }
 .ring-track { -fx-stroke: -nf-color-surface-sunken; -fx-fill: transparent; }
 .ring-value { -fx-stroke: -nf-color-action-accent; -fx-fill: transparent; }
@@ -876,10 +882,11 @@
 .avatar-lg .label, .msg-avatar .label, .face .label { -fx-font-family: "NF Inter"; -fx-font-weight: bold; -fx-font-size: 15px; }
 .avatar-0 { -fx-background-color: -nf-color-expressive-indigo; }
 .avatar-0 .label { -fx-text-fill: -nf-color-expressive-on-indigo; }
-.avatar-1 { -fx-background-color: -nf-color-status-info-container; }
-.avatar-1 .label { -fx-text-fill: -nf-color-status-info-on-container; }
-.avatar-2 { -fx-background-color: -nf-color-status-success-container; }
-.avatar-2 .label { -fx-text-fill: -nf-color-status-success-on-container; }
+/* avatars : couleurs d'identité hors statut (un sens par couleur) */
+.avatar-1 { -fx-background-color: -nf-color-action-accent-container; }
+.avatar-1 .label { -fx-text-fill: -nf-color-action-on-accent-container; }
+.avatar-2 { -fx-background-color: -nf-color-surface-sunken; }
+.avatar-2 .label { -fx-text-fill: -nf-color-text-primary; }
 .avatar-3 { -fx-background-color: -nf-color-inverse-surface; }
 .avatar-3 .label { -fx-text-fill: -nf-color-inverse-text; }
 .msg-avatar, .face { -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34; -fx-background-radius: 999; -fx-alignment: center; }
@@ -932,7 +939,7 @@
 .live-marker { -fx-stroke: -nf-color-map-vehicle-outline; -fx-stroke-width: 3; }
 .live-moving, .live-stopped { -fx-fill: -nf-color-map-vehicle; }
 .live-stale { -fx-fill: -nf-color-map-label; }
-.live-check { -fx-fill: -nf-color-expressive-mandarine; }
+.live-check { -fx-fill: -nf-color-status-warning-content; }
 .live-dot-shape.live-moving { -fx-fill: -nf-color-action-accent; }
 .live-halo { -fx-opacity: 0; }
 .live-selected .live-halo { -fx-opacity: 0.25; -fx-fill: -nf-color-map-route; }
@@ -1126,7 +1133,7 @@
 .live-shape { -fx-background-insets: 0, 3; -fx-scale-shape: true; }
 .live-shape.live-moving { -fx-background-color: -nf-color-map-vehicle-outline, -nf-color-action-accent; }
 .live-shape.live-stopped { -fx-background-color: -nf-color-map-vehicle-outline, -nf-color-map-vehicle; }
-.live-shape.live-check { -fx-background-color: -nf-color-map-vehicle-outline, -nf-color-expressive-mandarine; }
+.live-shape.live-check { -fx-background-color: -nf-color-map-vehicle-outline, -nf-color-status-warning-content; }
 .live-shape.live-stale { -fx-background-color: -nf-color-map-vehicle-outline, -nf-color-map-label; }
 .map-alert {
     -fx-background-color: -nf-color-inverse-surface; -fx-background-radius: 999; -fx-padding: 8 8 8 8; -fx-spacing: 12;
@@ -1134,9 +1141,9 @@
 }
 .map-alert-badge { -fx-background-radius: 999; -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40; }
 .map-alert-check { -fx-background-color: -nf-color-inverse-text; }
-.map-alert-check .nf-forme { -fx-background-color: -nf-color-status-warning-content; }
+.map-alert-check .nf-forme, .map-alert-check .live-glyph { -fx-background-color: -nf-color-status-warning-content; }
 .map-alert-info { -fx-background-color: -nf-color-expressive-indigo; }
-.map-alert-info .nf-forme { -fx-background-color: -nf-color-expressive-on-indigo; }
+.map-alert-info .nf-forme, .map-alert-info .live-glyph { -fx-background-color: -nf-color-expressive-on-indigo; }
 .map-alert-title { -fx-font-family: "NF Inter"; -fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -nf-color-inverse-text; }
 .map-alert-sub { -fx-font-size: 13px; -fx-text-fill: -nf-color-inverse-text; -fx-opacity: 0.78; }
 .map-open { -fx-background-color: -nf-color-surface; -fx-effect: dropshadow(gaussian, -nf-color-shadow, 16, 0, 0, 6); }
@@ -1152,7 +1159,10 @@
 .alert-icon .symbol-tile { -fx-min-width: 48; -fx-min-height: 48; -fx-max-width: 48; -fx-max-height: 48; -fx-background-radius: 16; }
 .live-glyph.live-moving { -fx-background-color: -nf-color-action-accent; }
 .live-glyph.live-stopped { -fx-background-color: -nf-color-text-primary; }
-.live-glyph.live-check { -fx-background-color: -nf-color-expressive-mandarine; }
+.live-glyph.live-check { -fx-background-color: -nf-color-status-warning-content; }
+/* puce d'état de flotte : surface neutre, la forme d'état (● ■ ◆ ○) porte le sens, identique à la légende et à la carte */
+.pill.live-pill { -fx-background-color: -nf-color-surface-sunken; -fx-text-fill: -nf-color-text-primary; }
+.nf-tile-indigo .pill.live-pill, .map-alert .pill.live-pill { -fx-background-color: -nf-color-surface-elevated; }
 .live-glyph.live-stale { -fx-background-color: -nf-color-text-tertiary; }
 .tracking-row-selected .live-glyph { -fx-background-color: -nf-color-inverse-text; }
 .tab-underline { -fx-opacity: 0; }
@@ -1227,6 +1237,7 @@
     -fx-background-color: -nf-color-expressive-on-citron; -fx-text-fill: -nf-color-expressive-on-indigo;
     -fx-min-height: 36; -fx-pref-height: 36; -fx-padding: 0 16; -fx-font-size: 14px;
 }
+.todo-action-fixed { -fx-min-width: 84; -fx-pref-width: 84; }
 .todo-action:hover { -fx-background-color: -nf-color-expressive-indigo; -fx-background-insets: 0; }
 .todo-more {
     -fx-background-color: transparent; -fx-text-fill: -nf-color-expressive-on-citron; -fx-alignment: center-left;
@@ -1312,11 +1323,6 @@
 .conv-row.selected .mission-mono .label { -fx-text-fill: -nf-color-expressive-indigo; }
 
 /* sombre : aucun élément ne s'inverse en crème (sélections en indigo, pilules flottantes en surface élevée) */
-.root.dark .chip:selected, .root.dark .chip:selected:hover,
-.root.dark .subnav-pill.selected, .root.dark .subnav-pill.selected:hover { -fx-background-color: -nf-color-action-accent-container; -fx-text-fill: -nf-color-action-on-accent-container; }
-.root.dark .chip:selected .icon { -fx-stroke: -nf-color-action-on-accent-container; }
-.root.dark .segmented-thumb { -fx-background-color: -nf-color-action-accent-container; }
-.root.dark .segment.on, .root.dark .segment:selected { -fx-text-fill: -nf-color-action-on-accent-container; }
 .root.dark .map-alert, .root.dark .live-tag, .root.dark .toast, .root.dark .banner, .root.dark .map-chip,
 .root.dark .count-chip, .root.dark .tooltip { -fx-background-color: -nf-color-surface-elevated; }
 .root.dark .map-alert-title, .root.dark .map-alert-sub, .root.dark .live-tag-reg, .root.dark .live-tag-speed,
@@ -1329,5 +1335,26 @@
 .root.dark .map-alert-check { -fx-background-color: -nf-color-surface; }
 .hero-destination { -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-weight: normal; -fx-font-size: 96px; }
 .hero-card .btn-action .icon { -fx-stroke: -nf-color-expressive-on-mandarine; }
-.search-capsule.search-narrow { -fx-padding: 0; -fx-alignment: center; }
+.search-capsule.search-narrow { -fx-padding: 0 0 0 16; -fx-alignment: center-left; }
 .track-sheet .tracking-panel { -fx-padding: 16; }
+
+/* ===================================================================== DONNÉES PÉRIMÉES (hors ligne, DA §4.5) */
+.stale-banner { -fx-background-color: -nf-color-status-danger-container; -fx-background-radius: 22; -fx-padding: 14 18; }
+.stale-banner .label { -fx-text-fill: -nf-color-status-danger-on-container; }
+.stale-banner .nf-forme { -fx-background-color: -nf-color-status-danger-on-container; }
+.stale-title { -fx-font-family: "NF Inter"; -fx-font-weight: bold; -fx-font-size: 15px; }
+.stale-text { -fx-font-size: 13px; }
+/* bouton encre (action secondaire forte, jamais mandarine) */
+.btn-ink { -fx-background-color: -nf-color-text-primary; -fx-text-fill: -nf-color-background; -fx-background-radius: 999; -fx-padding: 0 18; -fx-min-height: 40; -fx-font-family: "NF Inter"; -fx-font-weight: bold; -fx-font-size: 14px; }
+.btn-ink .icon { -fx-stroke: -nf-color-background; }
+.stale-banner .btn-ink { -fx-text-fill: -nf-color-background; }
+/* boutons et pastilles secondaires en sombre : surface surélevée, distincte du fond */
+.root.dark .btn-secondary, .root.dark .btn-gray { -fx-background-color: -nf-color-surface-elevated; }
+.sheet-warning { -fx-background-color: -nf-color-surface-sunken; -fx-background-radius: 12; -fx-padding: 10 14; }
+/* légende : une pastille de surface (rendue) reste visible sur le fond, dans les deux thèmes */
+.legend-dot.bar-RETOURNEE { -fx-border-color: -nf-color-text-tertiary; -fx-border-width: 1.5; -fx-border-radius: 999; }
+/* sombre : la 2e série catégorielle ne devient pas l'élément le plus lumineux (crème) : gris secondaire */
+.root.dark .viz-c1 { -fx-background-color: -nf-color-text-secondary; -fx-stroke: -nf-color-text-secondary; -fx-fill: -nf-color-text-secondary; }
+.root.dark .default-color1.chart-bar, .root.dark .default-color1.chart-area-symbol, .root.dark .default-color1.chart-line-symbol { -fx-bar-fill: -nf-color-text-secondary; -fx-background-color: -nf-color-text-secondary; }
+.root.dark .default-color1.chart-series-line { -fx-stroke: -nf-color-text-secondary; }
+.root.dark .default-color1.chart-legend-item-symbol { -fx-background-color: -nf-color-text-secondary; }

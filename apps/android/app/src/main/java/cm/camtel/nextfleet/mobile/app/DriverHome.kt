@@ -57,13 +57,24 @@ val HOUR: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE
 val WHEN: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", Locale.FRANCE).withZone(DOUALA)
 
 fun today(): String = DAY.format(LocalDate.now(DOUALA)).replaceFirstChar { it.titlecase(Locale.FRANCE) }
+/** Rôle réel, en clair (et non la description longue de la matrice des habilitations). */
+fun roleLabel(s: Session): String = when (s.primaryRole()?.name) {
+    "DRIVER" -> "Conducteur"
+    "FLEET_MANAGER" -> "Gestionnaire de flotte"
+    "MAINTENANCE" -> "Maintenance"
+    "CONTROLLER" -> "Contrôleur"
+    "AUDITOR" -> "Auditeur"
+    "ADMIN" -> "Administrateur technique"
+    else -> s.primaryRole()?.label ?: ""
+}
+
 fun firstName(s: Session) = s.displayName.substringBefore(' ').substringBefore('(')
 fun greeting(): String = if (LocalTime.now(DOUALA).hour < 18) "Bonjour" else "Bonsoir"
 
 /** État du GPS, TOUJOURS affiché : actif seulement pendant une mission démarrée. */
 @Composable
 fun GpsChip(flow: MissionFlow, modifier: Modifier = Modifier) {
-    val a = flow.active
+    val a = flow.running
     if (a != null) StatusChip(Statut.CONFORME, "GPS actif", modifier)
     else StatusChip(Statut.INFO, "GPS éteint", modifier)
 }
@@ -77,7 +88,7 @@ fun GpsChip(flow: MissionFlow, modifier: Modifier = Modifier) {
 fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThread: (String) -> Unit, onFuel: (FuelMode, String?) -> Unit,
                onTicket: (Models.FuelOrder) -> Unit = {}, onMissions: () -> Unit = {}) {
     val c = Nf.colors
-    val activity = LocalContext.current as Activity
+    val activity = androidx.activity.compose.LocalActivity.current
     // positions en attente d'envoi (service de mission) : état « synchro en attente »
     var pending by remember { mutableIntStateOf(TrackingBus.last().pending) }
     DisposableEffect(Unit) {
@@ -93,8 +104,8 @@ fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThrea
     }
     val drives = session.can(Permission.MISSION_DRIVE)
     val mission = flow.today
-    val active = flow.active
-    val registration = mission?.registration
+    val active = flow.running
+    val registration = mission?.registration?.takeIf { it.isNotBlank() }
     val bon = orders.firstOrNull { it.registration == registration } ?: orders.firstOrNull()
     val canCheck = drives || session.can(Permission.MAINTENANCE_WRITE)
     // une seule surface citron : si l'illustration « synchro » (citron) est affichée, le contrôle passe en surface
@@ -113,12 +124,14 @@ fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThrea
             }
         }
         if (drives) {
+            // erreur de chargement pendant une mission : bandeau AU-DESSUS, la mission et ses actions restent là
+            if (flow.error != null && active != null) item { ErrorBanner(flow) }
             when {
-                flow.missions == null && flow.error == null -> item { Loading() }
-                flow.error != null -> item {
+                flow.missions == null && flow.error == null && active == null -> item { Loading() }
+                flow.error != null && active == null -> item {
                     val f = flow.failure
                     EtatIllustre(f?.etat() ?: cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.ErreurInattendue,
-                        vars = mapOf("code" to (f?.code() ?: "E-0"), "role" to (session.primaryRole()?.label ?: "")), onAction = { flow.reload() })
+                        vars = mapOf("code" to (f?.code() ?: "E-0"), "role" to (roleLabel(session))), onAction = { flow.reload() })
                 }
                 mission == null -> item {
                     EtatIllustre(cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.ListeVide,
@@ -131,11 +144,11 @@ fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThrea
                         EtatIllustre(cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.SynchroEnAttente, vars = mapOf("n" to pending.toString()),
                             onAction = { cm.camtel.nextfleet.mobile.tracking.TrackingService.drain(ctx) }, actionKind = PillKind.QUIET)
                     }
-                    item { MissionHero(mission, step = if (active != null) 3 else 1, onThread = onThread) }
+                    item { MissionHero(mission!!, step = if (active != null) 3 else 1, onThread = onThread) }
                     if (active == null) {
                         if (canCheck) item {
                             StepTile("Étape 1 · à faire maintenant", "Contrôle du véhicule", "Pneus, feux, niveaux · 2 min", FxIcons.check, citron = !synchro) {
-                                activity.startActivity(FieldActivity.open(activity, FieldActivity.CHECK))
+                                activity?.let { a -> a.startActivity(FieldActivity.open(a, FieldActivity.CHECK)) }
                             }
                         }
                         item { StartPill("Démarrer la mission", "Étape 2 · le GPS s'allume à cet instant") { flow.starting = mission } }
@@ -178,7 +191,7 @@ fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThrea
                 }
                 if (registration != null) {
                     Column(Modifier.weight(1f).heightIn(min = Target.driving + Space.s5).clip(RoundedCornerShape(Radius.lg)).background(c.surface)
-                        .pressable({ activity.startActivity(PapersActivity.open(activity, registration)) }, label = "Papiers du véhicule")
+                        .pressable({ activity?.let { a -> a.startActivity(PapersActivity.open(a, registration)) } }, label = "Papiers du véhicule")
                         .padding(horizontal = Space.s4, vertical = Space.s3)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Papiers", style = Nf.type.label, color = c.textPrimary, modifier = Modifier.weight(1f))
@@ -197,9 +210,9 @@ fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThrea
             Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
                 if (session.can(Permission.FUEL_FILL_CREATE)) ShortcutRow(FxIcons.fuel, "Saisir un plein", "Compteur, litres et photo du reçu") { onFuel(FuelMode.FILL, registration) }
                 if (session.can(Permission.FUEL_ORDER_CREATE)) ShortcutRow(FxIcons.ticket, "Demander un bon carburant", "Soumis à validation") { onFuel(FuelMode.ORDER, registration) }
-                if (canCheck) ShortcutRow(FxIcons.repair, "Signaler une panne", "Transmis à l'atelier") { activity.startActivity(FieldActivity.open(activity, FieldActivity.WORK)) }
+                if (canCheck) ShortcutRow(FxIcons.repair, "Signaler une panne", "Transmis à l'atelier") { activity?.let { a -> a.startActivity(FieldActivity.open(a, FieldActivity.WORK)) } }
                 if (canCheck && (!drives || active != null)) ShortcutRow(FxIcons.check, "Contrôle du véhicule", "Avant chaque départ") {
-                    activity.startActivity(FieldActivity.open(activity, FieldActivity.CHECK))
+                    activity?.let { a -> a.startActivity(FieldActivity.open(a, FieldActivity.CHECK)) }
                 }
             }
         }
@@ -244,8 +257,9 @@ private fun StepTile(eyebrow: String, title: String, detail: String, fx: Int, ci
             Text(title, style = Nf.type.title, color = fg)
             Text(detail, style = Nf.type.body, color = fg)
         }
-        Box(Modifier.size(Target.field).clip(CircleShape).background(c.expressiveOnCitron), contentAlignment = Alignment.Center) {
-            Fx(fx, IconSize.xl)
+        // flèche neutre (et non une coche verte, qui se lirait « fait » sur une étape à faire)
+        Box(Modifier.size(Target.field).clip(CircleShape).background(fg), contentAlignment = Alignment.Center) {
+            Arrow(bg, Modifier.size(IconSize.lg))
         }
     }
 }
@@ -272,16 +286,18 @@ fun MissionHero(m: Models.Mission, step: Int, onThread: (String) -> Unit = {}) {
     val c = Nf.colors
     val on = c.expressiveOnIndigo
     MorphTile(c.expressiveIndigo, Modifier.fillMaxWidth()) {
-        Trajectory(on, Modifier.align(Alignment.TopEnd).padding(top = Space.s10, end = Space.s5).size(width = Target.driving * 1.6f, height = Target.driving),
+        if (m.destination != null) Trajectory(on, Modifier.align(Alignment.TopEnd).padding(top = Space.s10, end = Space.s5).size(width = Target.driving * 1.6f, height = Target.driving),
             solid = if (step >= 3) 1f else 0f)
         Column(Modifier.padding(start = Space.s5, end = Space.s5, top = Space.s4, bottom = Space.s5)) {
             Text((if (step >= 3) "EN COURS · " else "MISSION DU JOUR · ") + m.reference, style = Nf.type.label, color = on)
             val dest = m.destination ?: m.reference
-            Text(dest, style = if (dest.length <= 6) Nf.type.hero else Nf.type.display, color = on, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // repli (mission connue du seul appareil) : pas de destination, la référence en titre simple
+            Text(dest, style = when { m.destination == null -> Nf.type.headline; dest.length <= 6 -> Nf.type.hero; else -> Nf.type.display },
+                color = on, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (m.purpose != null) Text(m.purpose, style = Nf.type.body, color = on, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(Space.s3))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
-                Plate(m.registration)
+                if (m.registration.isNotBlank()) Plate(m.registration)
                 Column {
                     val at = m.startedAt ?: m.plannedStart
                     if (at != null) Text((if (m.startedAt != null) "Parti à " else "Départ ") + HOUR.format(at), style = Nf.type.label, color = on)
@@ -296,7 +312,7 @@ fun MissionHero(m: Models.Mission, step: Int, onThread: (String) -> Unit = {}) {
                     val done = n < step
                     Row(Modifier.weight(1f).heightIn(min = Space.s8).clip(PillShape)
                         .background(if (current) on else Color.Transparent)
-                        .border(NfTokens.Size.Border.hairline * 1.5f, if (current) on else c.actionAccentContainer, PillShape)
+                        .border(NfTokens.Size.Border.hairline * 1.5f, if (current) on else c.drivingTextSecondary, PillShape)
                         .padding(horizontal = Space.s2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         Text(if (done) "✓ " else "$n ", style = Nf.type.label, color = if (current) c.expressiveIndigo else on)
                         Text(label, style = Nf.type.label, color = if (current) c.expressiveIndigo else on, maxLines = 1)
@@ -304,6 +320,24 @@ fun MissionHero(m: Models.Mission, step: Int, onThread: (String) -> Unit = {}) {
                 }
             }
         }
+    }
+}
+
+/** Bandeau d'erreur compact (forme ▲ + titre de l'état illustré + Réessayer), quand la vue doit rester utilisable. */
+@Composable
+fun ErrorBanner(flow: MissionFlow) {
+    val c = Nf.colors
+    val ctx = LocalContext.current
+    val etat = flow.failure?.etat() ?: cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.ErreurInattendue
+    val t = EtatsTextes.of(ctx, etat)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg)).background(c.statusDangerContainer).padding(start = Space.s4, end = Space.s2, top = Space.s2, bottom = Space.s2),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+        StatusShape(Statut.ALERTE, c.statusDangerOnContainer, Modifier.size(IconSize.md))
+        Column(Modifier.weight(1f)) {
+            Text(t?.titre ?: "Données indisponibles", style = Nf.type.label, color = c.statusDangerOnContainer)
+            Text("La mission en cours reste accessible.", style = Nf.type.caption, color = c.statusDangerOnContainer)
+        }
+        TextLink("Réessayer", color = c.statusDangerOnContainer) { flow.reload() }
     }
 }
 

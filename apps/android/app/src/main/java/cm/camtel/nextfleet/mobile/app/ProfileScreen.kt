@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,7 +47,7 @@ fun ProfileScreen(session: Session, onLogout: () -> Unit, onReplayOnboarding: ()
     val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
     val tracking = TrackingState.of(ctx)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.s5).padding(bottom = barClearance())) {
-        BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding().padding(top = Space.s4)) {
+        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = Space.s4)) {
             // pastille d'initiales indigo, coins asymétriques (la mandarine reste réservée à l'action)
             Box(Modifier.size(Target.driving + Space.s8).clip(tileShape(mirror = true, big = Radius.xxl)).background(c.expressiveIndigo),
                 contentAlignment = Alignment.Center) {
@@ -57,7 +56,7 @@ fun ProfileScreen(session: Session, onLogout: () -> Unit, onReplayOnboarding: ()
         }
         Spacer(Modifier.height(Space.s4))
         Text(session.displayName, style = Nf.type.headline, color = c.textPrimary)
-        Text((session.primaryRole()?.label ?: "") + " · CAMTEL", style = Nf.type.bodyLarge, color = c.textSecondary)
+        Text((roleLabel(session)) + " · CAMTEL", style = Nf.type.bodyLarge, color = c.textSecondary)
 
         SectionTitle("Apparence")
         Segmented(ThemeChoice.entries, theme.choice, { it.label }) { theme.select(it) }
@@ -117,17 +116,28 @@ fun ProfileScreen(session: Session, onLogout: () -> Unit, onReplayOnboarding: ()
 
 @Composable
 fun LicencesDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    // textes COMPLETS embarqués dans l'APK (res/raw, copiés depuis le design system et le dépôt Fluent Emoji)
+    val full = remember {
+        listOf(
+            "Inter — SIL Open Font License 1.1" to cm.camtel.nextfleet.mobile.R.raw.licence_ofl_inter,
+            "Bricolage Grotesque — SIL Open Font License 1.1" to cm.camtel.nextfleet.mobile.R.raw.licence_ofl_bricolage,
+            "Fluent Emoji (icônes 3D) — licence MIT" to cm.camtel.nextfleet.mobile.R.raw.licence_mit_fluent_emoji,
+        ).map { (t, id) -> t to runCatching { ctx.resources.openRawResource(id).bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrDefault("") }
+    }
     NfDialog("Licences", onDismiss = onDismiss, confirm = "Fermer", onConfirm = onDismiss, dismiss = null) {
         Spacer(Modifier.height(Space.s3))
         Column(Modifier.heightIn(max = Target.driving * 5).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
             listOf(
                 "Application NexFleet Android : GNU GPL v3 ou ultérieure.",
-                "Icônes 3D : Fluent Emoji, © Microsoft Corporation, licence MIT.",
-                "Polices : Bricolage Grotesque et Inter, SIL Open Font License 1.1 (instances statiques embarquées, textes complets dans le dépôt).",
                 "Cartes : MapLibre Native (BSD-2) ; données © contributeurs OpenStreetMap (ODbL) via OpenMapTiles / OpenFreeMap.",
                 "Premières versions de l'écran de conduite inspirées de BikeTrackd — © 2026 Higor Silva, licence MIT (THIRD_PARTY.md).",
                 "Logo et marque CAMTEL : propriété de CAMTEL.",
             ).forEach { Text(it, style = Nf.type.caption, color = Nf.colors.textSecondary) }
+            full.forEach { (title, text) ->
+                Text(title, style = Nf.type.label, color = Nf.colors.textPrimary)
+                Text(text.trim(), style = Nf.type.caption, color = Nf.colors.textSecondary)
+            }
         }
     }
 }

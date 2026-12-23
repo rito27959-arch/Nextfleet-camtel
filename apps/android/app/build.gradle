@@ -58,6 +58,8 @@ android {
         main {
             // style de carte « CAMTEL nuit » partagé avec le bureau (copié par copyMapStyle)
             assets.srcDirs += ["$buildDir/generated/nfassets"]
+            // textes COMPLETS des licences tierces embarquées (OFL des polices, MIT de Fluent Emoji), affichés dans Profil › Licences
+            res.srcDirs += ["$buildDir/generated/nflicences"]
         }
     }
 
@@ -118,4 +120,16 @@ def copyMapStyle = tasks.register('copyMapStyle', Copy) {
     from('../../../design-system/illustrations') { include 'illustrations.json' }
     into("$buildDir/generated/nfassets")
 }
-tasks.named('preBuild') { dependsOn copyMapStyle }
+def copyLicences = tasks.register('copyLicences', Copy) {
+    from('../../../design-system/build/android/polices-licences') {
+        include 'OFL-Inter.txt', 'OFL-BricolageGrotesque.txt'
+        rename 'OFL-Inter.txt', 'licence_ofl_inter.txt'
+        rename 'OFL-BricolageGrotesque.txt', 'licence_ofl_bricolage.txt'
+    }
+    from('src/main/licences') {
+        include 'LICENSE-fluentui-emoji.txt'
+        rename 'LICENSE-fluentui-emoji.txt', 'licence_mit_fluent_emoji.txt'
+    }
+    into("$buildDir/generated/nflicences/raw")
+}
+tasks.named('preBuild') { dependsOn copyMapStyle, copyLicences }

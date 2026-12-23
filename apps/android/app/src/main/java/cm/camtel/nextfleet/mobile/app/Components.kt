@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -121,16 +122,27 @@ fun Modifier.pressable(onClick: () -> Unit, enabled: Boolean = true, label: Stri
 
 enum class PillKind { ACCENT, ACTION, QUIET, INVERSE, DANGER, ON_DARK }
 
-private data class PillColors(val bg: Color, val fg: Color)
+internal data class PillColors(val bg: Color, val fg: Color)
 
 @Composable
-private fun pillColors(kind: PillKind, enabled: Boolean): PillColors {
+internal fun pillColors(kind: PillKind, enabled: Boolean): PillColors {
     val c = Nf.colors
+    val driving = LocalDriving.current
+    // conduite (palette Nuit, 7:1) : l'action est la mandarine ÉCLAIRCIE de nuit (driving.action, encre dessus 7,47:1),
+    // jamais la mandarine des écrans à l'arrêt (5,96:1)
+    if (driving) {
+        if (!enabled) return PillColors(c.drivingSurface, c.drivingTextSecondary)
+        return when (kind) {
+            PillKind.ACTION -> PillColors(c.drivingAction, c.drivingOnAction)
+            else -> PillColors(c.drivingSurface, c.drivingText)
+        }
+    }
     if (!enabled) return PillColors(c.surfaceSunken, c.textTertiary)
     return when (kind) {
         PillKind.ACCENT -> PillColors(c.actionAccent, c.actionOnAccent)
         PillKind.ACTION -> PillColors(c.expressiveMandarine, c.expressiveOnMandarine)
-        PillKind.QUIET -> PillColors(c.surfaceSunken, c.textPrimary)
+        // sombre : surface élevée (la surface creusée ne se distingue pas du fond, 1,06:1)
+        PillKind.QUIET -> PillColors(if (LocalDark.current) c.surfaceElevated else c.surfaceSunken, c.textPrimary)
         PillKind.INVERSE -> PillColors(c.inverseSurface, c.inverseText)
         PillKind.DANGER -> PillColors(c.statusDangerContainer, c.statusDangerOnContainer)
         PillKind.ON_DARK -> PillColors(c.drivingSurface, c.drivingText)
@@ -160,7 +172,8 @@ fun PillButton(
                 Icon(icon, contentDescription = null, tint = col.fg, modifier = Modifier.size(IconSize.lg))
                 Spacer(Modifier.width(Space.s2))
             }
-            Text(text, color = col.fg, style = style ?: if (height >= Target.field) Nf.type.title.copy(fontSize = Nf.type.bodyLarge.fontSize * 1.18f) else Nf.type.label,
+            Text(text, color = col.fg, style = style ?: if (LocalDriving.current) NfDrivingText
+                else if (height >= Target.field) Nf.type.title.copy(fontSize = Nf.type.bodyLarge.fontSize * 1.18f) else Nf.type.label,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (trailingArrow) {
                 Spacer(Modifier.width(Space.s2))
@@ -255,7 +268,8 @@ fun StatusChip(s: Statut, label: String = s.meta.label, modifier: Modifier = Mod
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
         StatusShape(s, shape, Modifier.size(if (driving) IconSize.md else IconSize.sm))
-        Text(label, color = fg, style = if (driving) Nf.type.title else Nf.type.label, maxLines = 1)
+        Text(label, color = fg, style = if (driving) NfDrivingText else Nf.type.label, maxLines = if (driving) 1 else 2,
+            overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -349,10 +363,11 @@ fun NfField(
         night -> c.drivingTextSecondary; else -> c.borderControl }
     val width = if (focused || error != null) NfTokens.Size.Border.focus else NfTokens.Size.Border.hairline
     Column(modifier) {
-        Text(label, style = Nf.type.label, color = labelColor, modifier = Modifier.padding(start = Space.s1, bottom = Space.s2))
+        val ts = if (night) NfDrivingText else textStyle
+        Text(label, style = if (night) NfDrivingText else Nf.type.label, color = labelColor, modifier = Modifier.padding(start = Space.s1, bottom = Space.s2))
         BasicTextField(
             value, onChange, singleLine = singleLine, interactionSource = source,
-            textStyle = textStyle.copy(color = fg), cursorBrush = SolidColor(if (night) c.drivingHighlight else c.focus),
+            textStyle = ts.copy(color = fg), cursorBrush = SolidColor(if (night) c.drivingHighlight else c.focus),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ime, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onDone = { onDone() }, onGo = { onDone() }),
@@ -365,7 +380,7 @@ fun NfField(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.weight(1f)) {
-                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = textStyle, color = hint, maxLines = 1)
+                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = ts, color = hint, maxLines = 1)
                         inner()
                     }
                     trailing?.invoke()
@@ -397,8 +412,9 @@ fun <T> NfPicker(label: String, items: List<T>, selected: T?, text: (T) -> Strin
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(if (selected == null && items.isEmpty()) "—" else text(selected ?: items.first()), style = Nf.type.bodyLarge,
-                    color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Arrow(c.textSecondary, Modifier.size(IconSize.md), angle = 90f)
+                    color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = c.textSecondary,
+                    modifier = Modifier.size(IconSize.lg))
             }
             DropdownMenu(open, { open = false }, containerColor = c.surfaceElevated, shape = RoundedCornerShape(Radius.lg)) {
                 items.forEach { item ->
@@ -458,8 +474,7 @@ fun NfDialog(
             content()
             Spacer(Modifier.height(Space.s6))
             val h = if (driving) Target.driving else Target.field
-            PillButton(confirm, Modifier.fillMaxWidth(), kind = if (driving) PillKind.ACTION else confirmKind, height = h, busy = busy,
-                style = if (driving) Nf.type.title else null, onClick = onConfirm)
+            PillButton(confirm, Modifier.fillMaxWidth(), kind = if (driving) PillKind.ACTION else confirmKind, height = h, busy = busy, onClick = onConfirm)
             if (dismiss != null) {
                 Spacer(Modifier.height(Space.s2))
                 PillButton(dismiss, Modifier.fillMaxWidth(), kind = if (driving) PillKind.ON_DARK else PillKind.QUIET,
@@ -499,7 +514,7 @@ fun DialogCard(title: String, modifier: Modifier = Modifier, body: String? = nul
         Text(title, style = Nf.type.titleLarge, color = if (driving) c.drivingText else c.textPrimary, modifier = Modifier.semantics { heading() })
         if (body != null) {
             Spacer(Modifier.height(Space.s3))
-            Text(body, style = Nf.type.body, color = if (driving) c.drivingTextSecondary else c.textSecondary)
+            Text(body, style = if (driving) NfDrivingText else Nf.type.body, color = if (driving) c.drivingTextSecondary else c.textSecondary)
         }
         content()
     }

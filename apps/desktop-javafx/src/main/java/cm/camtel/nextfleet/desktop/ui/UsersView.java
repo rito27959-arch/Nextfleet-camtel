@@ -116,7 +116,7 @@ final class UsersView extends ScrollPane {
                 pills.getChildren().add(p);
             }
             HBox.setHgrow(pills, Priority.ALWAYS);
-            Label status = "ACTIVE".equals(u.status()) ? Ui.label("Actif", "pill", "pill-ok") : Ui.label("Suspendu", "pill", "pill-warning");
+            Label status = "ACTIVE".equals(u.status()) ? Jetons.puce("Actif", "ok") : Jetons.puce("Suspendu", "warning");
             status.setMinWidth(Region.USE_PREF_SIZE);
             Label seen = Ui.label(Ui.relativeTime(u.lastSeen(), Instant.now()), "footnote", "muted");
             seen.setMinWidth(90);
@@ -460,7 +460,7 @@ final class UsersView extends ScrollPane {
             AssistantActivation.State st = decisions.isEmpty() ? AssistantActivation.State.disabledByDefault()
                     : decisions.get(decisions.size() - 1);
             List<Node> nodes = new ArrayList<>();
-            Label state = st.enabled() ? Ui.label("Activé", "pill", "pill-ok") : Ui.label("Désactivé", "pill", "pill-neutral");
+            Label state = st.enabled() ? Jetons.puce("Activé", "ok") : Jetons.puce("Désactivé", "neutral");
             nodes.add(Ui.insetGroup("État actuel", List.of(
                     Ui.listRow(Ui.symbolTile(Icons.SPARK, st.enabled() ? "tile-mint" : "tile-gray"), "Assistant IA (lecture seule)", null, state, null),
                     Ui.listRow(Ui.symbolTile(Icons.SHIELD, "tile-indigo"), "Validation de sécurité",

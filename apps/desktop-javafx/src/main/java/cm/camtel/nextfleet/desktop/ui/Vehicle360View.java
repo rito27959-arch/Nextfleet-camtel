@@ -89,7 +89,7 @@ final class Vehicle360View extends ScrollPane {
         long open = works.stream().filter(w -> w.status() == Prod.WorkStatus.DEMANDE).count();
         Health.Score score = Health.of(v, withSubject(dues), open);
 
-        Node hero = hero(score, dues, works, fills);
+        Node hero = hero(score, dues, works, fills, oils);
         Node health = healthCard(score);
         Node due = dueCard(dues);
         VBox side = new VBox(16, health, due);
@@ -109,7 +109,7 @@ final class Vehicle360View extends ScrollPane {
 
     // ------------------------------------------------------------------ en-tête
 
-    private Node hero(Health.Score score, List<DueItem> dues, List<Prod.WorkOrder> works, List<Prod.FuelFill> fills) {
+    private Node hero(Health.Score score, List<DueItem> dues, List<Prod.WorkOrder> works, List<Prod.FuelFill> fills, List<Prod.OilChange> oils) {
         Label over = Ui.label((v.category() == null ? "Véhicule" : v.category()).toUpperCase(java.util.Locale.FRANCE)
                 + (v.modelYear() == null ? "" : "  ·  " + v.modelYear()), "overline");
         Label plate = Ui.label(v.registration(), "v360-plate");
@@ -126,7 +126,8 @@ final class Vehicle360View extends ScrollPane {
                 .map(DueItem::dueOn).min(Comparator.naturalOrder()).orElse(v.nextMaintenance());
         BigDecimal spend = works.stream().filter(w -> w.status() == Prod.WorkStatus.CLOTUREE && w.costXaf() != null)
                 .map(Prod.WorkOrder::costXaf).reduce(BigDecimal.ZERO, BigDecimal::add)
-                .add(fills.stream().map(Prod.FuelFill::amountXaf).reduce(BigDecimal.ZERO, BigDecimal::add));
+                .add(fills.stream().map(Prod.FuelFill::amountXaf).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .add(oils.stream().map(Prod.OilChange::costXaf).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
         long openWorks = works.stream().filter(w -> w.status() != Prod.WorkStatus.CLOTUREE).count();
         HBox stats = new HBox(16,
                 Console.kpi("Kilométrage", v.odometerKm() == null ? "—" : Views.num(v.odometerKm()),
@@ -134,7 +135,7 @@ final class Vehicle360View extends ScrollPane {
                 Console.kpi("Prochaine échéance", next == null ? "—" : Views.day(next), null, null,
                         next == null ? null : relative(next), null),
                 Console.kpi("Dépenses cumulées", spend.signum() == 0 ? "—" : Ui.compactXaf(spend), spend.signum() == 0 ? null : "FCFA",
-                        null, "Interventions clôturées et carburant", null),
+                        null, "Interventions clôturées, vidanges et carburant", null),
                 Console.kpi("Interventions en cours", String.valueOf(openWorks), null, null,
                         openWorks == 0 ? "Aucune demande ouverte" : "Demandées ou planifiées", null));
         stats.getStyleClass().add("v360-stats");

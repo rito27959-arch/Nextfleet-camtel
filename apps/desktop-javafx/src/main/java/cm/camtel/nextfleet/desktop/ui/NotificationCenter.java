@@ -111,16 +111,20 @@ final class NotificationCenter extends VBox {
 
     private Node card(NotificationItem n) {
         String[] look = switch (n.kind()) {
-            case ECHEANCE -> new String[]{Icons.CALENDAR, "tile-orange"};
-            case ENTRETIEN -> new String[]{Icons.WRENCH, "tile-red"};
-            case CARBURANT -> new String[]{Icons.FUEL, "tile-blue"};
+            // catégories : pictogramme sur surface neutre (les couleurs de statut restent aux états)
+            case ECHEANCE -> new String[]{Icons.CALENDAR, "tile-gray"};
+            case ENTRETIEN -> new String[]{Icons.WRENCH, "tile-gray"};
+            case CARBURANT -> new String[]{Icons.FUEL, "tile-gray"};
             case SYSTEME -> new String[]{Icons.SHIELD, "tile-gray"};
         };
         Label title = Ui.label(n.title(), "headline");
+        title.setWrapText(true);   // titre entier, sur deux lignes si besoin
+        title.setMinWidth(0);
+        HBox.setHgrow(title, Priority.ALWAYS);
         Label time = Ui.label(Ui.relativeTime(n.at(), Instant.now()), "nc-time");
         time.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        HBox head = new HBox(8, title, Ui.spacer(), time);
-        head.setAlignment(Pos.BASELINE_LEFT);
+        HBox head = new HBox(8, title, time);
+        head.setAlignment(Pos.TOP_LEFT);
         if (!n.read()) {
             Circle dot = new Circle(4);
             dot.getStyleClass().add("unread-dot");

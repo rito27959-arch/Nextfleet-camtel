@@ -22,6 +22,7 @@ import javafx.scene.shape.Polyline;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -432,6 +433,40 @@ public final class TileMapView extends StackPane {
         double y = WebMercator.latToY(m.lat.get(), zoom) - originY();
         m.node.autosize();
         m.node.relocate(x - m.node.prefWidth(-1) / 2, y - m.node.prefHeight(-1) / 2);
+        scheduleBase();
+    }
+
+    private boolean basePending;
+    private double baseOx, baseOy, baseW, baseH;
+
+    /** Redessine le fond (une fois par impulsion) quand un marqueur bouge : les noms de ville évitent les marqueurs. */
+    private void scheduleBase() {
+        if (basePending || baseW <= 0) return;
+        basePending = true;
+        Platform.runLater(() -> {
+            basePending = false;
+            drawBase();
+        });
+    }
+
+    /** Emprises des marqueurs (repère et étiquette), en coordonnées de la carte. */
+    private List<double[]> occupied() {
+        List<double[]> out = new ArrayList<>();
+        for (Marker m : markers.values()) {
+            if (!m.node.isVisible()) continue;
+            double w = m.node.prefWidth(-1), h = m.node.prefHeight(-1);
+            out.add(new double[]{m.node.getLayoutX(), m.node.getLayoutY(), w, h});
+        }
+        return out;
+    }
+
+    private void drawBase() {
+        VectorBasemap vb = VectorBasemap.get();
+        if (vb == null || baseW <= 0) return;
+        double ox = baseOx, oy = baseOy;
+        int z = zoom;
+        vb.draw(base.getGraphicsContext2D(), (lat, lon) -> new double[]{WebMercator.lonToX(lon, z) - ox, WebMercator.latToY(lat, z) - oy},
+                baseW, baseH, Math.max(0, Math.min(1, (zoom - 6) / 4.0)), VectorBasemap.Palette.of(dark()), occupied());
     }
 
     void relayout() {
@@ -501,9 +536,11 @@ public final class TileMapView extends StackPane {
         if (vb != null) {
             base.setWidth(w);
             base.setHeight(h);
-            int z = zoom;
-            vb.draw(base.getGraphicsContext2D(), (lat, lon) -> new double[]{WebMercator.lonToX(lon, z) - ox, WebMercator.latToY(lat, z) - oy},
-                    w, h, Math.max(0, Math.min(1, (zoom - 6) / 4.0)), VectorBasemap.Palette.of(dark()));
+            baseOx = ox;
+            baseOy = oy;
+            baseW = w;
+            baseH = h;
+            drawBase();
             return;
         }
         double step = zoom >= 13 ? 0.01 : zoom >= 11 ? 0.05 : zoom >= 9 ? 0.25 : zoom >= 7 ? 1 : 5;

@@ -108,6 +108,14 @@ public final class VectorBasemap {
      * des routes secondaires et des noms de villes.
      */
     public void draw(GraphicsContext g, Projector p, double w, double h, double detail, Palette c) {
+        draw(g, p, w, h, detail, c, java.util.List.of());
+    }
+
+    /**
+     * @param avoid rectangles {x, y, largeur, hauteur} occupés par les marqueurs et leurs étiquettes : un nom de ville qui
+     *              les toucherait n'est pas dessiné (on masque la ville sous un véhicule, jamais l'inverse)
+     */
+    public void draw(GraphicsContext g, Projector p, double w, double h, double detail, Palette c, java.util.List<double[]> avoid) {
         // hors du pays : terre légèrement plus sourde ; le Cameroun ressort en aplat
         g.setFill(c.land().interpolate(c.label(), 0.10));
         g.fillRect(0, 0, w, h);
@@ -147,12 +155,21 @@ public final class VectorBasemap {
             if (q[0] < -80 || q[1] < -20 || q[0] > w + 80 || q[1] > h + 20) continue;
             boolean big = city.pop >= 1_000_000;
             double r = big ? 4 : city.pop >= 250_000 ? 3 : 2.2;
+            double labelW = city.name.length() * (big ? 8.6 : 7.4) + r + 6;
+            if (hits(avoid, q[0] - r - 4, q[1] - 11, labelW + r + 8, 22)) continue;
             g.setFill(c.label());
             g.fillRect(q[0] - r, q[1] - r, r * 2, r * 2);
             g.setFont(Font.font(big ? "NF Inter" : "NF Inter SemiBold", big ? FontWeight.BOLD : FontWeight.NORMAL, big ? 14 : 12));
             g.setFill(c.label());
             g.fillText(city.name, q[0] + r + 6, q[1]);
         }
+    }
+
+    private static boolean hits(java.util.List<double[]> rects, double x, double y, double w, double h) {
+        for (double[] r : rects) {
+            if (x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return true;
+        }
+        return false;
     }
 
     private static void path(GraphicsContext g, Projector p, double[] flat) {

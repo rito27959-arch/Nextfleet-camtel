@@ -110,9 +110,18 @@ private fun ConversationList(onOpen: (String?) -> Unit, onHome: () -> Unit, seed
     val unread = list.orEmpty().sumOf { it.unread }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Space.s5, end = Space.s5, bottom = barClearance())) {
         item {
+            val refusedView = error?.etat() == cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.AccesRefuse
+            val ctx = androidx.compose.ui.platform.LocalContext.current
             Column(Modifier.statusBarsPadding().padding(top = Space.s4, bottom = Space.s4)) {
-                Text(if (unread > 0) "$unread non lu" + (if (unread > 1) "s" else "") else "Tout est lu", style = Nf.type.label, color = c.textSecondary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!refusedView) Text(if (unread > 0) "$unread non lu" + (if (unread > 1) "s" else "") else "Tout est lu", style = Nf.type.label,
+                        color = c.textSecondary, modifier = Modifier.weight(1f))
+                    else Spacer(Modifier.weight(1f))
+                    // GPS visible partout pendant une mission
+                    if (cm.camtel.nextfleet.mobile.tracking.TrackingState.of(ctx).active()) StatusChip(Statut.CONFORME, "GPS actif")
+                }
                 Text("Messages", style = Nf.type.headline, color = c.textPrimary)
+                if (!refusedView) {
                 Spacer(Modifier.height(Space.s4))
                 Row(Modifier.fillMaxWidth().heightIn(min = Target.standard).clip(PillShape).background(c.surfaceSunken).padding(horizontal = Space.s4),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
@@ -127,12 +136,13 @@ private fun ConversationList(onOpen: (String?) -> Unit, onHome: () -> Unit, seed
                     Fx(FxIcons.lock, IconSize.md)
                     Text("Chaque conversation n'est lue que par ses participants.", style = Nf.type.caption, color = c.textSecondary)
                 }
+                }
             }
         }
         error?.let { e ->
             item {
                 val refused = e.etat() == cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.AccesRefuse
-                EtatIllustre(e.etat(), vars = mapOf("code" to e.code(), "role" to (session?.primaryRole()?.label ?: "")),
+                EtatIllustre(e.etat(), vars = mapOf("code" to e.code(), "role" to (session?.let { roleLabel(it) } ?: "")),
                     onAction = if (refused) onHome else ({ error = null; tick++; Unit }))
             }
         }
@@ -173,14 +183,16 @@ fun Avatar(title: String, kind: Chat.Kind?, size: androidx.compose.ui.unit.Dp, s
     val c = Nf.colors
     val (bg, fg) = when (kind) {
         Chat.Kind.MISSION -> c.expressiveIndigo to c.expressiveOnIndigo
-        Chat.Kind.SERVICE, Chat.Kind.VEHICLE -> c.expressiveRose to c.expressiveOnRose
-        else -> c.surfaceSunken to c.textPrimary
+        // le rose est réservé aux tickets du conducteur : atelier, véhicule et autres en surface neutre
+        else -> (if (LocalDark.current) c.surfaceElevated else c.surfaceSunken) to c.textPrimary
     }
     Box(Modifier.size(size).clip(RoundedCornerShape(topStart = size / 2, topEnd = size / 2, bottomStart = size / 2, bottomEnd = Radius.sm)).background(bg),
         contentAlignment = Alignment.Center) {
         // mission : monogramme de la destination (« Yaoundé → Obala » → « OB ») ; sinon les initiales
         val dest = subtitle?.substringAfterLast('→', "")?.trim().orEmpty()
-        val mark = if (kind == Chat.Kind.MISSION && dest.isNotEmpty()) dest.filter { it.isLetter() }.take(2).uppercase(Locale.FRANCE) else initials(title)
+        val mark = if (kind == Chat.Kind.MISSION && dest.isNotEmpty()) dest.filter { it.isLetter() }.take(2).uppercase(Locale.FRANCE)
+            else if (kind == Chat.Kind.SERVICE || kind == Chat.Kind.VEHICLE) title.filter { it.isLetter() }.take(2).uppercase(Locale.FRANCE)
+            else initials(title)
         Text(mark.ifEmpty { "•" }, color = fg, style = if (size >= Target.field) Nf.type.titleLarge else Nf.type.title, maxLines = 1)
     }
 }

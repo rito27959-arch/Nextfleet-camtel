@@ -70,6 +70,16 @@ final class Views {
         return b;
     }
 
+    /** Tuile avec unité (« FCFA », « L ») en petit à côté du chiffre : un montant n'est jamais affiché sans unité. */
+    static VBox tile(String value, String unit, String caption, String cls) {
+        VBox t = tile(value, caption, cls);
+        Node fig = t.getChildren().remove(1);
+        HBox row = new HBox(6, fig, Ui.label(unit, "kpi-unit-small"));
+        row.setAlignment(Pos.BASELINE_LEFT);
+        t.getChildren().add(1, row);
+        return t;
+    }
+
     static VBox tile(String value, String caption, String cls) {
         // même lecture que les indicateurs de la console : libellé, puis chiffre
         Label cap = Ui.label(caption, "category-label", "kpi-label");
@@ -189,7 +199,8 @@ final class Views {
         if (v == null) return "—";
         NumberFormat f = NumberFormat.getNumberInstance(Locale.FRANCE);
         f.setMaximumFractionDigits(v.scale() > 0 && v.stripTrailingZeros().scale() > 0 ? 1 : 0);
-        return f.format(v.setScale(1, RoundingMode.HALF_UP));
+        // espace insécable ordinaire : l'espace fine U+202F du format français n'est pas rendue par toutes les graisses
+        return f.format(v.setScale(1, RoundingMode.HALF_UP)).replace('\u202f', '\u00a0');
     }
 
     static String xaf(BigDecimal v) {

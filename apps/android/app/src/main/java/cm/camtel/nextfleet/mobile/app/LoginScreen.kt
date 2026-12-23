@@ -91,9 +91,6 @@ fun LoginScreen(initialDemo: Boolean = false, onLogged: (Session) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(c.background)) {
         val w = maxWidth
         // aplats d'ambiance : disque rose et pilule indigo (aucune surface citron sur cet écran)
-        Box(Modifier.fillMaxSize().statusBarsPadding().clipToBounds()) {
-            Box(Modifier.offset(x = w * 0.62f, y = -w * 0.18f).size(w * 0.62f).clip(CircleShape).background(c.expressiveRose))
-        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = Space.s6)) {
             Spacer(Modifier.height(Space.s5))
@@ -126,7 +123,9 @@ fun LoginScreen(initialDemo: Boolean = false, onLogged: (Session) -> Unit) {
                     NfField(server, { server = it }, "Adresse du serveur", placeholder = "https://serveur-nexfleet", type = KeyboardType.Uri,
                         ime = ImeAction.Done, onDone = { editServer = false }, modifier = Modifier.fillMaxWidth().padding(top = Space.s2))
                 } else {
-                    TextLink("Serveur : $host · Modifier", color = c.textSecondary) { editServer = true }
+                    // nom d'environnement plutôt que l'hôte technique (l'adresse complète reste visible en modification)
+                    val env = when { host == "non configuré" -> host; host.contains("prod") -> "production"; else -> "serveur de votre direction" }
+                    TextLink("Serveur : $env · Modifier", color = c.textSecondary) { editServer = true }
                 }
             } else {
                 Row(Modifier.padding(top = Space.s3).clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.lg))

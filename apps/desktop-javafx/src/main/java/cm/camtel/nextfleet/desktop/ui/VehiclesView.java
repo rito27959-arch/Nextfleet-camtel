@@ -107,7 +107,8 @@ public final class VehiclesView extends BorderPane {
             VehicleStatus st = (VehicleStatus) sp[0];
             long n = st == null ? all.stream().filter(v -> v.status() != VehicleStatus.ARCHIVED).count()
                     : all.stream().filter(v -> v.status() == st).count();
-            HBox kick = new HBox(8, Jetons.forme((String) sp[3], 12), Ui.label((String) sp[1], "tile-kicker"));
+            // même forme et même ton que la puce du tableau (une seule table statut → forme : VehicleStatus.tone)
+            HBox kick = new HBox(8, Jetons.forme(st == null ? (String) sp[3] : st.tone, 12), Ui.label((String) sp[1], "tile-kicker"));
             kick.setAlignment(Pos.CENTER_LEFT);
             VBox t = new VBox(2, kick, Ui.spacer(), Motion.odometer(String.valueOf(n), "tile-hero-sm"));
             t.getStyleClass().addAll("nf-tile", "nf-tile-strip", (String) sp[2]);
@@ -146,14 +147,15 @@ public final class VehiclesView extends BorderPane {
     private Node toolbar() {
         search.setPromptText("Plaque, modèle, direction…");
         search.getStyleClass().add("search-field");
-        search.setPrefWidth(280);
-        search.setMinWidth(220);
+        search.setPrefWidth(340);
+        search.setMinWidth(320);   // l'invite « Plaque, modèle, direction… » reste entière
         search.setAccessibleText("Rechercher un véhicule");
         StackPane sbox = new StackPane(search, Icons.icon(Icons.SEARCH, 16));
         StackPane.setAlignment(sbox.getChildren().get(1), Pos.CENTER_LEFT);
         sbox.getChildren().get(1).setTranslateX(12);
         sbox.getChildren().get(1).setMouseTransparent(true);
-        HBox chips = new HBox(8);
+        // pastilles d'état sur une rangée qui passe à la ligne : le filtre actif est toujours visible
+        javafx.scene.layout.FlowPane chips = new javafx.scene.layout.FlowPane(8, 8);
         chips.setAlignment(Pos.CENTER_LEFT);
         allChip = addChip(chips, "Tous", null);
         allChip.setSelected(true);
@@ -163,12 +165,6 @@ public final class VehiclesView extends BorderPane {
         addChip(chips, "Entretien", VehicleStatus.MAINTENANCE);
         addChip(chips, "Hors service", VehicleStatus.OUT_OF_SERVICE);
         addChip(chips, "Archivés", VehicleStatus.ARCHIVED);
-        javafx.scene.control.ScrollPane chipScroll = new javafx.scene.control.ScrollPane(chips);
-        chipScroll.setFitToHeight(true);
-        chipScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
-        chipScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
-        chipScroll.getStyleClass().add("chip-scroll");
-        HBox.setHgrow(chipScroll, javafx.scene.layout.Priority.ALWAYS);
         directionBox.setPromptText("Toutes les directions");
         directionBox.setAccessibleText("Filtrer par direction");
         directionBox.setMinWidth(215);
@@ -189,12 +185,12 @@ public final class VehiclesView extends BorderPane {
             directionBox.setVisible(true);
             directionBox.setManaged(true);
         }, err -> { });
-        HBox bar = new HBox(16, sbox, directionBox, chipScroll);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        return bar;
+        HBox fields = new HBox(16, sbox, directionBox);
+        fields.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(12, fields, chips);
     }
 
-    private ToggleButton addChip(HBox box, String label, VehicleStatus s) {
+    private ToggleButton addChip(javafx.scene.layout.Pane box, String label, VehicleStatus s) {
         ToggleButton b = new ToggleButton(label);
         b.getStyleClass().add("chip");
         b.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -216,7 +212,9 @@ public final class VehiclesView extends BorderPane {
         VehicleStatus st = status;
         String dir = direction;
         int p = page;
-        Ui.load("vehicles:" + q + ":" + st + ":" + dir + ":" + p, () -> gateway.vehicles(q, st, dir, p, PAGE_SIZE), this::render, this::fail, () -> {
+        // un tableau déjà affiché reste en place pendant le rechargement (pas de squelette) : hors ligne, il est gardé, grisé
+        boolean shown = body.lookup(".table-view") != null;
+        Ui.load("vehicles:" + q + ":" + st + ":" + dir + ":" + p, () -> gateway.vehicles(q, st, dir, p, PAGE_SIZE), this::render, this::fail, shown ? null : () -> {
             VBox sk = new VBox(8);
             for (int i = 0; i < 6; i++) sk.getChildren().add(Ui.skeleton(-1, 40));
             sk.getStyleClass().add("card");
@@ -226,6 +224,7 @@ public final class VehiclesView extends BorderPane {
 
     private void render(Page<Vehicle> r) {
         total = r.total();
+        loadedAt = java.time.Instant.now();
         if (r.items().isEmpty()) {
             boolean searched = !search.getText().isBlank();
             boolean filtered = searched || status != null || direction != null;
@@ -257,8 +256,27 @@ public final class VehiclesView extends BorderPane {
         body.getChildren().setAll(card);
     }
 
+    private java.time.Instant loadedAt;
+
     private void fail(GatewayException e) {
+        // hors ligne avec des données déjà affichées : on les garde, grisées, sous un bandeau daté (jamais une page vide)
+        if (e.kind() == GatewayException.Kind.NETWORK && loadedAt != null && !body.getChildren().isEmpty()
+                && !body.getChildren().get(0).getStyleClass().contains("stale-banner") && body.lookup(".table-view") != null) {
+            body.getChildren().forEach(n -> {
+                n.setOpacity(0.45);
+                n.setDisable(true);
+            });
+            body.getChildren().add(0, Etats.horsLigne(loadedAt, this::load));
+            return;
+        }
+        if (e.kind() == GatewayException.Kind.NETWORK && !body.getChildren().isEmpty()
+                && body.getChildren().get(0).getStyleClass().contains("stale-banner")) return;   // déjà signalé
         body.getChildren().setAll(Ui.errorBanner(e, this::load));
+    }
+
+    /** Recette : relance le chargement (comme « Réessayer »). */
+    public void reloadForTest() {
+        load();
     }
 
     /** Ouvre directement la fiche d'un véhicule (depuis la recherche globale). */

@@ -29,10 +29,7 @@ final class MissionPanels {
     private MissionPanels() { }
 
     static Label statusPill(MissionStatus s) {
-        Label l = Ui.label(s.label, "pill", "pill-" + s.tone);
-        javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(3.5);
-        dot.getStyleClass().add("dot-" + s.tone);
-        l.setGraphic(dot);
+        Label l = Jetons.puce(s.label, s.tone);
         l.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         return l;
     }

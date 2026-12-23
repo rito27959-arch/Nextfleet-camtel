@@ -5,10 +5,21 @@ import cm.camtel.nextfleet.designsystem.NfTokens
 
 /**
  * Pont vers les écrans Java hérités (Vues Android : contrôle, panne, papiers, mot de passe, pièce jointe) : les
- * couleurs de [Ui] viennent des jetons GÉNÉRÉS du design system (thème clair), jamais de valeurs écrites à la main.
+ * couleurs de [Ui] viennent des jetons GÉNÉRÉS du design system, jamais de valeurs écrites à la main.
+ * Thème clair OU sombre selon le choix d'apparence de l'application (Profil : Auto selon l'heure, Clair, Sombre),
+ * lu au premier usage : un écran hérité ouvert le soir ne vient plus éblouir en crème.
  */
 object NfLegacy {
-    private val c = NfTokens.Light.colors
+    private val dark: Boolean = runCatching {
+        val app = cm.camtel.nextfleet.mobile.NexFleetApp.get()
+        when (app.getSharedPreferences("nexfleet-ui", android.content.Context.MODE_PRIVATE).getString("theme", "AUTO")) {
+            "SOMBRE" -> true
+            "CLAIR" -> false
+            else -> cm.camtel.nextfleet.mobile.app.autoDark(java.time.LocalTime.now(cm.camtel.nextfleet.mobile.app.DOUALA))
+        }
+    }.getOrDefault(false)
+    private val c = if (dark) NfTokens.Dark.colors else NfTokens.Light.colors
+    @JvmField val IS_DARK = dark
     @JvmField val BACKGROUND = c.background.toArgb()
     @JvmField val SURFACE = c.surface.toArgb()
     @JvmField val SUNKEN = c.surfaceSunken.toArgb()

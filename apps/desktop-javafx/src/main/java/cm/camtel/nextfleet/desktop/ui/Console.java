@@ -96,8 +96,9 @@ final class Console {
     }
 
     /** Variation : « +12 % » en vert si c'est une bonne nouvelle, en rouge sinon. */
+    /** Écart signalé sous un indicateur : puce avec forme (● bon, ◆ à surveiller), jamais la couleur seule. */
     static Label delta(String text, boolean good) {
-        return Ui.label(text, good ? "delta-up" : "delta-down");
+        return Jetons.puce(text, good ? "ok" : "warning");
     }
 
     static Label neutral(String text) {
@@ -269,7 +270,7 @@ final class Console {
     static String xaf(BigDecimal v) {
         if (v == null) return "—";
         NumberFormat f = NumberFormat.getIntegerInstance(FR);
-        return f.format(v.setScale(0, RoundingMode.HALF_UP)) + " F";
+        return f.format(v.setScale(0, RoundingMode.HALF_UP)) + " FCFA";
     }
 
     static String compact(BigDecimal v) {

@@ -140,7 +140,7 @@ fun ManagerHome(session: Session, flow: MissionFlow, onThread: (String) -> Unit)
                         markers = live.map { MapMarker(it.vehicleId, it.lat, it.lon, it.registration, it.statut()) })
                 }
             }
-            fleetError?.let { e -> item { EtatIllustre(e.etat(), vars = mapOf("code" to e.code(), "role" to (session.primaryRole()?.label ?: "")), onAction = { tick++ }) } }
+            fleetError?.let { e -> item { EtatIllustre(e.etat(), vars = mapOf("code" to e.code(), "role" to (roleLabel(session))), onAction = { tick++ }) } }
             items(live, key = { "v" + it.vehicleId }) { v -> VehicleRow(v) }
         }
     }

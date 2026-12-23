@@ -136,6 +136,10 @@ fun HomeScreen(
             delay(15_000)
         }
     }
+    var offline by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(session) {
+        while (true) { offline = runCatching { cm.camtel.nextfleet.mobile.NexFleetApp.get().repository()?.offlineSince() }.getOrNull(); delay(15_000) }
+    }
     Box(Modifier.fillMaxSize().background(if (driving) c.drivingBackground else c.background)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -153,8 +157,14 @@ fun HomeScreen(
                         Tab.PROFILE -> ProfileScreen(session, onLogout, onReplayOnboarding)
                     }
                 }
+                // fondu au-dessus de la barre : le contenu qui défile ne s'arrête pas net contre elle
+                if (showBar && !driving) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Space.s10)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, c.background))))
             }
-            if (showBar) NfNavigationBar(tabs, current, onTab, night = driving, badges = mapOf(Tab.MESSAGES to unread))
+            // hors-ligne : les données affichées sont celles du stockage local (Repository.offlineSince)
+            offline?.let { since -> OfflineStrip(since) }
+            if (showBar) NfNavigationBar(tabs, if (current == Tab.DRIVE) Tab.HOME else current, onTab, night = driving,
+                badges = mapOf(Tab.MESSAGES to unread))
         }
         AnimatedVisibility(ticket != null, enter = androidx.compose.animation.scaleIn(NfMotion.snappy(), initialScale = 0.9f) + fadeIn(NfMotion.fade()),
             exit = fadeOut(NfMotion.fade())) {
@@ -225,5 +235,17 @@ fun NfNavigationBar(tabs: List<Tab>, current: Tab, onTab: (Tab) -> Unit, night: 
                 }
             }
         }
+    }
+}
+
+/** Bandeau hors-ligne (au-dessus de la barre) : depuis quand les données affichées sont locales. */
+@Composable
+private fun OfflineStrip(since: Long) {
+    val c = Nf.colors
+    Row(Modifier.fillMaxWidth().background(c.statusInfoContainer).padding(horizontal = Space.s5, vertical = Space.s2),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+        StatusShape(Statut.INFO, c.statusInfoOnContainer)
+        Text("Hors ligne · données de " + HOUR.format(java.time.Instant.ofEpochMilli(since)) + " · mise à jour au retour du réseau",
+            style = Nf.type.caption, color = c.statusInfoOnContainer, maxLines = 2)
     }
 }

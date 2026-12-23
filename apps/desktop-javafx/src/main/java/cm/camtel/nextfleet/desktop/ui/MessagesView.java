@@ -270,12 +270,14 @@ final class MessagesView extends BorderPane {
 
     /** Pile d'initiales des participants (au plus 4, puis « +n »). */
     private Node faces(List<String> names) {
-        HBox h = new HBox(-8);
+        HBox h = new HBox(4);   // côte à côte, jamais superposés (deux « AM » restent lisibles ; le nom en infobulle)
         h.setAlignment(Pos.CENTER_RIGHT);
         int n = Math.min(4, names.size());
         for (int i = 0; i < n; i++) {
             StackPane a = Ui.avatar(initials(names.get(i)), Math.abs(names.get(i).hashCode()));
             a.getStyleClass().add("face");
+            javafx.scene.control.Tooltip.install(a, new javafx.scene.control.Tooltip(names.get(i)));
+            a.setAccessibleText(names.get(i));
             h.getChildren().add(a);
         }
         if (names.size() > n) {

@@ -251,7 +251,7 @@ public final class DashboardView extends ScrollPane {
             javafx.application.Platform.runLater(() -> map.fit(live.stream().map(v -> new double[]{v.lat(), v.lon()}).toList(), 110, 70, 90, 60));
             Ops.VehicleLive focus = ordered.get(0);
             boolean check = focus.state() == Ops.LiveState.A_VERIFIER;
-            StackPane badge = new StackPane(Jetons.forme(check ? "warning" : "info", 16));
+            StackPane badge = new StackPane(FleetTrackingView.liveShape(focus.state(), 16));
             badge.getStyleClass().addAll("map-alert-badge", check ? "map-alert-check" : "map-alert-info");
             String speed = focus.speedKmh() == null ? "" : " · " + Math.round(focus.speedKmh()) + " km/h";
             Label t1 = Ui.label(focus.registration() + speed, "map-alert-title");
@@ -381,13 +381,13 @@ public final class DashboardView extends ScrollPane {
         VBox list = new VBox(0);
         int shown = 0;
         for (Attention.Item it : items) {
-            if (shown++ == 4) break;
+            if (shown++ == 3) break;
             list.getChildren().add(todoRow(it, vehicles));
         }
         if (items.isEmpty()) list.getChildren().add(Ui.label("Tout est à jour : aucun document expiré, aucune demande en attente.", "tile-caption"));
         VBox t = new VBox(4, kicker, fig, list, Ui.spacer());
-        if (items.size() > 4) {
-            int more = items.size() - 4;
+        if (items.size() > 3) {
+            int more = items.size() - 3;
             Button all = new Button("Voir les " + more + " autre" + (more > 1 ? "s" : ""), Icons.icon(Icons.ARROW_RIGHT, 18));
             all.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
             all.getStyleClass().add("todo-more");
@@ -410,14 +410,21 @@ public final class DashboardView extends ScrollPane {
         shape.getStyleClass().add("todo-shape");
         Label t = Ui.label(it.title(), "todo-title");
         Label why = Ui.label(it.when() + " · " + it.why(), "todo-why");
+        // titres et motifs entiers, sur deux lignes au plus (jamais de troncature au milieu d'un nom)
         t.setMinWidth(0);
         why.setMinWidth(0);
+        t.setWrapText(true);
+        why.setWrapText(true);
+        t.setMaxHeight(Region.USE_PREF_SIZE);
+        why.setMaxHeight(36);   // motif : deux lignes au plus, le détail complet est dans l'infobulle
+        javafx.scene.control.Tooltip.install(why, new javafx.scene.control.Tooltip(it.when() + " · " + it.why()));
         VBox text = new VBox(1, t, why);
         text.setMinWidth(0);
         HBox.setHgrow(text, Priority.ALWAYS);
         Button act = new Button(shortAction(it.action()));
         act.getStyleClass().add("todo-action");
         act.setMinWidth(Region.USE_PREF_SIZE);
+        act.getStyleClass().add("todo-action-fixed");   // même largeur pour Voir, Ouvrir, Valider
         act.setOnAction(e -> open(it, vehicles));
         act.setTooltip(new javafx.scene.control.Tooltip(it.action()));
         Motion.pressable(act);
@@ -458,7 +465,8 @@ public final class DashboardView extends ScrollPane {
         k.add(kpi("Disponibilité", String.valueOf(pct), "%", new Label(avail + " véhicules sur " + total), () -> shell.show(AppShell.Section.VEHICLES)));
         BigDecimal cost = d.monthCostXaf();
         String costTxt = cost == null ? "—" : Ui.decimal(cost.divide(BigDecimal.valueOf(1_000_000), 1, java.math.RoundingMode.HALF_UP), 1);
-        k.add(kpi("Coûts du mois", costTxt, "M FCFA", trend(d.costTrendPercent(), "sur un mois"),
+        k.add(kpi("Coûts du mois", costTxt, "M FCFA", trend(d.costTrendPercent(), "vs " + java.time.YearMonth.now().minusMonths(1).getMonth()
+                        .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.FRANCE)),
                 shell.visible(AppShell.Section.COSTS) ? () -> shell.show(AppShell.Section.COSTS) : null));
         if (!util.isEmpty()) {
             int u = (int) Math.round(util.stream().mapToInt(Parc.Utilization::utilizationPct).average().orElse(0));

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -107,7 +108,7 @@ fun MissionLoopScreen(loop: MissionLoop, onClose: () -> Unit) {
             }
         }
         Spacer(Modifier.height(Space.s3))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
             if (minutes != null) LoopFigure(minutes, "min de mission", Modifier.weight(1f))
             loop.km?.let { LoopFigure(Math.round(it), "km au compteur", Modifier.weight(1f)) }
             LoopFigure(loop.points.toLong(), "positions", Modifier.weight(1f))
@@ -127,7 +128,7 @@ fun MissionLoopScreen(loop: MissionLoop, onClose: () -> Unit) {
 @Composable
 private fun LoopFigure(value: Long, label: String, modifier: Modifier) {
     val c = Nf.colors
-    Column(modifier.clip(RoundedCornerShape(Radius.lg)).background(c.surface).padding(Space.s4)) {
+    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(Radius.lg)).background(c.surface).padding(Space.s4)) {
         RollingNumber(value, Nf.type.headline, c.textPrimary)
         Text(label, style = Nf.type.caption, color = c.textSecondary)
     }
@@ -140,13 +141,15 @@ private fun LoopFigure(value: Long, label: String, modifier: Modifier) {
 @Composable
 fun FuelTicket(bon: Models.FuelOrder, canFill: Boolean, onFill: () -> Unit, onClose: () -> Unit) {
     val c = Nf.colors
-    val activity = LocalContext.current as? Activity
+    val activity = androidx.activity.compose.LocalActivity.current
     DisposableEffect(Unit) {
         val w = activity?.window
         val before = w?.attributes?.screenBrightness
         w?.attributes = w?.attributes?.apply { screenBrightness = 1f }
         onDispose { if (w != null && before != null) w.attributes = w.attributes.apply { screenBrightness = before } }
     }
+    // fond rose clair : icônes de barre d'état FONCÉES, quel que soit le thème (crème sur rose : 1,51:1)
+    SystemBars(lightIcons = false)
     Column(Modifier.fillMaxSize().background(c.expressiveRose).systemBarsPadding().padding(horizontal = Space.s5, vertical = Space.s4)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Bon carburant", style = Nf.type.titleLarge, color = c.expressiveOnRose, modifier = Modifier.weight(1f))

@@ -17,7 +17,7 @@ import java.util.List;
 import cm.camtel.nextfleet.mobile.NexFleetApp;
 
 /**
- * Formulaires terrain au style iOS : barre Annuler · titre · action, champs étiquetés dans des groupes arrondis,
+ * Formulaires terrain : barre Annuler · titre · action, champs étiquetés dans des groupes arrondis,
  * erreur en ligne. Toutes les saisies partent au serveur, qui revérifie droits et règles.
  */
 final class Forms {
@@ -82,7 +82,7 @@ final class Forms {
         return g;
     }
 
-    /** Champ étiqueté dans un groupe : libellé à gauche, saisie à droite (Réglages iOS). */
+    /** Champ étiqueté dans un groupe : libellé à gauche, saisie à droite . */
     EditText field(LinearLayout group, String label, String hint, int inputType) {
         if (group.getChildCount() > 0) group.addView(Ui.separator(a, 16));
         LinearLayout row = Ui.row(a, 10);

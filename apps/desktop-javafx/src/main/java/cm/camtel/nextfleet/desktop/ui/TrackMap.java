@@ -259,8 +259,16 @@ final class TrackMap extends StackPane {
         final double fMinLon = minLon, fMaxLat = maxLat;
         java.util.function.BiFunction<Double, Double, double[]> project = (lat, lon) ->
                 new double[]{offX + (lon - fMinLon) * k * scale, offY + (fMaxLat - lat) * scale};
-        if (vb != null) vb.draw(base.getGraphicsContext2D(), (lat, lon) -> project.apply(lat, lon), w, h, 1,
-                cm.camtel.nextfleet.desktop.map.VectorBasemap.Palette.of(Jetons.sombre(this)));
+        if (vb != null) {
+            // départ et position courante : les noms de ville qui les toucheraient sont omis
+            List<double[]> avoid = new ArrayList<>();
+            for (GpsFix f : List.of(fixes.get(0), fixes.get(fixes.size() - 1))) {
+                double[] q = project.apply(f.latitude(), f.longitude());
+                avoid.add(new double[]{q[0] - 20, q[1] - 20, 40, 40});
+            }
+            vb.draw(base.getGraphicsContext2D(), (lat, lon) -> project.apply(lat, lon), w, h, 1,
+                    cm.camtel.nextfleet.desktop.map.VectorBasemap.Palette.of(Jetons.sombre(this)), avoid);
+        }
 
         Polyline halo = new Polyline();
         Polyline line = new Polyline();

@@ -113,7 +113,7 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
         onDispose { TrackingBus.unregisterFixes(l); TrackingBus.unregister(s) }
     }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
-    val mission = flow.active
+    val mission = flow.running
     LaunchedEffect(mission?.registration) {
         io { it.fuelOrders().toList() }.onSuccess { l -> bon = l.firstOrNull { it.usable() && it.registration == mission?.registration } ?: l.firstOrNull { it.usable() } }
     }
@@ -133,7 +133,7 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
     val destination = mission?.destination ?: state.reference() ?: "destination"
     val started = state.startedAt()?.toEpochMilli() ?: mission?.startedAt?.toEpochMilli()
     val secs = if (started == null) 0 else ((now - started) / 1000).coerceAtLeast(0)
-    val activity = ctx as Activity
+    val activity = androidx.activity.compose.LocalActivity.current
 
     var maxSpeed by remember { mutableFloatStateOf(0f) }
     if (speed > maxSpeed) maxSpeed = speed
@@ -148,8 +148,9 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
                 else -> StatusChip(Statut.CONFORME, "GPS · mission", driving = true)
             }
             Spacer(Modifier.weight(1f))
-            if (pending > 0) OutlineChip("Hors ligne · $pending en file")
-            else if (demo && !state.active()) OutlineChip("Démonstration")
+            if (pending > 0) OutlineChip("Hors ligne · $pending")
+            else if (bat in 0..20) StatusChip(Statut.ALERTE, "Batterie $bat %", driving = true)
+            else if (demo && !state.active()) OutlineChip("Démo")
         }
         // 2. la seule surface citron : le cap réel du véhicule et la destination de la mission
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.xl)).background(c.drivingHighlight).padding(Space.s4)
@@ -161,7 +162,7 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
             }
             Column(Modifier.weight(1f)) {
                 Text(destination, style = Nf.type.headline, color = c.drivingOnHighlight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Cap ${cardinal(bearing)} · ${mission?.reference ?: state.reference() ?: ""}", style = Nf.type.title.copy(fontSize = Nf.type.bodyLarge.fontSize * 1.12f),
+                Text("Cap ${cardinal(bearing)}", style = NfDrivingText,
                     color = c.drivingOnHighlight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -175,37 +176,34 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
                 androidx.compose.ui.text.style.LineHeightStyle.Alignment.Bottom, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)),
                 color = c.drivingText, modifier = Modifier.semantics { contentDescription = "${speed.toInt()} kilomètres heure" })
             Spacer(Modifier.width(Space.s2))
-            Text("km/h", style = Nf.type.title, color = c.drivingTextSecondary, modifier = Modifier.padding(bottom = Space.s4))
+            Text("km/h", style = NfDrivingText, color = c.drivingTextSecondary, modifier = Modifier.padding(bottom = Space.s4))
             Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = Space.s4)) {
-                Text(maxSpeed.toInt().toString(), style = Nf.type.titleLarge, color = c.drivingText)
-                Text("max. du trajet", style = Nf.type.caption, color = c.drivingTextSecondary)
-            }
+            Text("max ${maxSpeed.toInt()}", style = NfDrivingText, color = c.drivingTextSecondary, modifier = Modifier.padding(bottom = Space.s4))
         }
-        // 5. trois chiffres utiles au conducteur
+        // 5. les chiffres utiles (libellés ≥ 24 sp : deux tuiles ; la batterie faible passe en pastille d'état)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             DriveStat(String.format(Locale.FRANCE, "%.1f", distance / 1000), "km", "parcourus", Modifier.weight(1f))
             DriveStat("%d:%02d".format(secs / 3600, (secs / 60) % 60), "", "en route", Modifier.weight(1f))
-            DriveStat(if (bat >= 0) bat.toString() else "—", if (bat >= 0) "%" else "", "batterie", Modifier.weight(1f))
         }
         // 6. bon carburant actif (rose, le ticket du conducteur)
         bon?.let { b ->
             Row(Modifier.fillMaxWidth().heightIn(min = Target.standard).clip(RoundedCornerShape(Radius.lg)).background(c.expressiveRose)
                 .padding(horizontal = Space.s4, vertical = Space.s3), verticalAlignment = Alignment.CenterVertically) {
-                Text("Bon carburant actif", style = Nf.type.body, color = c.expressiveOnRose, modifier = Modifier.weight(1f))
-                Text("${b.orderNumber} · ${groupFr(Math.round(b.authorizedLiters - b.deliveredLiters))} L", style = Nf.type.title.copy(fontSize = Nf.type.bodyLarge.fontSize),
-                    color = c.expressiveOnRose, maxLines = 1)
+                Fx(FxIcons.ticket, IconSize.xl)
+                Spacer(Modifier.width(Space.s3))
+                Text("Bon actif · ${groupFr(Math.round(b.authorizedLiters - b.deliveredLiters))} L", style = NfDrivingText,
+                    color = c.expressiveOnRose, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         // 7. actions de 76 dp
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s3), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(Target.driving).clip(CircleShape).background(c.expressiveRose)
-                .pressable({ activity.startActivity(FieldActivity.open(activity, FieldActivity.WORK)) }, label = "Signaler un problème")
+                .pressable({ activity?.let { a -> a.startActivity(FieldActivity.open(a, FieldActivity.WORK)) } }, label = "Signaler un problème")
                 .semantics { contentDescription = "Signaler un problème" }, contentAlignment = Alignment.Center) {
                 Text("!", style = Nf.type.titleLarge, color = c.expressiveOnRose)
             }
             PillButton("Arrivé à $destination", Modifier.weight(1f), kind = PillKind.ACTION, height = Target.driving, trailingArrow = true,
-                enabled = mission != null || demo, style = Nf.type.title) {
+                enabled = mission != null || demo, style = NfDrivingText) {
                 mission?.let { flow.requestFinish(it, fromDrive = true) }
             }
         }
@@ -216,7 +214,7 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
 @Composable
 private fun OutlineChip(text: String) {
     val c = Nf.colors
-    Text(text, style = Nf.type.label, color = c.drivingTextSecondary, maxLines = 1, modifier = Modifier.clip(PillShape)
+    Text(text, style = NfDrivingText, color = c.drivingTextSecondary, maxLines = 1, modifier = Modifier.clip(PillShape)
         .border(NfTokens.Size.Border.hairline * 2, c.drivingTextSecondary, PillShape).padding(horizontal = Space.s3, vertical = Space.s2))
 }
 
@@ -231,9 +229,9 @@ private fun DriveStat(value: String, unit: String, label: String, modifier: Modi
     Column(modifier.clip(RoundedCornerShape(Radius.lg)).background(c.drivingSurface).padding(horizontal = Space.s3, vertical = Space.s3)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(value, style = Nf.type.titleLarge, color = c.drivingText, maxLines = 1)
-            if (unit.isNotEmpty()) Text(unit, style = Nf.type.title, color = c.drivingText, maxLines = 1)
+            if (unit.isNotEmpty()) Text(" $unit", style = NfDrivingText, color = c.drivingText, maxLines = 1)
         }
-        Text(label, style = Nf.type.caption, color = c.drivingTextSecondary, maxLines = 1)
+        Text(label, style = NfDrivingText, color = c.drivingTextSecondary, maxLines = 1)
     }
 }
 
@@ -260,10 +258,10 @@ private fun Locked(flow: MissionFlow, onExit: () -> Unit) {
         Text("Pas de mission, pas de GPS.", style = Nf.type.headline, color = c.drivingText)
         Spacer(Modifier.height(Space.s3))
         Text("La conduite s'affiche pendant une mission démarrée. En dehors, aucune position n'est lue ni envoyée.",
-            style = Nf.type.bodyLarge, color = c.drivingTextSecondary)
+            style = NfDrivingText, color = c.drivingTextSecondary)
         Spacer(Modifier.height(Space.s8))
         if (next != null) {
-            PillButton("Démarrer ${next.reference}", Modifier.fillMaxWidth(), kind = PillKind.ACTION, height = Target.driving, trailingArrow = true) {
+            PillButton("Démarrer", Modifier.fillMaxWidth(), kind = PillKind.ACTION, height = Target.driving, trailingArrow = true) {
                 flow.starting = next
             }
             Spacer(Modifier.height(Space.s3))

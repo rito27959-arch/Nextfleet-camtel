@@ -60,8 +60,22 @@ class MissionFlow internal constructor(private val scope: CoroutineScope, privat
 
     fun reload() { reloads++ }
 
+    /**
+     * Mission en cours connue de l'appareil (TrackingState) : sert de repli quand la liste des missions ne se charge
+     * pas (réseau, serveur), pour que le conducteur puisse TOUJOURS ouvrir la conduite et terminer.
+     */
+    val tracked: Models.Mission? get() {
+        val st = TrackingState.of(ctx)
+        if (!st.active() || st.missionId() == null) return null
+        return Models.Mission(st.missionId(), st.reference() ?: "Mission en cours", null, null, null, "", null, null, null,
+            Models.MissionStatus.ACTIVE, null, st.startedAt(), null, st.deviceId(), null)
+    }
+
+    /** Mission en cours : celle du serveur, sinon celle de l'appareil. */
+    val running: Models.Mission? get() = active ?: tracked
+
     /** La mission « du jour » : celle en cours, sinon la prochaine autorisée. */
-    val today: Models.Mission? get() = active ?: authorized.minByOrNull { it.plannedStart ?: java.time.Instant.MAX }
+    val today: Models.Mission? get() = running ?: authorized.minByOrNull { it.plannedStart ?: java.time.Instant.MAX }
 
     internal fun doStart(m: Models.Mission, km: Double?) {
         busy = true
@@ -152,14 +166,14 @@ fun MissionFlowDialogs(flow: MissionFlow, onFinished: () -> Unit = {}) {
             title = "Démarrer ${m.reference} ?",
             body = "Le GPS s'allume au démarrage et la position du téléphone est enregistrée uniquement pendant cette mission, " +
                 "jusqu'à sa clôture. Une notification reste affichée tant que la localisation est active. Notice $NOTICE.",
-            statut = Statut.INFO, confirm = "Démarrer la mission", busy = flow.busy, onDismiss = { flow.starting = null },
+            confirm = "Démarrer la mission", busy = flow.busy, onDismiss = { flow.starting = null },
         ) { km -> flow.confirmStart(m, km) }
     }
     flow.finishing?.let { m ->
         OdometerDialog(
             title = "Terminer ${m.reference} ?",
             body = "Le GPS s'éteint immédiatement. Plus aucune position ne sera acceptée pour cette mission.",
-            statut = if (flow.finishingFromDrive) null else Statut.CONFORME, confirm = "Terminer la mission", busy = flow.busy, driving = flow.finishingFromDrive,
+            statut = if (flow.finishingFromDrive) null else Statut.CONFORME, confirm = if (flow.finishingFromDrive) "Terminer" else "Terminer la mission", busy = flow.busy, driving = flow.finishingFromDrive,
             onDismiss = { flow.finishing = null },
         ) { km -> flow.confirmFinish(m, km, onFinished) }
     }

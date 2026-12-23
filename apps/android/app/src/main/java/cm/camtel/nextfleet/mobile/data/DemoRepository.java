@@ -145,6 +145,10 @@ public final class DemoRepository implements Repository {
         add(new Mission("m-014", "MIS-2026-014", "Intervention fibre — site de Mbalmayo", "Yaoundé, Poste centrale", "Mbalmayo",
                 "LT 5520 CE", "Renault Duster", "SUV", "Alain Mbarga", MissionStatus.ACTIVE, now.minus(Duration.ofMinutes(70)),
                 now.minus(Duration.ofMinutes(52)), null, "AND-7F3K", "conv-014"), "mbarga");
+        // mission en cours de Lucie Abena : la vue flotte la positionne, elle figure donc aussi dans la liste
+        add(new Mission("m-013", "MIS-2026-013", "Maintenance d'antenne — Campo", "Kribi, agence", "Campo (direction)",
+                "CE 4210 MK", "Toyota Hilux", "Pick-up", "Lucie Abena", MissionStatus.ACTIVE, now.minus(Duration.ofMinutes(200)),
+                now.minus(Duration.ofMinutes(185)), null, "AND-2C8Q", null), "abena");
         add(new Mission("m-016", "MIS-2026-016", "Audit d'infrastructure — Dschang", "Bafoussam, agence", "Dschang",
                 "OU 1180 PL", "Hyundai Tucson", "SUV", "Claire Ngono", MissionStatus.DRAFT, now.plus(Duration.ofDays(1)),
                 null, null, null, null), "ngono");
@@ -159,7 +163,7 @@ public final class DemoRepository implements Repository {
         say("conv-015", "gestionnaire", now.minus(Duration.ofMinutes(40)), "Félix, la mission d'Obala est autorisée. Tu peux démarrer quand tu es prêt.");
         say("conv-015", "conducteur", now.minus(Duration.ofMinutes(35)), "Merci, je pars vers 10 h après le plein.");
         say("conv-014", "gestionnaire", now.minus(Duration.ofMinutes(58)), "Bonjour Alain, mission autorisée. Merci de confirmer le départ.");
-        say("conv-014", "mbarga", now.minus(Duration.ofMinutes(53)), "Départ confirmé, compteur 61 204 km.");
+        say("conv-014", "mbarga", now.minus(Duration.ofMinutes(53)), "Départ confirmé, compteur 61\u202F204 km.");
         say("conv-014", "controleur", now.minus(Duration.ofMinutes(31)), "Le site de Mbalmayo est prévenu de votre arrivée.");
         say("conv-atelier", "maintenance", now.minus(Duration.ofHours(20)), "Le Prado BK 7280 LT est sur le pont : plaquettes et disques avant à changer.");
         say("conv-atelier", "gestionnaire", now.minus(Duration.ofHours(19)), "D'accord. Délai estimé ?");
@@ -310,7 +314,7 @@ public final class DemoRepository implements Repository {
         orders.add(new Models.FuelOrder("fo-2", "BON-DEMO-0003", "veh-5520", "LT 5520 CE", "sup-2", "Station Mvan (fictive)",
                 "SUBMITTED", 40, 0, today.plusDays(7)));
         orderRequester.put("fo-1", "conducteur");
-        orderRequester.put("fo-2", "conducteur");
+        orderRequester.put("fo-2", "mbarga");   // demandé par le conducteur de LT 5520 CE (Alain Mbarga)
     }
 
     @Override

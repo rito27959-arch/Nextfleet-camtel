@@ -71,7 +71,7 @@ final class Viz {
             r.getStyleClass().addAll("viz-seg", g.style());
             Motion.growWidth(r, w, javafx.util.Duration.millis(160 + 70L * bar.getChildren().size()));
             r.setMinWidth(0);
-            Tooltip.install(r, new Tooltip(g.label() + " : " + Console.compact(java.math.BigDecimal.valueOf(g.value())) + " F"));
+            Tooltip.install(r, new Tooltip(g.label() + " : " + Console.compact(java.math.BigDecimal.valueOf(g.value())) + " FCFA"));
             bar.getChildren().add(r);
         }
         StackPane host = new StackPane(bar);

@@ -13,6 +13,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -100,6 +101,17 @@ public final class DriversView extends ScrollPane {
         FlowPane grid = new FlowPane(16, 16);
         int i = 0;
         for (Driver d : drivers) grid.getChildren().add(card(d, i++));
+        // colonnes égales qui remplissent la largeur (pas de vide à droite) : autant de cartes de 280 px au moins que possible
+        grid.widthProperty().addListener((o, a, w) -> {
+            double width = w.doubleValue();
+            int n = Math.max(1, (int) Math.floor((width + 16) / (280 + 16)));
+            double cw = Math.floor((width - 16 * (n - 1)) / n) - 1;
+            for (Node c : grid.getChildren()) if (c instanceof Region r) {
+                r.setPrefWidth(cw);
+                r.setMinWidth(cw);
+                r.setMaxWidth(cw);
+            }
+        });
         Label count = Ui.label(drivers.size() + " conducteur" + (drivers.size() > 1 ? "s" : ""), "muted", "t-12");
         body.getChildren().setAll(count, grid);
         Motion.stagger(grid.getChildren());

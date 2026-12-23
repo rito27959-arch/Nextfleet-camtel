@@ -42,7 +42,7 @@ public final class AppShell extends StackPane {
         MY_MISSIONS("Mes missions", Icons.ROUTE), WORKSHOP("Interventions", Icons.WRENCH), USERS("Comptes et rôles", Icons.USERS),
         OVERVIEW("Tableau de bord", Icons.HOME), TRACKING("Suivi en direct", Icons.LOCATION), MISSIONS("Missions", Icons.ROUTE), MESSAGES("Messages", Icons.BUBBLE),
         ASSISTANT("Assistant", Icons.SPARK), VEHICLES("Véhicules", Icons.CAR), DUE("Échéances", Icons.CALENDAR), OIL("Vidanges", Icons.DROP),
-        DRIVERS("Conducteurs", Icons.USER), CATALOGUE("Catalogue 3D", Icons.CUBE), AUDIT("Journal d'audit", Icons.LIST), MAINTENANCE("Entretiens", Icons.WRENCH),
+        DRIVERS("Conducteurs", Icons.USER), CATALOGUE("Catalogue 3D", Icons.CUBE), AUDIT("Journal d'audit", Icons.LIST), MAINTENANCE("Interventions", Icons.WRENCH),
         FUEL("Carburant", Icons.FUEL), COSTS("Coûts", Icons.CHART), REPORTS("Rapports", Icons.REPORT),
         BOOKINGS("Réservations", Icons.KEY), INCIDENTS("Sinistres", Icons.ALERT), FINES("Amendes", Icons.TICKET),
         STOCK("Magasin", Icons.BOX), PREVENTIVE("Préventif", Icons.SHIELD), ANALYTICS("Analyses", Icons.BARS_UP),
@@ -437,13 +437,14 @@ public final class AppShell extends StackPane {
         StackPane.setMargin(kbd, new Insets(0, 10, 0, 0));
         kbd.setMouseTransparent(true);
         searchHost.setMaxHeight(Region.USE_PREF_SIZE);
-        // capsule étroite (en-tête chargé) : loupe seule, sans libellé ni raccourci
+        // capsule étroite (en-tête chargé) : loupe et raccourci « Ctrl K », sans le mot « Rechercher »
         search.widthProperty().addListener((o, a, w) -> {
             boolean narrow = w.doubleValue() < 150;
             search.setContentDisplay(narrow ? javafx.scene.control.ContentDisplay.GRAPHIC_ONLY : javafx.scene.control.ContentDisplay.LEFT);
             search.getStyleClass().remove("search-narrow");
             if (narrow) search.getStyleClass().add("search-narrow");
-            kbd.setVisible(!narrow);
+            search.setAlignment(Pos.CENTER_LEFT);
+            kbd.setVisible(w.doubleValue() >= 96);
         });
         HBox bar = new HBox(10);
         bar.setAlignment(Pos.CENTER_RIGHT);

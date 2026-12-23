@@ -43,7 +43,7 @@ final class VehicleFormView extends ScrollPane {
     private final TextField category = field("Ex. Pick-up");   // valeur transmise (liste fermée côté serveur)
     private final TextField odometer = field("Ex. 12500 (facultatif)");
     private final ComboBox<String> directionBox = new ComboBox<>();
-    private final TextField site = field("Ex. CTT Yaoundé (facultatif)");
+    private final TextField site = field("Ex. CTT Kribi");
     private final ComboBox<cm.camtel.nextfleet.desktop.data.Prod.OrgUnit> org = new ComboBox<>();
     private final Map<String, Label> errorLabels = new LinkedHashMap<>();
     private final Map<String, Control> controls = new LinkedHashMap<>();
@@ -74,7 +74,7 @@ final class VehicleFormView extends ScrollPane {
                 line(), step("3", "3D", "step-unavailable"), line(), step("4", "Valider", ""));
         steps.setAlignment(Pos.CENTER_LEFT);
         steps.setMinWidth(0);
-        Label stepsNote = Ui.label("Photos et modèle 3D : lot 4 (écrans 05 à 09). L'enregistrement se fait dès l'étape 1.", "muted", "t-12");
+        Label stepsNote = Ui.label("Le véhicule est enregistré dès cette première étape ; photos et modèle 3D peuvent être ajoutés ensuite.", "muted", "t-12");
         stepsNote.setWrapText(true);
 
         energy.setValue("DIESEL");

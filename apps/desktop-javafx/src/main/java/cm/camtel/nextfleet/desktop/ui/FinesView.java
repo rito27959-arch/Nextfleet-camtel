@@ -57,7 +57,7 @@ final class FinesView extends ScrollPane {
     private Node header() {
         List<Node> a = new ArrayList<>();
         if (shell.session().can(Permission.FINE_MANAGE)) a.add(Views.filled("Enregistrer un avis", Icons.PLUS, this::add));
-        return Console.header("Contraventions", "Avis reçus pour les véhicules du parc : conducteur identifié, paiement, contestation et imputation.",
+        return Console.header("Amendes", "Avis reçus pour les véhicules du parc : conducteur identifié, paiement, contestation et imputation.",
                 a.toArray(Node[]::new));
     }
 
@@ -69,9 +69,9 @@ final class FinesView extends ScrollPane {
         long identified = all.stream().filter(f -> f.driverName() != null).count();
         int pct = all.isEmpty() ? 0 : (int) Math.round(100.0 * identified / all.size());
         HBox strip = Console.strip(
-                Console.kpi("À payer", Console.compact(dueAmount), "F CFA", overdue > 0 ? Console.delta(overdue + " en retard", false) : null,
+                Console.kpi("À payer", Console.compact(dueAmount), "FCFA", overdue > 0 ? Console.delta(overdue + " en retard", false) : null,
                         due.size() + " avis en attente", null),
-                Console.kpi("Payées", Console.compact(paid), "F CFA", null, "Total réglé", null),
+                Console.kpi("Payées", Console.compact(paid), "FCFA", null, "Total réglé", null),
                 Console.kpi("Contestées", String.valueOf(all.stream().filter(f -> "CONTESTEE".equals(f.status())).count()), null, null,
                         "Recours en cours", null),
                 Console.kpi("Conducteur identifié", pct + " %", null, null, "Par mission, réservation ou affectation",

@@ -4,8 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -69,8 +67,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.floor
 
-/** Réponse à une demande d'autorisation, dans le récit. */
-private enum class Ask { TO_ASK, GRANTED, LATER, NOT_NEEDED }
+/** État de la localisation, seulement EXPLIQUÉ dans le récit (aucune demande système : règle NF-70). */
+private enum class Ask { GRANTED, LATER }
 
 private class IntroPage(val eyebrow: String, val title: String, val body: String)
 
@@ -82,7 +80,7 @@ private val Pages = listOf(
     IntroPage("03 · Carburant", "Le plein, sans papier.",
         "Demandez un bon, attendez sa validation, puis saisissez le plein avec la photo du reçu."),
     IntroPage("04 · Messages", "Chaque mission a sa conversation.",
-        "Seuls ses participants la lisent : vous, le gestionnaire, l'atelier. Des notifications vous préviennent d'un nouveau message."),
+        "Seuls ses participants la lisent : vous, le gestionnaire, l'atelier. Ouvrez l'onglet Messages pour suivre les échanges."),
 )
 
 /**
@@ -95,9 +93,9 @@ private val Pages = listOf(
  *  - Parallaxe au glissement : illustrations à 0,55×, titre et texte en retard l'un sur l'autre.
  *  - Indicateur expressif : la trajectoire pointillée devient pleine à mesure qu'on avance (pointillé = GPS éteint,
  *    plein = parcouru), une pilule s'étire entre les étapes, le numéro de page roule comme un compteur.
- *  - Une seule action mandarine par vue ; les autorisations sont demandées DANS le récit, après l'explication :
- *    notifications à la page Messages avec « Plus tard ». La localisation est seulement EXPLIQUÉE à la page GPS :
- *    la demande système n'a lieu qu'au démarrage d'une mission autorisée (règle NF-70).
+ *  - Une seule action mandarine par vue. AUCUNE autorisation n'est demandée ici : la localisation est seulement
+ *    EXPLIQUÉE à la page GPS ; la demande système (localisation et notification de collecte) n'a lieu qu'au démarrage
+ *    d'une mission autorisée (règle NF-70). L'application n'émet pas de notification de message : rien n'est promis.
  *  - « Passer » à tout moment. Retour système = page précédente.
  *  - Animations réduites : pas de parallaxe, pas de balayage (changement net à mi-geste), illustrations à leur état final.
  */
@@ -116,25 +114,12 @@ fun Onboarding(initialPage: Int = 0, initialOffset: Float = 0f, onDone: () -> Un
         // La prise en main l'explique seulement ; la demande système a lieu au premier départ.
         mutableStateOf(if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) Ask.GRANTED else Ask.LATER)
     }
-    var notifications by rememberSaveable {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT < 33) Ask.NOT_NEEDED
-            else if (has(Manifest.permission.POST_NOTIFICATIONS)) Ask.GRANTED else Ask.TO_ASK,
-        )
-    }
 
     fun go(page: Int) {
         scope.launch {
             if (motion) pager.animateScrollToPage(page, animationSpec = spring(NfTokens.Motion.Spring.Gentle.dampingRatio, NfTokens.Motion.Spring.Gentle.stiffness))
             else pager.scrollToPage(page)
         }
-    }
-    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        location = if (r.values.any { it }) Ask.GRANTED else Ask.LATER
-        go(2)
-    }
-    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        notifications = if (ok) Ask.GRANTED else Ask.LATER
     }
 
     // mise en scène de chaque page : à l'ouverture, la page de départ joue sa scène en ressort ; les autres pages
@@ -216,25 +201,9 @@ fun Onboarding(initialPage: Int = 0, initialOffset: Float = 0f, onDone: () -> Un
             }
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                 PageText(i, pager, g.height, compact, motion,
-                    status = when (i) {
-                        1 -> location
-                        3 -> notifications
-                        else -> null
-                    })
+                    status = if (i == 1) location else null)
             }
-            Controls(pager, pos, motion,
-                location = location, notifications = notifications,
-                onNext = { go(pager.currentPage + 1) },
-                onLater = {
-                    when (pager.currentPage) {
-                        1 -> { location = Ask.LATER; go(2) }
-                        3 -> { notifications = Ask.LATER }
-                    }
-                },
-                onAskLocation = { askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
-                onAskNotifications = { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                onDone = onDone,
-            )
+            Controls(pager, pos, motion, onNext = { go(pager.currentPage + 1) }, onDone = onDone)
         }
     }
 }
@@ -292,11 +261,9 @@ private fun PageText(i: Int, pager: PagerState, tileH: androidx.compose.ui.unit.
         Spacer(Modifier.height(Space.s2))
         Text(p.body, style = if (compact) Nf.type.body else Nf.type.bodyLarge, color = c.textSecondary, modifier = Modifier.lag(0.40f))
         when (status) {
-            Ask.GRANTED -> StatusChip(Statut.CONFORME, if (i == 1) "Localisation autorisée" else "Notifications activées",
-                Modifier.padding(top = Space.s3).lag(0.5f))
-            Ask.LATER -> StatusChip(Statut.INFO, if (i == 1) "Demandée au 1er départ en mission" else "Plus tard : réglable dans Android",
-                Modifier.padding(top = Space.s3).lag(0.5f))
-            else -> {}
+            Ask.GRANTED -> StatusChip(Statut.CONFORME, "Localisation autorisée", Modifier.padding(top = Space.s3).lag(0.5f))
+            Ask.LATER -> StatusChip(Statut.INFO, "Demandée au 1er départ en mission", Modifier.padding(top = Space.s3).lag(0.5f))
+            null -> {}
         }
     }
 }
@@ -305,12 +272,10 @@ private fun PageText(i: Int, pager: PagerState, tileH: androidx.compose.ui.unit.
 
 @Composable
 private fun Controls(
-    pager: PagerState, pos: () -> Float, motion: Boolean, location: Ask, notifications: Ask,
-    onNext: () -> Unit, onLater: () -> Unit, onAskLocation: () -> Unit, onAskNotifications: () -> Unit, onDone: () -> Unit,
+    pager: PagerState, pos: () -> Float, motion: Boolean, onNext: () -> Unit, onDone: () -> Unit,
 ) {
     val c = Nf.colors
     val page = pager.currentPage
-    val asking = (page == 1 && location == Ask.TO_ASK) || (page == 3 && notifications == Ask.TO_ASK)
     Column(Modifier.fillMaxWidth().padding(start = Space.s6, end = Space.s6, bottom = Space.s4)) {
         Row(Modifier.fillMaxWidth().height(Target.standard), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "Page ${page + 1} sur ${Pages.size}" },
@@ -321,15 +286,9 @@ private fun Controls(
             }
             Spacer(Modifier.width(Space.s4))
             RouteIndicator(pos, Modifier.weight(1f).height(Space.s6))
-            if (asking) {
-                Spacer(Modifier.width(Space.s2))
-                TextLink("Plus tard", color = c.actionAccent, onClick = onLater)
-            }
         }
         Spacer(Modifier.height(Space.s2))
         val (label, action) = when {
-            page == 1 && location == Ask.TO_ASK -> "Autoriser la localisation" to onAskLocation
-            page == 3 && notifications == Ask.TO_ASK -> "Activer les notifications" to onAskNotifications
             page == Pages.lastIndex -> "Commencer" to onDone
             else -> "Suivant" to onNext
         }

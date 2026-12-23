@@ -107,8 +107,11 @@ public final class FleetTrackingView extends HBox {
         sbox.getChildren().get(1).setTranslateX(14);
         sbox.getChildren().get(1).setMouseTransparent(true);
         sbox.getStyleClass().add("search-box");
-        HBox cap = new HBox(8, Ui.label("EN MISSION · PAR URGENCE", "track-caption"), Ui.spacer(), connection);
+        // légende de colonne et état de connexion : la pastille passe à la ligne plutôt que de tronquer la légende
+        Label capText = Ui.label("EN MISSION · PAR URGENCE", "track-caption");
+        capText.setMinWidth(Region.USE_PREF_SIZE);
         connection.setMinWidth(Region.USE_PREF_SIZE);
+        javafx.scene.layout.FlowPane cap = new javafx.scene.layout.FlowPane(8, 6, capText, connection);
         cap.setAlignment(Pos.CENTER_LEFT);
         ScrollPane listScroll = new ScrollPane(list);
         listScroll.setFitToWidth(true);
@@ -462,13 +465,31 @@ public final class FleetTrackingView extends HBox {
      * et, si demandé, l'étiquette « immatriculation · vitesse » en pilule encre.
      */
     /** Forme d'état seule (listes, compteurs) : même code que sur la carte. */
-    static Node liveShape(Ops.LiveState st, double size) {
-        String path = switch (st) {
+    /**
+     * Seule correspondance « état de flotte → forme » de l'application (légende, liste, marqueurs, puces, bandeaux) :
+     * ● en mouvement, ■ à l'arrêt, ◆ à vérifier, ○ signal ancien.
+     */
+    static String livePath(Ops.LiveState st) {
+        return switch (st) {
             case EN_MOUVEMENT -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.SUCCESS.cheminSvg;
             case ARRET -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.INFO.cheminSvg;
             case A_VERIFIER -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.WARNING.cheminSvg;
             case SIGNAL_ANCIEN -> "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M12 7a5 5 0 1 1 0 10a5 5 0 1 1 0-10z";
         };
+    }
+
+    /** Puce d'état de flotte : forme d'état et libellé sur surface neutre. */
+    static Label livePill(Ops.LiveState st, String label) {
+        Label l = new Label(label, liveShape(st, 10));
+        l.getStyleClass().addAll("pill", "live-pill");
+        l.setGraphicTextGap(7);
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        l.setAccessibleText("État : " + label);
+        return l;
+    }
+
+    static Node liveShape(Ops.LiveState st, double size) {
+        String path = livePath(st);
         Region r = new Region();
         SVGPath sp = new SVGPath();
         sp.setContent(path);
@@ -481,12 +502,7 @@ public final class FleetTrackingView extends HBox {
     }
 
     static Node shapeMarker(Ops.VehicleLive v, boolean sel, boolean withTag) {
-        String path = switch (v.state()) {
-            case EN_MOUVEMENT -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.SUCCESS.cheminSvg;
-            case ARRET -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.INFO.cheminSvg;
-            case A_VERIFIER -> cm.camtel.nextfleet.designsystem.NfJetons.Statut.WARNING.cheminSvg;
-            case SIGNAL_ANCIEN -> "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M12 7a5 5 0 1 1 0 10a5 5 0 1 1 0-10z";
-        };
+        String path = livePath(v.state());
         double size = (v.state() == Ops.LiveState.A_VERIFIER ? 24 : 18) + (sel ? 6 : 0);
         Region shape = new Region();
         SVGPath sp = new SVGPath();
@@ -578,12 +594,7 @@ public final class FleetTrackingView extends HBox {
         }
         Label plate = Ui.label(v.registration(), "track-plate");
         plate.setMinWidth(Region.USE_PREF_SIZE);
-        HBox top = new HBox(10, plate, Ui.spacer(), Jetons.puce(v.stateLabel(), switch (v.state()) {
-            case EN_MOUVEMENT -> "info";
-            case ARRET -> "neutral";
-            case A_VERIFIER -> "warning";
-            case SIGNAL_ANCIEN -> "neutral";
-        }));
+        HBox top = new HBox(10, plate, Ui.spacer(), livePill(v.state(), v.stateLabel()));
         top.setAlignment(Pos.CENTER_LEFT);
         nodes.add(top);
         nodes.add(Ui.label(v.vehicleLabel() + (v.category().isBlank() ? "" : " · " + v.category()), "track-model"));

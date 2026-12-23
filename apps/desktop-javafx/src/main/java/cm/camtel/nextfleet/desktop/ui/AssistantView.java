@@ -49,7 +49,9 @@ final class AssistantView extends BorderPane {
 
     private void build(AssistantActivation.State state) {
         Label title = Ui.label("Assistant", "large-title");
-        HBox badges = new HBox(8, Ui.label("LECTURE SEULE", "readonly-pill"), Ui.label("Moteur " + FleetAssistant.ENGINE, "meta-chip"));
+        // lecture seule : une puce neutre avec sa forme (pas un statut « conforme »), sans jargon de moteur
+        Label ro = Jetons.puce("Lecture seule", "neutral");
+        HBox badges = new HBox(8, ro);
         badges.setAlignment(Pos.CENTER_LEFT);
         Label sub = Ui.label("Réponses chiffrées, avec période, filtres et sources. L'assistant ne modifie jamais NexFleet.", "body", "muted");
         sub.setWrapText(true);
@@ -103,7 +105,7 @@ final class AssistantView extends BorderPane {
         }
         Label intro = Ui.label("Exemples de questions", "footnote", "muted");
         feed.getChildren().addAll(intro, chips);
-        Label activation = Ui.label("Activé sur validation " + state.securityReviewRef() + " (" + state.approvedBy() + ") · "
+        Label activation = Ui.label("Activé sur validation " + state.securityReviewRef() + ", approuvée par " + state.approvedBy() + " · "
                 + "chaque question est journalisée.", "footnote", "muted");
         activation.setWrapText(true);
         feed.getChildren().add(activation);
@@ -154,7 +156,7 @@ final class AssistantView extends BorderPane {
 
     private Node answer(FleetAssistant.Answer a) {
         StackPane tile = a.refused() ? Ui.symbolTile(Icons.LOCK, "tile-gray") : Ui.symbolTile(Icons.SPARK, "tile-mint");
-        Label text = Ui.label(a.text(), "answer-text");
+        Label text = Ui.label(fcfa(a.text()), "answer-text");
         text.setWrapText(true);
         text.setMinHeight(Region.USE_PREF_SIZE);
         HBox.setHgrow(text, Priority.ALWAYS);
@@ -171,7 +173,7 @@ final class AssistantView extends BorderPane {
                 l.setWrapText(true);
                 l.setMaxWidth(Double.MAX_VALUE);
                 HBox.setHgrow(l, Priority.ALWAYS);
-                Label v = Ui.label(f.value(), "figure-value");
+                Label v = Ui.label(fcfa(f.value()), "figure-value");
                 v.setMinWidth(Region.USE_PREF_SIZE);
                 if ("Total".equals(f.label())) {
                     l.getStyleClass().add("w-700");
@@ -193,7 +195,7 @@ final class AssistantView extends BorderPane {
         }
         if (!a.sources().isEmpty()) {
             VBox list = new VBox(3);
-            a.sources().forEach(s -> list.getChildren().add(Ui.label(s.ref() + "  ·  " + s.description(), "source-row")));
+            a.sources().forEach(s -> list.getChildren().add(Ui.label(s.ref() + "  ·  " + fcfa(s.description()), "source-row")));
             list.setManaged(false);
             list.setVisible(false);
             Button toggle = new Button("Sources (" + a.sources().size() + ")", Icons.stroke(Icons.CHEVRON_RIGHT, 11, "-nf-color-action-accent"));
@@ -219,5 +221,10 @@ final class AssistantView extends BorderPane {
 
     void openSourcesForTest() {
         feed.lookupAll(".btn-small").forEach(n -> ((Button) n).fire());
+    }
+
+    /** Unité monétaire unique de l'interface : « FCFA » (le moteur de règles répond en « XAF »). */
+    static String fcfa(String s) {
+        return s == null ? null : s.replace(" XAF", " FCFA");
     }
 }

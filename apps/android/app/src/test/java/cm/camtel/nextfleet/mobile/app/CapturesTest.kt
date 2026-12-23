@@ -68,10 +68,11 @@ class CapturesTest(private val theme: String) {
     private val dark get() = theme == "sombre"
 
     private fun settle(ms: Long = 2400) {
-        repeat(8) {
-            Thread.sleep(80)
+        // attente généreuse : les lectures du dépôt passent par Dispatchers.IO (fils réels)
+        repeat(12) {
+            Thread.sleep(120)
             shadowOf(Looper.getMainLooper()).idle()
-            rule.mainClock.advanceTimeBy(ms / 8)
+            rule.mainClock.advanceTimeBy(ms / 12)
         }
         rule.waitForIdle()
     }
@@ -117,7 +118,8 @@ class CapturesTest(private val theme: String) {
     private fun FakeSystemBars(color: androidx.compose.ui.graphics.Color) {
         Box(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("16:41", style = Nf.type.label, color = color)
+                // heure réelle de la recette (Douala) : cohérente avec « Bonjour / Bonsoir » et les horaires des données
+                Text(java.time.LocalTime.now(DOUALA).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), style = Nf.type.label, color = color)
                 Spacer(Modifier.weight(1f))
                 Text("4G · 81 %", style = Nf.type.label, color = color)
             }
@@ -253,6 +255,16 @@ class CapturesTest(private val theme: String) {
         val s = login("conducteur")
         var flow: MissionFlow? = null
         shot("12a-etat-hors-ligne", before = { flow?.apply { missions = null; failure = failing(cm.camtel.nextfleet.mobile.data.Repository.RepositoryException.Kind.NETWORK, "Réseau indisponible"); error = "Réseau indisponible" } }) {
+            val f = rememberMissionFlow(s, false); flow = f
+            withBar(s, Tab.HOME) { DriverHome(s, f, {}, {}, { _, _ -> }) }
+        }
+    }
+
+    /** B2 : mission en cours et missions illisibles : la mission et « Ouvrir la conduite » restent, l'erreur passe en bandeau. */
+    @Test fun etatHorsLigneEnMission() {
+        val s = startMission()
+        var flow: MissionFlow? = null
+        shot("12i-etat-erreur-pendant-mission", before = { flow?.apply { missions = null; failure = failing(cm.camtel.nextfleet.mobile.data.Repository.RepositoryException.Kind.SERVER, "HTTP 503"); error = "HTTP 503" } }) {
             val f = rememberMissionFlow(s, false); flow = f
             withBar(s, Tab.HOME) { DriverHome(s, f, {}, {}, { _, _ -> }) }
         }
