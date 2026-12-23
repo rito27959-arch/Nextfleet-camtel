@@ -194,7 +194,8 @@ jobs:
   android-captures:
     name: Android — recette visuelle sur émulateur
     needs: [android]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # main (push) ou lancement manuel sur n'importe quelle branche (recette d'une refonte avant fusion)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -217,7 +218,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/android-captures.sh "$(ls apk/*-debug.apk)" android-shots
+      - uses: actions/upload-artifact@v4
+        with: { name: captures-android-emulateur, path: android-shots, if-no-files-found: warn }
       - name: Publier les captures sur la branche captures-android
+        if: github.ref == 'refs/heads/main'
         run: |
           N=$(ls android-shots/*.png | wc -l)
           echo "::notice title=Android — captures::$N écrans capturés sur émulateur"
@@ -355,6 +359,16 @@ jobs:
           sudo apt-get remove -y nexfleet > /dev/null
           [ ! -e /usr/share/applications/nexfleet-NexFleet.desktop ]
           echo "::notice title=DEB désinstallé::paquet retiré proprement, entrée de menu supprimée"
+      - uses: actions/upload-artifact@v4
+        if: matrix.type == 'deb' && always()
+        with:
+          name: captures-bureau-deb
+          path: |
+            deb-shots
+            deb-shots2
+            run.log
+            run2.log
+          if-no-files-found: warn
       - name: Annotations d'échec
         if: failure() || steps.essai-windows.outcome == 'failure'
         run: |
