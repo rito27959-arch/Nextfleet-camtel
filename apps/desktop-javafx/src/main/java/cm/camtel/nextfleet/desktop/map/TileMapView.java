@@ -83,6 +83,8 @@ public final class TileMapView extends StackPane {
     private final Label attribution;
     private final Label scaleLabel = new Label();
     private final Region scaleBar = new Region();
+    private VBox zoomBox;
+    private VBox scaleBox;
     private final Label offlineBadge = new Label("Hors ligne : fond de carte partiel");
     private List<double[]> trackPoints = List.of();
     private int zoom = 12;
@@ -124,6 +126,7 @@ public final class TileMapView extends StackPane {
         scaleBar.getStyleClass().add("map-scale-bar");
         scaleLabel.getStyleClass().add("map-note");
         VBox scale = new VBox(3, scaleLabel, scaleBar);
+        scaleBox = scale;
         scale.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         scale.setMouseTransparent(true);
         StackPane.setAlignment(scale, Pos.BOTTOM_CENTER);
@@ -131,7 +134,7 @@ public final class TileMapView extends StackPane {
 
         Button plus = zoomButton("+", "Zoomer", 1);
         Button minus = zoomButton("−", "Dézoomer", -1);
-        VBox zoomBox = new VBox(plus, minus);
+        zoomBox = new VBox(plus, minus);
         zoomBox.getStyleClass().add("map-zoom");
         zoomBox.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         StackPane.setAlignment(zoomBox, Pos.BOTTOM_RIGHT);
@@ -145,7 +148,7 @@ public final class TileMapView extends StackPane {
         styleSwitch.getStyleClass().add("map-style-switch");
         styleSwitch.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         StackPane.setAlignment(styleSwitch, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(styleSwitch, new Insets(0, 62, 34, 0));
+        StackPane.setMargin(styleSwitch, new Insets(0, 76, 34, 0));
         javafx.scene.layout.Pane trailHost = new javafx.scene.layout.Pane(trailCanvas);
         trailHost.setManaged(false);
         trailHost.setMouseTransparent(true);
@@ -174,9 +177,28 @@ public final class TileMapView extends StackPane {
             if (e.getClickCount() == 2 && !dragged) zoomAround(1, e.getX(), e.getY());
         });
         widthProperty().addListener((o, a, b) -> relayout());
+        // le fond (Canvas) suit le thème : redessin quand la classe « dark » de la racine change
+        javafx.collections.ListChangeListener<String> onTheme = ch -> relayout();
+        sceneProperty().addListener((o, a, sc) -> {
+            if (a != null && a.getRoot() != null) a.getRoot().getStyleClass().removeListener(onTheme);
+            if (sc != null && sc.getRoot() != null) {
+                sc.getRoot().getStyleClass().addListener(onTheme);
+                relayout();
+            }
+        });
         heightProperty().addListener((o, a, b) -> relayout());
         setFocusTraversable(true);
         setAccessibleText("Carte : glisser pour déplacer, molette ou double-clic pour zoomer");
+    }
+
+    /** Carte d'aperçu (accueil) : sans zoom, échelle ni choix du fond ; la navigation se fait dans le suivi. */
+    public void setControlsVisible(boolean on) {
+        for (javafx.scene.Node n : new javafx.scene.Node[]{zoomBox, scaleBox, styleSwitch}) {
+            n.setVisible(on);
+            n.setManaged(on);
+        }
+        // fond Natural Earth (domaine public) : mention facultative ; le plan détaillé garde toujours la sienne
+        attribution.setVisible(on || style == Style.PLAN);
     }
 
     /** Change le fond (le choix est retenu pour les cartes suivantes pendant la session). */
@@ -198,7 +220,7 @@ public final class TileMapView extends StackPane {
         getStyleClass().add(night ? "map-night" : "map-plan");
         attribution.setText(night ? "Fond : Natural Earth (domaine public)" : source.attribution());
         offlineBadge.setVisible(!night && source.offline());
-        styleSwitch.getChildren().setAll(styleButton("Nuit", Style.NIGHT), styleButton("Plan", Style.PLAN));
+        styleSwitch.getChildren().setAll(styleButton("Schéma", Style.NIGHT), styleButton("Plan détaillé", Style.PLAN));
     }
 
     private Button styleButton(String text, Style st) {
@@ -353,7 +375,8 @@ public final class TileMapView extends StackPane {
      * Traînée lumineuse d'un véhicule (positions récentes, de la plus ancienne à la plus récente) : la ligne
      * s'éclaircit et s'épaissit vers la position actuelle.
      */
-    public void setTrail(String id, List<double[]> points, javafx.scene.paint.Color color) {
+    /** Traînée d'un véhicule ; la couleur est un jeton, résolu au dessin selon le thème. */
+    public void setTrail(String id, List<double[]> points, cm.camtel.nextfleet.designsystem.NfJetons.Couleur color) {
         if (points == null || points.size() < 2) trails.remove(id);
         else trails.put(id, new Object[]{List.copyOf(points), color});
         drawTrails();
@@ -377,7 +400,7 @@ public final class TileMapView extends StackPane {
         double ox = originX(), oy = originY();
         for (Object[] t : trails.values()) {
             @SuppressWarnings("unchecked") List<double[]> pts = (List<double[]>) t[0];
-            javafx.scene.paint.Color c = (javafx.scene.paint.Color) t[1];
+            javafx.scene.paint.Color c = ((cm.camtel.nextfleet.designsystem.NfJetons.Couleur) t[1]).valeur(dark());
             int n = pts.size();
             double[] prev = null;
             for (int i = 0; i < n; i++) {
@@ -385,11 +408,8 @@ public final class TileMapView extends StackPane {
                 double y = WebMercator.latToY(pts.get(i)[0], zoom) - oy;
                 if (prev != null) {
                     double f = (double) i / (n - 1);
-                    g.setStroke(c.deriveColor(0, 1, 1, 0.10 * f));
-                    g.setLineWidth(9 * f + 1);
-                    g.strokeLine(prev[0], prev[1], x, y);
-                    g.setStroke(c.deriveColor(0, 1, 1, 0.15 + 0.75 * f * f));
-                    g.setLineWidth(1 + 2.4 * f);
+                    g.setStroke(c.deriveColor(0, 1, 1, 0.20 + 0.70 * f));
+                    g.setLineWidth(2 + 3 * f);
                     g.strokeLine(prev[0], prev[1], x, y);
                 }
                 prev = new double[]{x, y};
@@ -483,7 +503,7 @@ public final class TileMapView extends StackPane {
             base.setHeight(h);
             int z = zoom;
             vb.draw(base.getGraphicsContext2D(), (lat, lon) -> new double[]{WebMercator.lonToX(lon, z) - ox, WebMercator.latToY(lat, z) - oy},
-                    w, h, Math.max(0, Math.min(1, (zoom - 6) / 4.0)));
+                    w, h, Math.max(0, Math.min(1, (zoom - 6) / 4.0)), VectorBasemap.Palette.of(dark()));
             return;
         }
         double step = zoom >= 13 ? 0.01 : zoom >= 11 ? 0.05 : zoom >= 9 ? 0.25 : zoom >= 7 ? 1 : 5;
@@ -512,6 +532,16 @@ public final class TileMapView extends StackPane {
             t.relocate(x + 6, y - 9);
             fallback.getChildren().addAll(c, t);
         }
+    }
+
+    private boolean dark() {
+        return getScene() != null && getScene().getRoot() != null
+                && getScene().getRoot().getStyleClass().contains(cm.camtel.nextfleet.designsystem.NfJetons.CLASSE_SOMBRE);
+    }
+
+    /** Couleur d'un jeton pour le thème de la carte (traînées dessinées sur Canvas). */
+    public javafx.scene.paint.Color token(cm.camtel.nextfleet.designsystem.NfJetons.Couleur c) {
+        return c.valeur(dark());
     }
 
     private void updateScale() {

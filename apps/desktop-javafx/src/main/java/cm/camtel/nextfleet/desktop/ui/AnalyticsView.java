@@ -99,8 +99,8 @@ final class AnalyticsView extends ScrollPane {
         }
         bars.setPadding(new Insets(4, 16, 16, 16));
         VBox chart = Console.panel("Classement par taux d'utilisation", "30 derniers jours · missions démarrées et réservations remises", bars,
-                Viz.legend(List.of(new Viz.Segment("Immobilisé", 0, "#E5484D"), new Viz.Segment("Sous-utilisé", 0, "#F59E0B"),
-                        new Viz.Segment("Normal", 0, "#12B76A"), new Viz.Segment("Intensif", 0, "#1F7AE0"))));
+                Viz.legend(List.of(new Viz.Segment("Immobilisé", 0, "viz-bad"), new Viz.Segment("Sous-utilisé", 0, "viz-warn"),
+                        new Viz.Segment("Normal", 0, "viz-ok"), new Viz.Segment("Intensif", 0, "viz-info"))));
 
         double[] w = {170, -1, 110, 110, 120, 140, 130};
         VBox g = new VBox(Console.gridHead(new String[]{"Véhicule", "Direction", "Jours utilisés", "Missions", "Réservations", "Sans usage depuis", "Niveau"}, w));
@@ -142,7 +142,7 @@ final class AnalyticsView extends ScrollPane {
                 Console.kpi("Part du carburant", total.signum() == 0 ? "—" : Math.round(100 * fuel.doubleValue() / total.doubleValue()) + " %", null, null,
                         "Du coût complet", null));
 
-        HBox donutRow = new HBox(28, Viz.donut(share, 62, Console.compact(total), "F CFA · 12 mois"), legendList(share, total));
+        HBox donutRow = new HBox(28, Viz.donut(share, 80, Console.compact(total), "F CFA · 12 mois"), legendList(share, total));
         donutRow.setAlignment(Pos.CENTER_LEFT);
         donutRow.setPadding(new Insets(4, 16, 16, 16));
         VBox mix = Console.panel("Répartition des dépenses", "Carburant, atelier, sinistres (reste à charge), amendes payées, pièces", donutRow);
@@ -171,7 +171,7 @@ final class AnalyticsView extends ScrollPane {
         for (Viz.Segment g : s) {
             javafx.scene.layout.Region dot = new javafx.scene.layout.Region();
             dot.getStyleClass().add("legend-dot");
-            dot.setStyle("-fx-background-color: " + g.color() + ";");
+            dot.getStyleClass().add(g.style());
             Label name = Ui.label(g.label(), "grid-cell");
             name.setMinWidth(170);
             Label val = Ui.label(Console.compact(BigDecimal.valueOf(g.value())) + " F", "grid-strong");

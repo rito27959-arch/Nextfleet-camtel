@@ -153,6 +153,16 @@ public interface Repository {
         throw demoOnly("La saisie de plein");
     }
 
+    /** Validation d'un bon soumis (fuel_order:approve, valideur distinct du demandeur : règle vérifiée par le serveur). */
+    default Models.FuelOrder approveFuelOrder(String fuelOrderId) {
+        throw demoOnly("La validation de bon");
+    }
+
+    /** Autorisation d'une mission en brouillon (mission:manage, vérifiée par le serveur). */
+    default Mission authorizeMission(String missionId) {
+        throw demoOnly("L'autorisation de mission");
+    }
+
     /** Assistant en lecture seule : réponse JSON brute de POST /api/v1/assistant/ask (texte, chiffres, période, sources). */
     default String askAssistantJson(String question) {
         throw demoOnly("L'assistant");

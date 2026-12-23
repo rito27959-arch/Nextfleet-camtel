@@ -66,7 +66,7 @@ final class CommandPalette {
         field.setPromptText("Écran, immatriculation, conducteur, mission…");
         field.getStyleClass().add("palette-field");
         field.setAccessibleText("Recherche universelle");
-        HBox top = new HBox(12, Icons.stroke(Icons.SEARCH, 20, "-nf-muted"), field, Ui.label("Échap", "palette-kbd"));
+        HBox top = new HBox(12, Icons.stroke(Icons.SEARCH, 20, "-nf-color-text-secondary"), field, Ui.label("Échap", "palette-kbd"));
         top.setAlignment(Pos.CENTER_LEFT);
         top.getStyleClass().add("palette-top");
         HBox.setHgrow(field, Priority.ALWAYS);

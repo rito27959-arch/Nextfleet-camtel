@@ -143,13 +143,9 @@ public final class Ui {
 
     // ---------------------------------------------------------------- badges et jauges
 
+    /** Statut d'un véhicule : forme (● ◆ ▲ ■) + libellé, jamais la couleur seule. */
     public static Label statusPill(VehicleStatus s) {
-        Circle dot = new Circle(3);
-        dot.getStyleClass().add("dot-" + s.tone);
-        Label l = new Label(s.label, dot);
-        l.getStyleClass().addAll("pill", "pill-" + s.tone);
-        l.setAccessibleText("Statut : " + s.label);
-        return l;
+        return Jetons.puce(s.label, s.tone);
     }
 
     /** Barre de niveau carburant ; une valeur absente est affichée « non renseigné », jamais 0 % (RG-07). */
@@ -183,8 +179,7 @@ public final class Ui {
         arc.getStyleClass().add("ring-value");
         arc.setStrokeWidth(5);
         arc.setStrokeLineCap(StrokeLineCap.ROUND);
-        Label l = label(text, "w-700", "t-12");
-        l.setStyle("-fx-text-fill: white;");
+        Label l = label(text, "w-700", "t-12", "ring-label");
         StackPane p = new StackPane(track, arc, l);
         p.setMinSize(radius * 2 + 8, radius * 2 + 8);
         return p;
@@ -205,7 +200,7 @@ public final class Ui {
         if (percent == null) return label("Tendance indisponible", "muted", "t-12");
         boolean up = percent.signum() > 0;
         boolean good = lowerIsBetter != up || percent.signum() == 0;
-        Node arrow = Icons.stroke(up ? Icons.ARROW_UP : Icons.ARROW_DOWN, 11, good ? "-nf-green-strong" : "-nf-danger");
+        Node arrow = Icons.stroke(up ? Icons.ARROW_UP : Icons.ARROW_DOWN, 11, good ? "-nf-color-status-success-content" : "-nf-color-status-danger-content");
         String sign = up ? "+" : percent.signum() < 0 ? "−" : "";
         Label l = new Label(sign + percent.abs().toPlainString() + unit + " " + suffix, arrow);
         l.getStyleClass().add(good ? "trend-good" : "trend-bad");
@@ -225,14 +220,22 @@ public final class Ui {
         return r;
     }
 
-    /** Bandeau d'erreur explicite avec action « Réessayer » ; l'état bloquant n'est jamais masqué. */
-    public static HBox errorBanner(GatewayException e, Runnable retry) {
+    /**
+     * État d'erreur d'une page (hors ligne, accès refusé, erreur) : composition illustrée avec « Réessayer ».
+     * L'état bloquant n'est jamais masqué.
+     */
+    public static Region errorBanner(GatewayException e, Runnable retry) {
+        return Etats.erreur(e, retry);
+    }
+
+    /** Bandeau d'erreur en ligne (dans un fil, une réponse, un détail) avec action « Réessayer ». */
+    public static HBox inlineError(GatewayException e, Runnable retry) {
         String path = switch (e.kind()) {
             case NETWORK -> Icons.WIFI_OFF;
             case FORBIDDEN, UNAUTHORIZED -> Icons.LOCK;
             default -> Icons.CLOSE;
         };
-        Label msg = new Label(e.getMessage(), Icons.stroke(path, 18, "-nf-danger"));
+        Label msg = new Label(e.getMessage(), Icons.icon(path, 18));
         msg.setWrapText(true);
         msg.setGraphicTextGap(10);
         HBox.setHgrow(msg, Priority.ALWAYS);
@@ -249,16 +252,10 @@ public final class Ui {
         return box;
     }
 
-    public static VBox statePanel(String iconPath, String title, String detail) {
-        Label t = label(title, "state-title");
-        Label d = label(detail, "muted");
-        d.setWrapText(true);
-        d.setMaxWidth(460);
-        d.setStyle("-fx-text-alignment: center;");
-        VBox v = new VBox(Icons.stroke(iconPath, 44, "-nf-tertiary"), t, d);
-        v.getStyleClass().add("state-panel");
-        v.setPadding(new Insets(40));
-        return v;
+    /** État vide illustré (liste vide, recherche sans résultat, aucun message). */
+    public static Region statePanel(String iconPath, String title, String detail) {
+        Etats.Kind k = Icons.SEARCH.equals(iconPath) ? Etats.Kind.RECHERCHE : Icons.BUBBLE.equals(iconPath) ? Etats.Kind.MESSAGES : Etats.Kind.VIDE;
+        return Etats.etat(k, title, detail, null);
     }
 
     /** Compte à rebours d'échéance : « Expiré depuis 6 j », « J-12 », « À jour ». L'expiré respire doucement. */
@@ -325,7 +322,7 @@ public final class Ui {
 
     /** Carré arrondi coloré avec pictogramme blanc (icônes de Réglages / notifications iOS). */
     public static StackPane symbolTile(String iconPath, String tileClass) {
-        StackPane t = new StackPane(Icons.stroke(iconPath, 17, "white"));
+        StackPane t = new StackPane(Icons.icon(iconPath, 17));
         t.getStyleClass().addAll("symbol-tile", tileClass);
         return t;
     }
@@ -370,13 +367,20 @@ public final class Ui {
             row.getProperties().put("hasIcon", true);
         }
         Label t = label(title, "row-title");
+        t.setMinWidth(Region.USE_PREF_SIZE);
         row.getChildren().addAll(t, spacer());
-        if (value != null) row.getChildren().add(label(value, "row-value"));
+        if (value != null) {
+            Label v = label(value, "row-value");
+            v.setMinWidth(0);
+            v.setWrapText(true);
+            v.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
+            row.getChildren().add(v);
+        }
         if (accessory != null) row.getChildren().add(accessory);
         if (onClick != null) {
             row.getStyleClass().add("clickable");
             row.setOnMouseClicked(e -> onClick.run());
-            if (accessory == null) row.getChildren().add(Icons.stroke(Icons.CHEVRON_RIGHT, 13, "-nf-tertiary"));
+            if (accessory == null) row.getChildren().add(Icons.stroke(Icons.CHEVRON_RIGHT, 13, "-nf-color-text-tertiary"));
         }
         row.setAccessibleText(title + (value == null ? "" : ", " + value));
         return row;

@@ -52,7 +52,7 @@ public final class DriversView extends ScrollPane {
         search.getStyleClass().add("search-field");
         search.setPrefWidth(300);
         search.setAccessibleText("Rechercher un conducteur");
-        StackPane sbox = new StackPane(search, Icons.stroke(Icons.SEARCH, 16, "-nf-muted"));
+        StackPane sbox = new StackPane(search, Icons.stroke(Icons.SEARCH, 16, "-nf-color-text-secondary"));
         StackPane.setAlignment(sbox.getChildren().get(1), Pos.CENTER_LEFT);
         sbox.getChildren().get(1).setTranslateX(12);
         sbox.getChildren().get(1).setMouseTransparent(true);
@@ -131,7 +131,7 @@ public final class DriversView extends ScrollPane {
         }
         VBox card = new VBox(14, top, Ui.divider(), rows);
         if (shell != null && !gateway.isDemo() && shell.session().can(cm.camtel.nextfleet.domain.security.Permission.DRIVER_WRITE)) {
-            javafx.scene.control.Button edit = new javafx.scene.control.Button(null, Icons.stroke(Icons.PENCIL, 14, "-nf-muted"));
+            javafx.scene.control.Button edit = new javafx.scene.control.Button(null, Icons.stroke(Icons.PENCIL, 14, "-nf-color-text-secondary"));
             edit.getStyleClass().add("btn-plain");
             edit.setAccessibleText("Modifier ou archiver " + d.fullName());
             edit.setTooltip(new javafx.scene.control.Tooltip("Modifier ou archiver"));
@@ -156,7 +156,7 @@ public final class DriversView extends ScrollPane {
 
     private static Node row(String icon, String caption, String value, Node trailing) {
         VBox kv = new VBox(1, Ui.label(caption, "kv-caption"), Ui.label(value, "kv-value"));
-        HBox h = new HBox(10, Icons.stroke(icon, 16, "-nf-muted"), kv, Ui.spacer());
+        HBox h = new HBox(10, Icons.stroke(icon, 16, "-nf-color-text-secondary"), kv, Ui.spacer());
         if (trailing != null) h.getChildren().add(trailing);
         h.setAlignment(Pos.CENTER_LEFT);
         return h;

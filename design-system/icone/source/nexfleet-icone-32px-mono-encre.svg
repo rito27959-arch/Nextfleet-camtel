@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<title>NexFleet (monochrome)</title>
+<mask id="evide" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+  <rect width="32" height="32" fill="#fff"/>
+  <path id="trajet" d="M10,23 V6.5 L22,23 V16" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="arrivee" cx="22" cy="10" r="4" fill="none" stroke="#000" stroke-width="3"/>
+<circle id="depart" cx="10" cy="23" r="2.75" fill="#000"/>
+</mask>
+<path d="M6.5,1 H22 A9,9 0 0 1 31,10 V25.5 A5.5,5.5 0 0 1 25.5,31 H6.5 A5.5,5.5 0 0 1 1,25.5 V6.5 A5.5,5.5 0 0 1 6.5,1 Z" fill="#17120E" mask="url(#evide)"/>
+</svg>

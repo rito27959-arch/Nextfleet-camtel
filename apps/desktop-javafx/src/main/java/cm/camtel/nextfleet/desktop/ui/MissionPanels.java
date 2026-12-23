@@ -91,7 +91,7 @@ final class MissionPanels {
         Label l = Ui.label(text, "footnote");
         l.setWrapText(true);
         HBox.setHgrow(l, Priority.ALWAYS);
-        HBox h = new HBox(10, Icons.stroke(Icons.SHIELD, 18, "-nf-blue-text"), l);
+        HBox h = new HBox(10, Icons.stroke(Icons.SHIELD, 18, "-nf-color-status-info-content"), l);
         h.getStyleClass().add("privacy-note");
         return h;
     }

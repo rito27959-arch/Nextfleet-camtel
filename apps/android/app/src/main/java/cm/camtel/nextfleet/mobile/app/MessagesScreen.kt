@@ -4,9 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,16 +12,18 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,19 +36,16 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,122 +58,130 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import cm.camtel.nextfleet.designsystem.Nf
 import cm.camtel.nextfleet.domain.chat.Chat
 import cm.camtel.nextfleet.mobile.NexFleetApp
 import cm.camtel.nextfleet.mobile.data.Models
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 
-private val DLA = ZoneId.of("Africa/Douala")
-private val HM = DateTimeFormatter.ofPattern("HH:mm").withZone(DLA)
-
 /**
- * Messagerie, inspirée de Telegram (GPL, voir TgWallpaper.kt) : en-têtes en verre dépoli au-dessus du contenu qui
- * défile, recherche, fond animé à quatre couleurs qui tourne à chaque message, bulles à queue, autocollants animés
- * NexFleet, émojis rapides, arrivée des messages en ressort.
+ * Messagerie : liste avec recherche, conversations confidentielles (seuls les participants les lisent — contrôle du
+ * serveur et du noyau métier), fond mat, bulles à coins asymétriques, autocollants NexFleet, émojis rapides, envoi idempotent.
  */
 @Composable
-fun MessagesScreen(open: String?, onOpen: (String?) -> Unit) {
+fun MessagesScreen(open: String?, onOpen: (String?) -> Unit, onHome: () -> Unit = {}, seed: List<Models.Conversation>? = null, initialQuery: String = "") {
+    val motion = motionOn()
     AnimatedContent(open, transitionSpec = {
-        if (targetState != null) (slideInHorizontally { it / 3 } + fadeIn(tween(200))) togetherWith fadeOut(tween(120))
-        else (slideInHorizontally { -it / 4 } + fadeIn(tween(200))) togetherWith (slideOutHorizontally { it / 3 } + fadeOut(tween(150)))
+        if (!motion) fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap())
+        else if (targetState != null) (slideInHorizontally(NfMotion.standard()) { it / 3 } + fadeIn(NfMotion.fade())) togetherWith fadeOut(NfMotion.fade())
+        else (slideInHorizontally(NfMotion.standard()) { -it / 4 } + fadeIn(NfMotion.fade())) togetherWith (slideOutHorizontally(NfMotion.standard()) { it / 3 } + fadeOut(NfMotion.fade()))
     }, label = "messages") { id ->
-        if (id == null) ConversationList(onOpen) else ThreadView(id) { onOpen(null) }
+        if (id == null) ConversationList(onOpen, onHome, seed, initialQuery) else ThreadView(id) { onOpen(null) }
     }
 }
 
 @Composable
-private fun ConversationList(onOpen: (String?) -> Unit) {
-    var list by remember { mutableStateOf<List<Models.Conversation>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var query by remember { mutableStateOf("") }
-    val backdrop = rememberBackdrop()
-    LaunchedEffect(Unit) {
+private fun ConversationList(onOpen: (String?) -> Unit, onHome: () -> Unit, seed: List<Models.Conversation>?, initialQuery: String) {
+    val c = Nf.colors
+    val session = NexFleetApp.get().session()
+    var list by remember { mutableStateOf(seed) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    var query by remember { mutableStateOf(initialQuery) }
+    var tick by remember { mutableIntStateOf(0) }
+    if (seed == null) LaunchedEffect(tick) {
         while (true) {
-            io { it.conversations() }.onSuccess { list = it.toList(); error = null }.onFailure { if (list == null) error = it.readable() }
+            io { it.conversations() }.onSuccess { list = it.toList(); error = null }.onFailure { if (list == null) error = it }
             delay(10_000)
         }
     }
-    val shown = list.orEmpty().filter { c ->
-        query.isBlank() || (c.title + " " + (c.lastBody ?: "")).contains(query.trim(), ignoreCase = true)
-    }
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().backdropSource(backdrop), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 150.dp, bottom = 120.dp)) {
-            error?.let { e -> item { Text(e, color = Nf.RedText, modifier = Modifier.padding(8.dp)) } }
-            if (list == null && error == null) item { Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator(color = Nf.Blue) } }
-            if (list != null && shown.isEmpty()) item {
-                Text(if (query.isBlank()) "Aucune conversation." else "Aucun résultat pour « $query ».",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
+    val shown = list.orEmpty().filter { cv -> query.isBlank() || (cv.title + " " + (cv.lastBody ?: "")).contains(query.trim(), ignoreCase = true) }
+    val unread = list.orEmpty().sumOf { it.unread }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Space.s5, end = Space.s5, bottom = barClearance())) {
+        item {
+            Column(Modifier.statusBarsPadding().padding(top = Space.s4, bottom = Space.s4)) {
+                Text(if (unread > 0) "$unread non lu" + (if (unread > 1) "s" else "") else "Tout est lu", style = Nf.type.label, color = c.textSecondary)
+                Text("Messages", style = Nf.type.headline, color = c.textPrimary)
+                Spacer(Modifier.height(Space.s4))
+                Row(Modifier.fillMaxWidth().heightIn(min = Target.standard).clip(PillShape).background(c.surfaceSunken).padding(horizontal = Space.s4),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                    Icon(Icons.Filled.Search, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(IconSize.md))
+                    Box(Modifier.weight(1f)) {
+                        if (query.isEmpty()) Text("Rechercher une conversation", style = Nf.type.body, color = c.textTertiary)
+                        BasicTextField(query, { query = it }, singleLine = true, textStyle = Nf.type.body.copy(color = c.textPrimary),
+                            cursorBrush = SolidColor(c.focus), modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Rechercher" })
+                    }
+                }
+                Row(Modifier.padding(top = Space.s3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                    Fx(FxIcons.lock, IconSize.md)
+                    Text("Chaque conversation n'est lue que par ses participants.", style = Nf.type.caption, color = c.textSecondary)
+                }
             }
-            items(shown, key = { it.id }) { c ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).pressable({ onOpen(c.id) }).padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Avatar(c.title, c.kind, 54)
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
-                            Text(c.lastAt?.let { shortTime(it) } ?: "", style = MaterialTheme.typography.bodySmall,
-                                color = if (c.unread > 0) Nf.Blue else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val preview = Sticker.of(c.lastBody)?.let { it.emoji + " Autocollant · " + it.label } ?: (c.lastBody ?: c.subtitle ?: "")
-                            Text(preview, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2, modifier = Modifier.weight(1f))
-                            if (c.unread > 0) {
-                                Box(Modifier.padding(start = 8.dp).size(24.dp).clip(CircleShape).background(Nf.primary), contentAlignment = Alignment.Center) {
-                                    Text(c.unread.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                                }
+        }
+        error?.let { e ->
+            item {
+                val refused = e.etat() == cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.AccesRefuse
+                EtatIllustre(e.etat(), vars = mapOf("code" to e.code(), "role" to (session?.primaryRole()?.label ?: "")),
+                    onAction = if (refused) onHome else ({ error = null; tick++; Unit }))
+            }
+        }
+        if (list == null && error == null) item { Loading() }
+        if (list != null && shown.isEmpty()) item {
+            if (query.isBlank()) EtatIllustre(cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.AucunMessage)
+            else EtatIllustre(cm.camtel.nextfleet.designsystem.illustrations.NfEtatIllustration.RechercheVide, vars = mapOf("requete" to query.trim()), onAction = { query = "" })
+        }
+        items(shown, key = { it.id }) { cv ->
+            Row(Modifier.fillMaxWidth().padding(vertical = Space.s1).clip(RoundedCornerShape(Radius.lg))
+                .background(if (cv.unread > 0) c.surface else Color.Transparent).pressable({ onOpen(cv.id) }, label = "Ouvrir ${cv.title}")
+                .padding(Space.s3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                Avatar(cv.title, cv.kind, Target.field, cv.subtitle)
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(cv.title, style = Nf.type.title, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(cv.lastAt?.let { shortTime(it) } ?: "", style = Nf.type.caption, color = c.textSecondary)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val preview = Sticker.of(cv.lastBody)?.let { it.emoji + " Autocollant · " + it.label } ?: (cv.lastBody ?: cv.subtitle ?: "")
+                        Text(preview, style = Nf.type.body, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        if (cv.unread > 0) {
+                            Box(Modifier.padding(start = Space.s2).heightIn(min = IconSize.lg).clip(PillShape).background(c.actionAccent)
+                                .padding(horizontal = Space.s2), contentAlignment = Alignment.Center) {
+                                Text(cv.unread.toString(), color = c.actionOnAccent, style = Nf.type.label)
                             }
                         }
                     }
                 }
-                Box(Modifier.fillMaxWidth().padding(start = 80.dp).height(1.dp).background(Nf.Separator))
-            }
-        }
-        // en-tête en verre dépoli : titre et recherche, le contenu défile dessous
-        GlassBox(backdrop, RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp), MaterialTheme.colorScheme.background.copy(alpha = 0.72f),
-            Modifier.fillMaxWidth(), edge = Color(0x140A1B33)) {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 14.dp)) {
-                Text("Messages", style = MaterialTheme.typography.headlineLarge)
-                Row(Modifier.padding(top = 10.dp).fillMaxWidth().height(42.dp).clip(RoundedCornerShape(21.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)).padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                    TextField(query, { query = it }, placeholder = { Text("Rechercher") }, singleLine = true, modifier = Modifier.weight(1f),
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
-                }
             }
         }
     }
 }
 
+/** Pastille de conversation : mission = indigo (emblème), atelier/véhicule = rose, autre = surface creuse. */
 @Composable
-fun Avatar(title: String, kind: Chat.Kind?, size: Int = 46) {
-    val brush = when (kind) {
-        Chat.Kind.MISSION -> Brush.linearGradient(listOf(Color(0xFF5CC8FF), Nf.Blue))
-        Chat.Kind.SERVICE, Chat.Kind.VEHICLE -> Brush.linearGradient(listOf(Color(0xFFFFAA5C), Color(0xFFE8692A)))
-        else -> Brush.linearGradient(listOf(Color(0xFF8B7CFF), Color(0xFF5B3FD6)))
+fun Avatar(title: String, kind: Chat.Kind?, size: androidx.compose.ui.unit.Dp, subtitle: String? = null) {
+    val c = Nf.colors
+    val (bg, fg) = when (kind) {
+        Chat.Kind.MISSION -> c.expressiveIndigo to c.expressiveOnIndigo
+        Chat.Kind.SERVICE, Chat.Kind.VEHICLE -> c.expressiveRose to c.expressiveOnRose
+        else -> c.surfaceSunken to c.textPrimary
     }
-    val initials = title.split(' ', '·', '-').filter { it.isNotBlank() && it[0].isLetter() }.take(2).joinToString("") { it.take(1) }.uppercase(Locale.FRANCE)
-    Box(Modifier.size(size.dp).clip(CircleShape).background(brush), contentAlignment = Alignment.Center) {
-        if (kind == Chat.Kind.MISSION) Emblem((size * 0.58f).dp)
-        else Text(initials.ifEmpty { "•" }, color = Color.White, style = MaterialTheme.typography.labelLarge)
+    Box(Modifier.size(size).clip(RoundedCornerShape(topStart = size / 2, topEnd = size / 2, bottomStart = size / 2, bottomEnd = Radius.sm)).background(bg),
+        contentAlignment = Alignment.Center) {
+        // mission : monogramme de la destination (« Yaoundé → Obala » → « OB ») ; sinon les initiales
+        val dest = subtitle?.substringAfterLast('→', "")?.trim().orEmpty()
+        val mark = if (kind == Chat.Kind.MISSION && dest.isNotEmpty()) dest.filter { it.isLetter() }.take(2).uppercase(Locale.FRANCE) else initials(title)
+        Text(mark.ifEmpty { "•" }, color = fg, style = if (size >= Target.field) Nf.type.titleLarge else Nf.type.title, maxLines = 1)
     }
 }
 
@@ -188,17 +192,19 @@ private val QUICK = listOf("👍", "✅", "🚙", "⛽", "📍", "🙏", "⏱️
 @Composable
 private fun ThreadView(id: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
+    val c = Nf.colors
     val scope = rememberCoroutineScope()
     var lines by remember { mutableStateOf<List<Models.ChatLine>>(emptyList()) }
     var pending by remember { mutableStateOf<List<Pending>>(emptyList()) }
     var text by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf<Chat.Kind?>(null) }
+    var subtitle by remember { mutableStateOf<String?>(null) }
     var tick by remember { mutableIntStateOf(0) }
     var turns by remember { mutableIntStateOf(0) }
     var panel by remember { mutableStateOf(false) }
     var seen by remember { mutableIntStateOf(-1) }
     val listState = rememberLazyListState()
-    val backdrop = rememberBackdrop()
 
     LaunchedEffect(id, tick) {
         io { r -> r.messages(id).also { runCatching { r.markRead(id) } } }.onSuccess {
@@ -206,7 +212,7 @@ private fun ThreadView(id: String, onBack: () -> Unit) {
             lines = it.toList()
             if (seen < 0) seen = it.size
         }
-        io { r -> r.conversations().firstOrNull { it.id == id }?.title ?: "" }.onSuccess { title = it }
+        io { r -> r.conversations().firstOrNull { it.id == id } }.onSuccess { cv -> title = cv?.title ?: ""; kind = cv?.kind; subtitle = cv?.subtitle }
     }
     LaunchedEffect(id) { while (true) { delay(5000); tick++ } }
     DisposableEffect(id) {
@@ -217,9 +223,8 @@ private fun ThreadView(id: String, onBack: () -> Unit) {
     LaunchedEffect(count) {
         delay(60)
         val n = listState.layoutInfo.totalItemsCount
-        if (n > 0) listState.animateScrollToItem(n - 1)
+        if (n > 0) listState.scrollToItem(n - 1)
     }
-
     fun send(p: Pending) {
         turns++
         scope.launch {
@@ -234,15 +239,29 @@ private fun ThreadView(id: String, onBack: () -> Unit) {
         send(p)
     }
 
-    Box(Modifier.fillMaxSize().imePadding()) {
-        Box(Modifier.fillMaxSize().backdropSource(backdrop)) {
-            ChatWallpaper(turns, Modifier.fillMaxSize())
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 110.dp, bottom = if (panel) 400.dp else 190.dp)) {
+    Column(Modifier.fillMaxSize().background(c.background).imePadding()) {
+        // en-tête mat
+        Row(Modifier.fillMaxWidth().background(c.surface).statusBarsPadding().padding(horizontal = Space.s3, vertical = Space.s2),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+            RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Retour", onClick = onBack)
+            Avatar(title.ifBlank { "?" }, kind, Target.standard, subtitle)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = Nf.type.title, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+                    Icon(Icons.Filled.Lock, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(IconSize.sm))
+                    Text((subtitle?.let { "$it · " } ?: "") + "participants seulement",
+                        style = Nf.type.caption, color = c.textSecondary)
+                }
+            }
+        }
+        // fond mat « papier creusé » (plus de motif décoratif)
+        Box(Modifier.weight(1f).fillMaxWidth().background(c.surfaceSunken)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = Space.s3, vertical = Space.s3)) {
                 var prevDay: LocalDate? = null
                 lines.forEachIndexed { i, l ->
-                    val day = l.at.atZone(DLA).toLocalDate()
+                    val day = l.at.atZone(DOUALA).toLocalDate()
                     if (day != prevDay) {
-                        val label = if (day == LocalDate.now(DLA)) "Aujourd'hui" else DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE).format(day)
+                        val label = if (day == LocalDate.now(DOUALA)) "Aujourd'hui" else DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE).format(day)
                         item(key = "d$i") { DayPill(label) }
                         prevDay = day
                     }
@@ -252,7 +271,7 @@ private fun ThreadView(id: String, onBack: () -> Unit) {
                     val last = next == null || next.senderName != l.senderName || next.mine != l.mine
                     val fresh = seen in 0..i
                     item(key = "m${l.seq}") {
-                        Message(l.body, l.mine, if (!l.mine && first) l.senderName else null, HM.format(l.at), if (l.mine) l.state else null,
+                        Message(l.body, l.mine, if (!l.mine && first) l.senderName else null, HOUR.format(l.at), if (l.mine) l.state else null,
                             failed = false, tail = last, fresh = fresh)
                     }
                 }
@@ -261,139 +280,102 @@ private fun ThreadView(id: String, onBack: () -> Unit) {
                         if (p.failed) { pending = pending.map { x -> if (x.clientId == p.clientId) Pending(x.clientId, x.body, false) else x }; send(p) }
                     }
                 }
-                item(key = "fin") { Box(Modifier.height(2.dp)) }
             }
         }
-        // en-tête en verre au-dessus de la conversation
-        GlassBox(backdrop, RoundedCornerShape(0.dp), MaterialTheme.colorScheme.surface.copy(alpha = 0.70f), Modifier.fillMaxWidth(), edge = Color(0x100A1B33)) {
-            Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp).fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(42.dp).clip(CircleShape).pressable(onBack), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = Nf.Blue)
+        // panneau d'autocollants et d'émojis
+        AnimatedVisibility(panel, enter = expandVertically(NfMotion.standard()) + fadeIn(NfMotion.fade()),
+            exit = shrinkVertically(NfMotion.standard()) + fadeOut(NfMotion.fade())) {
+            Column(Modifier.fillMaxWidth().height(Target.driving * 3).clip(RoundedCornerShape(topStart = Radius.xl, topEnd = Radius.xl)).background(c.surface)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = Space.s3, vertical = Space.s2), horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+                    items(QUICK) { e ->
+                        Box(Modifier.size(Target.standard).clip(RoundedCornerShape(Radius.md)).pressable({ text += e }, label = "Ajouter $e"),
+                            contentAlignment = Alignment.Center) { Text(e, style = Nf.type.title) }
+                    }
                 }
-                Avatar(title.ifBlank { "?" }, Chat.Kind.MISSION, 40)
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text("conversation de mission", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        // saisie flottante en verre + panneau d'autocollants
-        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp)) {
-            AnimatedVisibility(panel, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                GlassBox(backdrop, RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    Modifier.padding(horizontal = 10.dp).fillMaxWidth().height(206.dp), edge = Color(0x220A1B33)) {
-                    Column {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            items(QUICK) { e ->
-                                Text(e, fontSize = 26.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).pressable({ text += e }).padding(6.dp))
-                            }
-                        }
-                        LazyVerticalGrid(GridCells.Fixed(4), contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f)) {
-                            items(Sticker.entries) { s ->
-                                Box(Modifier.padding(4.dp).clip(RoundedCornerShape(16.dp)).pressable({ panel = false; post(s.body) }), contentAlignment = Alignment.Center) {
-                                    StickerView(s, 58.dp, animate = true, showLabel = false)
-                                }
-                            }
-                        }
+                LazyVerticalGrid(GridCells.Fixed(4), contentPadding = PaddingValues(horizontal = Space.s2), modifier = Modifier.weight(1f)) {
+                    items(Sticker.entries) { s ->
+                        Box(Modifier.padding(Space.s1).clip(RoundedCornerShape(Radius.lg)).pressable({ panel = false; post(s.body) }, label = "Envoyer « ${s.label} »"),
+                            contentAlignment = Alignment.Center) { StickerView(s, Target.driving - Space.s3, animate = true, showLabel = false) }
                     }
                 }
             }
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassBox(backdrop, RoundedCornerShape(26.dp), MaterialTheme.colorScheme.surface.copy(alpha = 0.80f), Modifier.weight(1f), edge = Color(0x220A1B33)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).pressable({ panel = !panel }), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Face, contentDescription = "Autocollants et émojis", tint = if (panel) Nf.Blue else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        TextField(text, { text = it }, placeholder = { Text("Message") }, modifier = Modifier.weight(1f), maxLines = 4,
-                            colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
-                    }
-                }
-                val canSend = text.isNotBlank()
-                Box(Modifier.size(50.dp).shadow(if (canSend) 10.dp else 0.dp, CircleShape, spotColor = Nf.Blue).clip(CircleShape)
-                    .background(if (canSend) Nf.primary else Brush.linearGradient(listOf(Color(0xFFC9D3E2), Color(0xFFC9D3E2))))
-                    .pressable({ post(text.trim()); text = "" }, canSend), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Envoyer", tint = Color.White, modifier = Modifier.size(22.dp))
-                }
+        }
+        // saisie
+        Row(Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(Space.s3), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+            RoundButton(Icons.Filled.Face, "Autocollants et émojis", bg = if (panel) c.actionAccentContainer else c.surfaceSunken,
+                fg = if (panel) c.actionOnAccentContainer else c.textSecondary) { panel = !panel }
+            Box(Modifier.weight(1f).heightIn(min = Target.standard).clip(RoundedCornerShape(Radius.xl)).background(c.surfaceSunken)
+                .padding(horizontal = Space.s4, vertical = Space.s3), contentAlignment = Alignment.CenterStart) {
+                if (text.isEmpty()) Text("Message", style = Nf.type.bodyLarge, color = c.textTertiary)
+                BasicTextField(text, { text = it }, maxLines = 4, textStyle = Nf.type.bodyLarge.copy(color = c.textPrimary), cursorBrush = SolidColor(c.focus),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Message" })
             }
+            val canSend = text.isNotBlank()
+            RoundButton(Icons.AutoMirrored.Filled.Send, "Envoyer", bg = if (canSend) c.actionAccent else c.surfaceSunken,
+                fg = if (canSend) c.actionOnAccent else c.textTertiary, enabled = canSend) { post(text.trim()); text = "" }
         }
     }
 }
 
 @Composable
 private fun DayPill(label: String) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White,
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x55102A4A)).padding(horizontal = 12.dp, vertical = 5.dp))
+    val c = Nf.colors
+    Box(Modifier.fillMaxWidth().padding(vertical = Space.s3), contentAlignment = Alignment.Center) {
+        Text(label, style = Nf.type.label, color = c.inverseText,
+            modifier = Modifier.clip(PillShape).background(c.inverseSurface).padding(horizontal = Space.s3, vertical = Space.s1))
     }
 }
 
-/** Bulle à queue (dernier message d'un groupe), comme dans Telegram : coins de 18 dp, queue arrondie côté expéditeur. */
-private fun bubbleShape(mine: Boolean, tail: Boolean) = GenericShape { size, _ ->
-    val r = 18f * 2.75f
-    val small = 6f * 2.75f
-    val tw = if (tail) 8f * 2.75f else 0f
-    val left = if (mine) 0f else tw
-    val right = size.width - if (mine) tw else 0f
-    addRoundRect(RoundRect(left, 0f, right, size.height,
-        topLeftCornerRadius = CornerRadius(r), topRightCornerRadius = CornerRadius(r),
-        bottomRightCornerRadius = CornerRadius(if (mine && tail) small else r), bottomLeftCornerRadius = CornerRadius(if (!mine && tail) small else r)))
-    if (tail) {
-        val y = size.height
-        if (mine) {
-            moveTo(right - 2f, y - 26f); quadraticTo(right + 2f, y - 2f, size.width, y); quadraticTo(right - 10f, y + 1f, right - 22f, y - 4f); close()
-        } else {
-            moveTo(left + 2f, y - 26f); quadraticTo(left - 2f, y - 2f, 0f, y); quadraticTo(left + 10f, y + 1f, left + 22f, y - 4f); close()
-        }
-    }
-}
+/** Bulle : coins de 20 dp, petit coin (8 dp) côté expéditeur sur le dernier message d'un groupe. */
+private fun bubbleShape(mine: Boolean, tail: Boolean) = RoundedCornerShape(
+    topStart = Radius.lg, topEnd = Radius.lg,
+    bottomEnd = if (mine && tail) Radius.sm else Radius.lg, bottomStart = if (!mine && tail) Radius.sm else Radius.lg,
+)
 
 @Composable
 private fun Message(body: String, mine: Boolean, sender: String?, meta: String, state: Chat.DeliveryState?, failed: Boolean,
                     tail: Boolean, fresh: Boolean, onClick: (() -> Unit)? = null) {
-    val appear = remember { Animatable(if (fresh && motionEnabled()) 0f else 1f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)) }
-    val ticks = when (state) { Chat.DeliveryState.LU -> "  ✓✓"; Chat.DeliveryState.DISTRIBUE -> "  ✓✓"; Chat.DeliveryState.ENVOYE -> "  ✓"; else -> "" }
-    Column(Modifier.fillMaxWidth().padding(vertical = if (tail) 3.dp else 1.dp)
+    val c = Nf.colors
+    val motion = motionOn()
+    val appear = remember { Animatable(if (fresh && motion) 0f else 1f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, NfMotion.standard()) }
+    val ticks = when (state) { Chat.DeliveryState.LU -> " · lu ✓✓"; Chat.DeliveryState.DISTRIBUE -> " ✓✓"; Chat.DeliveryState.ENVOYE -> " ✓"; else -> "" }
+    Column(Modifier.fillMaxWidth().padding(vertical = if (tail) Space.s1 else Space.s0)
         .graphicsLayer {
             val a = appear.value
             alpha = a.coerceIn(0f, 1f); translationY = (1f - a) * 36f; scaleX = 0.92f + 0.08f * a; scaleY = 0.92f + 0.08f * a
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (mine) 1f else 0f, 1f)
-        },
-        horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+            transformOrigin = TransformOrigin(if (mine) 1f else 0f, 1f)
+        }, horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
         val sticker = Sticker.of(body)
         if (sticker != null) {
-            Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                if (sender != null) Text(sender, style = MaterialTheme.typography.labelMedium, color = Nf.Blue, modifier = Modifier.padding(start = 10.dp))
-                StickerView(sticker, 132.dp, showLabel = false)
-                Text(meta + ticks, color = Color.White, style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x55102A4A)).padding(horizontal = 8.dp, vertical = 2.dp))
-            }
+            if (sender != null) Text(sender, style = Nf.type.label, color = c.actionAccent, modifier = Modifier.padding(start = Space.s3))
+            StickerView(sticker, Target.driving * 2 - Space.s5, showLabel = false)
+            Text(meta + ticks, color = c.inverseText, style = Nf.type.caption,
+                modifier = Modifier.clip(PillShape).background(c.inverseSurface).padding(horizontal = Space.s2))
             return@Column
         }
-        val shape = bubbleShape(mine, tail)
-        val base = Modifier.widthIn(max = 300.dp).shadow(if (mine) 3.dp else 1.5.dp, shape, spotColor = Color(0x330A285A)).clip(shape)
-            .let { m -> when {
-                failed -> m.background(Color(0xFFFFE4E2))
-                mine -> m.background(Brush.linearGradient(listOf(Color(0xFF2B8CF0), Nf.Blue)))
-                else -> m.background(MaterialTheme.colorScheme.surface)
-            } }
-            .let { if (onClick != null) it.pressable(onClick) else it }
-            .padding(start = if (!mine && tail) 20.dp else 12.dp, end = if (mine && tail) 20.dp else 12.dp, top = 7.dp, bottom = 6.dp)
-        Column(base) {
-            if (sender != null) Text(sender, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Nf.Blue)
-            Text(body, color = when { failed -> Nf.RedText; mine -> Color.White; else -> MaterialTheme.colorScheme.onSurface }, style = MaterialTheme.typography.bodyLarge)
-            Text(meta + ticks, color = if (mine && !failed) Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
+        val (bg, fg, sub) = when {
+            failed -> Triple(c.statusDangerContainer, c.statusDangerOnContainer, c.statusDangerOnContainer)
+            mine -> Triple(c.actionAccent, c.actionOnAccent, c.actionOnAccent)
+            else -> Triple(c.surface, c.textPrimary, c.textSecondary)
+        }
+        Column(Modifier.widthIn(max = Target.driving * 4).clip(bubbleShape(mine, tail)).background(bg)
+            .let { if (onClick != null) it.pressable(onClick) else it }.padding(horizontal = Space.s4, vertical = Space.s2)) {
+            if (sender != null) Text(sender, style = Nf.type.label, color = c.actionAccent)
+            if (failed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+                StatusShape(Statut.ALERTE, c.statusDangerOnContainer, Modifier.size(IconSize.sm))
+                Text("Alerte", style = Nf.type.label, color = fg)
+            }
+            Text(body, color = fg, style = Nf.type.bodyLarge)
+            Text(meta + ticks, color = sub, style = Nf.type.caption, modifier = Modifier.align(Alignment.End))
         }
     }
 }
 
 private fun shortTime(at: java.time.Instant): String {
-    val z = at.atZone(DLA)
-    val today = LocalDate.now(DLA)
+    val z = at.atZone(DOUALA)
+    val today = LocalDate.now(DOUALA)
     return when (z.toLocalDate()) {
         today -> DateTimeFormatter.ofPattern("HH:mm").format(z)
         today.minusDays(1) -> "Hier"

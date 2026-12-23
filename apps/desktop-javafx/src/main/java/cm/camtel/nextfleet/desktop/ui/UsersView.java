@@ -430,13 +430,13 @@ final class UsersView extends ScrollPane {
             for (int c = 0; c < roles.length; c++) {
                 StackPane cell = new StackPane();
                 cell.getStyleClass().add("matrix-cell");
-                if (roles[c].has(p)) cell.getChildren().add(Icons.stroke(Icons.CHECK, 16, "-nf-accent-text"));
+                if (roles[c].has(p)) cell.getChildren().add(Icons.stroke(Icons.CHECK, 16, "-nf-color-action-accent"));
                 cell.setAccessibleText(roles[c].label + (roles[c].has(p) ? " peut " : " ne peut pas ") + p.label.toLowerCase(Locale.FRANCE));
                 g.add(cell, c + 1, row);
             }
             if (row % 2 == 0) {
                 Region band = new Region();
-                band.setStyle("-fx-background-color: -nf-surface-2;");
+                band.setStyle("-fx-background-color: -nf-color-surface-sunken;");
                 g.add(band, 0, row, roles.length + 1, 1);
                 band.toBack();
             }

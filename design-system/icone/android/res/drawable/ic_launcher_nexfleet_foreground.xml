@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NexFleet · avant-plan de l'icône adaptative (glyphe dans la zone de sécurité de 66 dp) · généré par design-system/icone/scripts/exporter.py (ne pas retoucher à la main) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:name="glyphe"
+        android:translateX="8.9560"
+        android:translateY="9.3959"
+        android:scaleX="0.087977"
+        android:scaleY="0.087977">
+        <path
+            android:name="trajet"
+            android:pathData="M346,708 V302 L682,708 V478"
+            android:strokeColor="#FFFBF4E8"
+            android:strokeWidth="128"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:name="arrivee"
+            android:pathData="M610,342 a72,72 0 1,0 144,0 a72,72 0 1,0 -144,0 Z"
+            android:strokeColor="#FFE3FF3B"
+            android:strokeWidth="64" />
+        <path
+            android:name="depart"
+            android:pathData="M276,708 a70,70 0 1,0 140,0 a70,70 0 1,0 -140,0 Z"
+            android:fillColor="#FFFF5A1F" />
+    </group>
+</vector>

@@ -6,7 +6,7 @@ camtel-logo.png : fichier publié par CAMTEL sur son site (https://camtel.cm/ima
 Il n'est ni redessiné ni recoloré. Sur fond sombre, il est posé sur une pastille blanche (Brand.camtelLogo).
 Le logo et la marque CAMTEL appartiennent à CAMTEL ; ils ne sont pas couverts par les licences du code NexFleet.
 
-Couleurs relevées sur ce logo : cyan #00AEEF, gris #818285 et #6D6E71. Le bleu foncé #0057B8 des boutons reste une
-couleur NexFleet (contraste suffisant pour du texte blanc, ce que le cyan n'offre pas).
+L'interface suit la direction « Haute tension » du design system (design-system/), qui n'emploie aucune couleur de la
+charte CAMTEL : seul ce logo porte la marque. Sur fond sombre ou coloré, il est posé sur une pastille claire.
 
 Android : la même image est dans apps/android/app/src/main/res/drawable-nodpi/camtel_logo.png.

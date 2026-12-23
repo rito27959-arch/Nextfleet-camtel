@@ -1,0 +1,232 @@
+/* FICHIER GÉNÉRÉ — NE PAS MODIFIER À LA MAIN.
+ * Source : design-system/directions/haute-tension/*.tokens.json (W3C DTCG 2025.10)
+ * Régénérer : node design-system/scripts/generer.mjs
+ */
+/* Composants de base NexFleet. Requiert nexfleet-jetons.css chargée AVANT. Les dimensions sont recopiées depuis les jetons. */
+
+.nf-racine {
+    -fx-background-color: -nf-color-background;
+    -fx-font-family: "NF Inter Medium"; -fx-font-size: 15px; -fx-font-weight: normal;
+}
+
+/* ---- typographie (JavaFX : pas d'interlettrage ni de chiffres tabulaires en CSS — voir README) */
+.nf-type-display-large { -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 96px; -fx-font-weight: normal; -fx-line-spacing: 9.6px; }
+.nf-type-display { -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 72px; -fx-font-weight: normal; -fx-line-spacing: 7.2px; }
+.nf-type-headline { -fx-font-family: "NF Bricolage Condensed"; -fx-font-size: 46px; -fx-font-weight: bold; -fx-line-spacing: 4.6px; }
+.nf-type-title-large { -fx-font-family: "NF Bricolage Condensed"; -fx-font-size: 30px; -fx-font-weight: bold; -fx-line-spacing: 4.5px; }
+.nf-type-title { -fx-font-family: "NF Inter"; -fx-font-size: 22px; -fx-font-weight: bold; -fx-line-spacing: 5.94px; }
+.nf-type-body-large { -fx-font-family: "NF Inter Medium"; -fx-font-size: 17px; -fx-font-weight: normal; -fx-line-spacing: 7.99px; }
+.nf-type-body { -fx-font-family: "NF Inter Medium"; -fx-font-size: 15px; -fx-font-weight: normal; -fx-line-spacing: 7.05px; }
+.nf-type-label { -fx-font-family: "NF Inter"; -fx-font-size: 14px; -fx-font-weight: bold; -fx-line-spacing: 4.06px; }
+.nf-type-caption { -fx-font-family: "NF Inter Medium"; -fx-font-size: 13px; -fx-font-weight: normal; -fx-line-spacing: 4.94px; }
+.nf-type-numeric { -fx-font-family: "NF Inter SemiBold"; -fx-font-size: 17px; -fx-font-weight: normal; -fx-line-spacing: 6.97px; }
+.nf-type-plate { -fx-font-family: "Monospaced"; -fx-font-size: 18px; -fx-font-weight: 700; -fx-line-spacing: 5.94px; }
+.nf-type-driving { -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 34px; -fx-font-weight: normal; -fx-line-spacing: 4.08px; }
+.nf-type-hero { -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 96px; -fx-font-weight: normal; -fx-line-spacing: 9.6px; }
+.nf-type-speed { -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 150px; -fx-font-weight: normal; -fx-line-spacing: 15px; }
+
+.nf-texte-primaire { -fx-text-fill: -nf-color-text-primary; }
+.nf-texte-secondaire { -fx-text-fill: -nf-color-text-secondary; }
+.nf-texte-tertiaire { -fx-text-fill: -nf-color-text-tertiary; }
+.nf-texte-accent { -fx-text-fill: -nf-color-action-accent; }
+
+/* ---- boutons (cibles : standard 48px, terrain 64px, conduite 76px) */
+
+.button.nf-bouton {
+    -fx-background-color: -nf-color-action-accent;
+    -fx-text-fill: -nf-color-action-on-accent;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+    -fx-min-width: 48px;
+    -fx-padding: 0 24px;
+    -fx-font-family: "NF Inter"; -fx-font-size: 14px; -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.button.nf-bouton:hover, .button.nf-bouton:armed { -fx-background-color: -nf-color-action-accent-pressed; }
+.button.nf-bouton:focused {
+    -fx-border-color: -nf-color-focus;
+    -fx-border-width: 3px;
+    -fx-border-insets: -31px;
+}
+.button.nf-bouton:disabled { -fx-opacity: 0.38; }
+
+.button.nf-bouton-secondaire {
+    -fx-background-color: -nf-color-action-accent-container;
+    -fx-text-fill: -nf-color-action-on-accent-container;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+    -fx-min-width: 48px;
+    -fx-padding: 0 24px;
+    -fx-font-family: "NF Inter"; -fx-font-size: 14px; -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.button.nf-bouton-secondaire:hover, .button.nf-bouton-secondaire:armed { -fx-background-color: -nf-color-surface-sunken; }
+.button.nf-bouton-secondaire:focused {
+    -fx-border-color: -nf-color-focus;
+    -fx-border-width: 3px;
+    -fx-border-insets: -31px;
+}
+.button.nf-bouton-secondaire:disabled { -fx-opacity: 0.38; }
+
+.button.nf-bouton-terrain {
+    -fx-background-color: -nf-color-action-accent;
+    -fx-text-fill: -nf-color-action-on-accent;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-min-height: 64px;
+    -fx-pref-height: 64px;
+    -fx-min-width: 64px;
+    -fx-padding: 0 24px;
+    -fx-font-family: "NF Inter"; -fx-font-size: 22px; -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.button.nf-bouton-terrain:hover, .button.nf-bouton-terrain:armed { -fx-background-color: -nf-color-action-accent-pressed; }
+.button.nf-bouton-terrain:focused {
+    -fx-border-color: -nf-color-focus;
+    -fx-border-width: 3px;
+    -fx-border-insets: -31px;
+}
+.button.nf-bouton-terrain:disabled { -fx-opacity: 0.38; }
+
+.button.nf-bouton-conduite {
+    -fx-background-color: -nf-color-driving-action;
+    -fx-text-fill: -nf-color-driving-on-action;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-min-height: 76px;
+    -fx-pref-height: 76px;
+    -fx-min-width: 76px;
+    -fx-padding: 0 24px;
+    -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 34px; -fx-font-weight: normal;
+    -fx-cursor: hand;
+}
+.button.nf-bouton-conduite:hover, .button.nf-bouton-conduite:armed { -fx-background-color: -nf-color-action-accent-pressed; }
+.button.nf-bouton-conduite:focused {
+    -fx-border-color: -nf-color-focus;
+    -fx-border-width: 3px;
+    -fx-border-insets: -31px;
+}
+.button.nf-bouton-conduite:disabled { -fx-opacity: 0.38; }
+
+/* ---- champs */
+.text-field.nf-champ {
+    -fx-background-color: -nf-color-surface;
+    -fx-text-fill: -nf-color-text-primary;
+    -fx-prompt-text-fill: -nf-color-text-tertiary;
+    -fx-highlight-fill: -nf-color-action-accent-container;
+    -fx-highlight-text-fill: -nf-color-action-on-accent-container;
+    -fx-border-color: -nf-color-border-control;
+    -fx-border-width: 1px;
+    -fx-border-radius: 14px;
+    -fx-background-radius: 14px;
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+    -fx-padding: 0 12px;
+    -fx-font-family: "NF Inter Medium"; -fx-font-size: 17px; -fx-font-weight: normal;
+}
+.text-field.nf-champ:focused {
+    -fx-border-color: -nf-color-focus;
+    -fx-border-width: 3px;
+}
+.nf-champ-libelle { -fx-text-fill: -nf-color-text-secondary; -fx-font-family: "NF Inter"; -fx-font-size: 14px; -fx-font-weight: bold; }
+
+/* ---- puces de statut : conteneur + forme (SVG) + libellé — jamais la couleur seule */
+.nf-puce {
+    -fx-background-radius: 999px;
+    -fx-padding: 4px 12px 4px 8px;
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+    -fx-min-height: 32px;
+}
+.nf-puce-forme {
+    -fx-min-width: 16px; -fx-pref-width: 16px; -fx-max-width: 16px;
+    -fx-min-height: 16px; -fx-pref-height: 16px; -fx-max-height: 16px;
+    -fx-scale-shape: true;
+}
+.nf-puce-libelle { -fx-font-family: "NF Inter"; -fx-font-size: 14px; -fx-font-weight: bold; }
+.nf-puce.nf-statut-success { -fx-background-color: -nf-color-status-success-container; }
+.nf-statut-success .nf-puce-forme { -fx-background-color: -nf-color-status-success-content; -fx-shape: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z"; }
+.nf-statut-success .nf-puce-libelle { -fx-text-fill: -nf-color-status-success-on-container; }
+.nf-statut-success-texte { -fx-text-fill: -nf-color-status-success-content; }
+.nf-puce.nf-statut-warning { -fx-background-color: -nf-color-status-warning-container; }
+.nf-statut-warning .nf-puce-forme { -fx-background-color: -nf-color-status-warning-content; -fx-shape: "M12 1L23 12L12 23L1 12z"; }
+.nf-statut-warning .nf-puce-libelle { -fx-text-fill: -nf-color-status-warning-on-container; }
+.nf-statut-warning-texte { -fx-text-fill: -nf-color-status-warning-content; }
+.nf-puce.nf-statut-danger { -fx-background-color: -nf-color-status-danger-container; }
+.nf-statut-danger .nf-puce-forme { -fx-background-color: -nf-color-status-danger-content; -fx-shape: "M12 2L23 21H1z"; }
+.nf-statut-danger .nf-puce-libelle { -fx-text-fill: -nf-color-status-danger-on-container; }
+.nf-statut-danger-texte { -fx-text-fill: -nf-color-status-danger-content; }
+.nf-puce.nf-statut-info { -fx-background-color: -nf-color-status-info-container; }
+.nf-statut-info .nf-puce-forme { -fx-background-color: -nf-color-status-info-content; -fx-shape: "M4 4H20V20H4z"; }
+.nf-statut-info .nf-puce-libelle { -fx-text-fill: -nf-color-status-info-on-container; }
+.nf-statut-info-texte { -fx-text-fill: -nf-color-status-info-content; }
+
+/* ---- cartes et matières */
+.nf-carte {
+    -fx-background-color: -nf-color-surface-elevated;
+    -fx-background-radius: 30px;
+    -fx-padding: 16px;
+    -fx-spacing: 8px;
+    -fx-effect: dropshadow(gaussian, -nf-color-shadow, 2, 0, 0, 1);
+}
+.nf-carte-elevee { -fx-effect: dropshadow(gaussian, -nf-color-shadow, 16, 0, 0, 6); }
+.nf-carte-flottante { -fx-effect: dropshadow(gaussian, -nf-color-shadow, 40, 0, 0, 16); }
+.nf-verre {
+    -fx-background-color: -nf-material-glass-fill;
+    -fx-background-radius: 30px;
+    -fx-border-color: -nf-color-separator;
+    -fx-border-radius: 30px;
+    -fx-padding: 16px;
+}
+.nf-separateur { -fx-background-color: -nf-color-separator; -fx-min-height: 1px; -fx-max-height: 1px; }
+.nf-plaque {
+    -fx-background-color: -nf-color-surface;
+    -fx-border-color: -nf-color-text-primary;
+    -fx-border-width: 3px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 4px 8px;
+    -fx-text-fill: -nf-color-text-primary;
+    -fx-font-family: "Monospaced"; -fx-font-size: 18px; -fx-font-weight: 700;
+}
+
+/* ---- aplats (jamais porteurs de texte sur le fond : le texte posé dessus est le frère « on-… ») */
+.nf-aplat-status-warning-container { -fx-background-color: -nf-color-status-warning-container; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-aplat-status-warning-container .label { -fx-text-fill: -nf-color-status-warning-on-container; }
+.button.nf-aplat-status-warning-container, .button.nf-aplat-status-warning-container:hover, .button.nf-aplat-status-warning-container:armed { -fx-background-color: -nf-color-status-warning-container; -fx-text-fill: -nf-color-status-warning-on-container; -fx-padding: 0 24px; }
+.nf-aplat-driving-action { -fx-background-color: -nf-color-driving-action; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-aplat-driving-action .label { -fx-text-fill: -nf-color-driving-on-action; }
+.button.nf-aplat-driving-action, .button.nf-aplat-driving-action:hover, .button.nf-aplat-driving-action:armed { -fx-background-color: -nf-color-driving-action; -fx-text-fill: -nf-color-driving-on-action; -fx-padding: 0 24px; }
+.nf-aplat-driving-highlight { -fx-background-color: -nf-color-driving-highlight; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-aplat-driving-highlight .label { -fx-text-fill: -nf-color-driving-on-highlight; }
+.button.nf-aplat-driving-highlight, .button.nf-aplat-driving-highlight:hover, .button.nf-aplat-driving-highlight:armed { -fx-background-color: -nf-color-driving-highlight; -fx-text-fill: -nf-color-driving-on-highlight; -fx-padding: 0 24px; }
+.nf-aplat-expressive-mandarine { -fx-background-color: -nf-color-expressive-mandarine; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-aplat-expressive-mandarine .label { -fx-text-fill: -nf-color-expressive-on-mandarine; }
+.button.nf-aplat-expressive-mandarine, .button.nf-aplat-expressive-mandarine:hover, .button.nf-aplat-expressive-mandarine:armed { -fx-background-color: -nf-color-expressive-mandarine; -fx-text-fill: -nf-color-expressive-on-mandarine; -fx-padding: 0 24px; }
+.nf-aplat-expressive-citron { -fx-background-color: -nf-color-expressive-citron; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-aplat-expressive-citron .label { -fx-text-fill: -nf-color-expressive-on-citron; }
+.button.nf-aplat-expressive-citron, .button.nf-aplat-expressive-citron:hover, .button.nf-aplat-expressive-citron:armed { -fx-background-color: -nf-color-expressive-citron; -fx-text-fill: -nf-color-expressive-on-citron; -fx-padding: 0 24px; }
+.nf-aplat-expressive-rose { -fx-background-color: -nf-color-expressive-rose; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-aplat-expressive-rose .label { -fx-text-fill: -nf-color-expressive-on-rose; }
+.button.nf-aplat-expressive-rose, .button.nf-aplat-expressive-rose:hover, .button.nf-aplat-expressive-rose:armed { -fx-background-color: -nf-color-expressive-rose; -fx-text-fill: -nf-color-expressive-on-rose; -fx-padding: 0 24px; }
+.nf-aplat-expressive-indigo { -fx-background-color: -nf-color-expressive-indigo; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-aplat-expressive-indigo .label { -fx-text-fill: -nf-color-expressive-on-indigo; }
+.button.nf-aplat-expressive-indigo, .button.nf-aplat-expressive-indigo:hover, .button.nf-aplat-expressive-indigo:armed { -fx-background-color: -nf-color-expressive-indigo; -fx-text-fill: -nf-color-expressive-on-indigo; -fx-padding: 0 24px; }
+.nf-tuile { -fx-background-radius: 28px 28px 80px 28px; }
+.nf-pilule, .button.nf-pilule { -fx-background-radius: 999px; -fx-border-radius: 999px; }
+
+/* ---- mode conduite */
+.nf-conduite { -fx-background-color: -nf-color-driving-background; -fx-padding: 24px; -fx-spacing: 16px; }
+.nf-conduite-surface { -fx-background-color: -nf-color-driving-surface; -fx-background-radius: 20px; -fx-padding: 12px; }
+.nf-conduite-surface .label { -fx-text-fill: -nf-color-driving-text; }
+.nf-conduite-surface .nf-conduite-texte-secondaire { -fx-text-fill: -nf-color-driving-text-secondary; -fx-font-family: "NF Inter Medium"; -fx-font-size: 13px; -fx-font-weight: normal; }
+.nf-conduite-instruction { -fx-background-color: -nf-color-driving-highlight; -fx-background-radius: 30px; -fx-padding: 16px; }
+.nf-conduite-instruction .label { -fx-text-fill: -nf-color-driving-on-highlight; }
+.nf-conduite-carte { -fx-background-color: -nf-color-driving-map-land; -fx-background-radius: 30px; }
+.nf-conduite-vitesse { -fx-text-fill: -nf-color-driving-text; -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 150px; -fx-font-weight: normal; }
+.nf-conduite-texte { -fx-text-fill: -nf-color-driving-text; -fx-font-family: "NF Bricolage Condensed ExtraBold"; -fx-font-size: 34px; -fx-font-weight: normal; }
+.nf-conduite-texte-secondaire { -fx-text-fill: -nf-color-driving-text-secondary; -fx-font-family: "NF Bricolage Condensed"; -fx-font-size: 30px; -fx-font-weight: bold; }

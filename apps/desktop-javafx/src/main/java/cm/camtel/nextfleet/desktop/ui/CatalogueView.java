@@ -111,7 +111,7 @@ public final class CatalogueView extends ScrollPane {
         }, m -> {
             cache.put(e.id(), m);
             show(e, m);
-        }, ex -> details.getChildren().setAll(detailCard(e, null), Ui.errorBanner(ex, () -> select(cat, e))));
+        }, ex -> details.getChildren().setAll(detailCard(e, null), Ui.inlineError(ex, () -> select(cat, e))));
     }
 
     private void show(ModelCatalogue.Entry e, GlbLoader.Model m) {

@@ -37,7 +37,7 @@ final class VehicleTable {
         t.getColumns().add(column("Carburant", 1.2, v -> Ui.fuelBar(v.fuelLevelPercent())));
         t.getColumns().add(column("Direction · site", 1.3, v -> {
             if (v.placement() == null) return Ui.label("Non renseignée", "muted", "t-12");
-            Label l = new Label(v.placement(), Icons.stroke(Icons.BUILDING, 14, "-nf-muted"));
+            Label l = new Label(v.placement(), Icons.stroke(Icons.BUILDING, 14, "-nf-color-text-secondary"));
             l.getStyleClass().add("t-12");
             l.setGraphicTextGap(8);
             return l;
@@ -61,8 +61,8 @@ final class VehicleTable {
             javafx.scene.control.Tooltip.install(lead, new javafx.scene.control.Tooltip("Santé " + score.value() + " / 100 — " + score.label()
                     + (score.reasons().isEmpty() ? "" : "\n" + String.join("\n", score.reasons()))));
         } else {
-            StackPane icon = new StackPane(Icons.stroke(Icons.CAR, 16, "-nf-muted"));
-            icon.setStyle("-fx-background-color: -nf-select; -fx-background-radius: 999; -fx-min-width: 30; -fx-min-height: 30; -fx-max-width: 30; -fx-max-height: 30;");
+            StackPane icon = new StackPane(Icons.stroke(Icons.CAR, 16, "-nf-color-text-secondary"));
+            icon.setStyle("-fx-background-color: -nf-color-action-accent-container; -fx-background-radius: 999; -fx-min-width: 30; -fx-min-height: 30; -fx-max-width: 30; -fx-max-height: 30;");
             lead = icon;
         }
         Label reg = Ui.label(v.registration(), "row-title");

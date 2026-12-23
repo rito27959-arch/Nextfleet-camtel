@@ -133,8 +133,8 @@ final class ReservationsView extends ScrollPane {
     // ------------------------------------------------------------------ planning (Gantt)
 
     private Node gantt(Instant now) {
-        Button prev = new Button(null, Icons.stroke(Icons.CHEVRON_LEFT, 14, "-nf-text"));
-        Button next = new Button(null, Icons.stroke(Icons.CHEVRON_RIGHT, 14, "-nf-text"));
+        Button prev = new Button(null, Icons.stroke(Icons.CHEVRON_LEFT, 14, "-nf-color-text-primary"));
+        Button next = new Button(null, Icons.stroke(Icons.CHEVRON_RIGHT, 14, "-nf-color-text-primary"));
         Button today = new Button("Aujourd'hui");
         for (Button b : new Button[]{prev, next, today}) b.getStyleClass().add("btn-secondary");
         prev.setAccessibleText("Semaine précédente");
@@ -149,12 +149,16 @@ final class ReservationsView extends ScrollPane {
         String range = monday.format(DateTimeFormatter.ofPattern("d MMMM", FR)) + " – " + monday.plusDays(6).format(DateTimeFormatter.ofPattern("d MMMM yyyy", FR));
         HBox nav = new HBox(6, prev, next, today);
         nav.setAlignment(Pos.CENTER_RIGHT);
-        HBox legend = Viz.legend(List.of(new Viz.Segment("Demandée", 0, "#F59E0B"), new Viz.Segment("Validée", 0, "#0057B8"),
-                new Viz.Segment("Clés remises", 0, "#1F7AE0"), new Viz.Segment("Rendue", 0, "#B8C2D0")));
+        HBox legend = Viz.legend(List.of(new Viz.Segment("Demandée", 0, "bar-DEMANDEE"), new Viz.Segment("Validée", 0, "bar-APPROUVEE"),
+                new Viz.Segment("Clés remises", 0, "bar-REMISE"), new Viz.Segment("Rendue", 0, "bar-RETOURNEE")));
 
         GanttGrid grid = new GanttGrid(now);
+        // légende sur sa propre ligne : rose = clés dehors, contour = à venir, pointillé = à valider, sable = rendue
+        for (Node n : nav.getChildren()) ((javafx.scene.layout.Region) n).setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        legend.setPadding(new Insets(0, 24, 12, 24));
+        VBox body = new VBox(legend, grid);
         VBox panel = Console.panel(range, "Plage ouvrée 7 h – 19 h. Cliquez sur une réservation pour la traiter, sur une case libre pour réserver.",
-                grid, legend, nav);
+                body, nav);
         return panel;
     }
 
@@ -224,7 +228,7 @@ final class ReservationsView extends ScrollPane {
                 cell.resize(dayW, ROW);
                 LocalDate day = monday.plusDays(d);
                 if (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY) cell.getStyleClass().add("gantt-weekend");
-                cell.setStyle("-fx-border-color: transparent transparent transparent -nf-separator; -fx-border-width: 0 0 0 1;");
+                cell.setStyle("-fx-border-color: transparent transparent transparent -nf-color-separator; -fx-border-width: 0 0 0 1;");
                 if (!unavailable && shell.session().can(Permission.BOOKING_REQUEST) && !day.isBefore(LocalDate.now(Views.DOUALA))) {
                     cell.setCursor(javafx.scene.Cursor.HAND);
                     cell.setOnMouseClicked(e -> openNew(lane.getUserData() instanceof UUID u ? u : null, day));
@@ -297,7 +301,7 @@ final class ReservationsView extends ScrollPane {
 
     private Node listPanel(List<Parc.Booking> list, String emptyTitle, String emptyText) {
         if (list.isEmpty()) {
-            VBox p = Ui.statePanel(Icons.CALENDAR, emptyTitle, emptyText);
+            Region p = Ui.statePanel(Icons.CALENDAR, emptyTitle, emptyText);
             p.getStyleClass().add("panel");
             p.setPadding(new Insets(40));
             return p;

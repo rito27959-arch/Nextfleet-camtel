@@ -45,7 +45,7 @@ public final class ModelViewer3D extends Pane {
 
     public ModelViewer3D() {
         Cylinder plinth = new Cylinder(3.1, 0.06, 96);
-        PhongMaterial pm = new PhongMaterial(Color.web("#E6EAED"));
+        PhongMaterial pm = new PhongMaterial(cm.camtel.nextfleet.designsystem.NfJetons.Couleur.SURFACE_SUNKEN.valeur(false));
         pm.setSpecularColor(Color.gray(0.15));
         plinth.setMaterial(pm);
         plinth.setTranslateY(0.03);

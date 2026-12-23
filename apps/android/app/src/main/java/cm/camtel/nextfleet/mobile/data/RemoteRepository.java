@@ -113,6 +113,24 @@ public final class RemoteRepository implements Repository {
     }
 
     @Override
+    public Mission authorizeMission(String missionId) {
+        try {
+            return mission(new JSONObject(call("POST", "/api/v1/missions/" + missionId + "/authorize", null, token())));
+        } catch (JSONException e) {
+            throw unreadable();
+        }
+    }
+
+    @Override
+    public Models.FuelOrder approveFuelOrder(String fuelOrderId) {
+        try {
+            return fuelOrder(new JSONObject(call("POST", "/api/v1/fuel-orders/" + fuelOrderId + "/approve", "{}", token())));
+        } catch (JSONException e) {
+            throw unreadable();
+        }
+    }
+
+    @Override
     public Mission finish(String missionId) {
         return finish(missionId, null);
     }

@@ -298,11 +298,62 @@ public final class DemoRepository implements Repository {
                 new Models.Supplier("sup-2", "Station Mvan (fictive)", "STATION"));
     }
 
+    /** Bons fictifs : un bon validé (utilisable au plein) et un bon soumis par le conducteur, en attente de validation. */
+    private final List<Models.FuelOrder> orders = new CopyOnWriteArrayList<>();
+    private final Map<String, String> orderRequester = new java.util.HashMap<>();
+
+    private void seedOrders() {
+        if (!orders.isEmpty()) return;
+        java.time.LocalDate today = java.time.LocalDate.now(clock.getZone());
+        orders.add(new Models.FuelOrder("fo-1", "BON-DEMO-0001", "veh-7302", "CE 7302 RT", "sup-1", "Station Nlongkak (fictive)",
+                "APPROVED", 60, 0, today.plusDays(5)));
+        orders.add(new Models.FuelOrder("fo-2", "BON-DEMO-0003", "veh-5520", "LT 5520 CE", "sup-2", "Station Mvan (fictive)",
+                "SUBMITTED", 40, 0, today.plusDays(7)));
+        orderRequester.put("fo-1", "conducteur");
+        orderRequester.put("fo-2", "conducteur");
+    }
+
     @Override
     public java.util.List<Models.FuelOrder> fuelOrders() {
         require();
-        return java.util.List.of(new Models.FuelOrder("fo-1", "BON-DEMO-0001", "veh-7302", "CE 7302 RT", "sup-1", "Station Nlongkak (fictive)",
-                "APPROVED", 60, 0, java.time.LocalDate.now(clock.getZone()).plusDays(5)));
+        seedOrders();
+        return new ArrayList<>(orders);
+    }
+
+    @Override
+    public Models.FuelOrder approveFuelOrder(String fuelOrderId) {
+        Session s = require();
+        seedOrders();
+        if (!s.can(Permission.FUEL_ORDER_APPROVE)) {
+            throw new RepositoryException(RepositoryException.Kind.FORBIDDEN, "La validation des bons n'est pas ouverte à votre profil.");
+        }
+        if (s.login.equals(orderRequester.get(fuelOrderId))) {
+            throw new RepositoryException(RepositoryException.Kind.VALIDATION, "Le valideur doit être distinct du demandeur (NF-40).");
+        }
+        for (Models.FuelOrder o : orders) {
+            if (!o.id.equals(fuelOrderId)) continue;
+            if (!"SUBMITTED".equals(o.status)) throw new RepositoryException(RepositoryException.Kind.CONFLICT, "Ce bon n'est plus à valider.");
+            Models.FuelOrder v = new Models.FuelOrder(o.id, o.orderNumber, o.vehicleId, o.registration, o.supplierId, o.supplierName,
+                    "APPROVED", o.authorizedLiters, o.deliveredLiters, o.validUntil);
+            orders.replaceAll(x -> x.id.equals(fuelOrderId) ? v : x);
+            return v;
+        }
+        throw new RepositoryException(RepositoryException.Kind.NOT_FOUND, "Bon introuvable.");
+    }
+
+    @Override
+    public Mission authorizeMission(String missionId) {
+        Session s = require();
+        if (!s.can(Permission.MISSION_MANAGE)) {
+            throw new RepositoryException(RepositoryException.Kind.FORBIDDEN, "L'autorisation des missions n'est pas ouverte à votre profil.");
+        }
+        Mission m = find(missionId);
+        if (m.status != MissionStatus.DRAFT) {
+            throw new RepositoryException(RepositoryException.Kind.CONFLICT, "Cette mission n'est plus en brouillon.");
+        }
+        Mission a = m.with(MissionStatus.AUTHORIZED, null, null, null);
+        missions.replaceAll(x -> x.id.equals(missionId) ? a : x);
+        return a;
     }
 
     @Override

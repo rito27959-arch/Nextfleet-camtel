@@ -41,7 +41,7 @@ final class NotificationCenter extends VBox {
         getStyleClass().add("notification-center");
         setPrefWidth(400);
 
-        Button close = new Button(null, Icons.stroke(Icons.CLOSE, 12, "-nf-muted"));
+        Button close = new Button(null, Icons.stroke(Icons.CLOSE, 12, "-nf-color-text-secondary"));
         close.getStyleClass().setAll("button", "sheet-close");
         close.setAccessibleText("Fermer le centre de notifications");
         close.setOnAction(e -> onClose.run());

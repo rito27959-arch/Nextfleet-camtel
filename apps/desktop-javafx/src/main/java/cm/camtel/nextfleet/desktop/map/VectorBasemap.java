@@ -4,10 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
+import cm.camtel.nextfleet.designsystem.NfJetons;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.RadialGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.text.Font;
@@ -93,70 +91,67 @@ public final class VectorBasemap {
 
     // ------------------------------------------------------------------ rendu
 
-    private static final Color BG_CENTER = Color.web("#0A1C38");
-    private static final Color BG_EDGE = Color.web("#040B18");
-    private static final Color LAND = Color.web("#0C2244");
-    private static final Color BORDER = Color.web("#2BB3F3");
+    /**
+     * Couleurs du fond, lues dans les jetons {@code color.map.*} du design system pour le thème actif (la carte se
+     * redessine quand le thème change). Les variantes atténuées sont dérivées des jetons, jamais inventées.
+     */
+    public record Palette(Color land, Color water, Color road, Color label) {
+        public static Palette of(boolean dark) {
+            return new Palette(NfJetons.Couleur.MAP_LAND.valeur(dark), NfJetons.Couleur.MAP_WATER.valeur(dark),
+                    NfJetons.Couleur.MAP_ROAD.valeur(dark), NfJetons.Couleur.MAP_LABEL.valeur(dark));
+        }
+    }
 
     /**
-     * Dessine le fond sur toute la zone. {@code detail} : 0 (pays entier) à 1 (région) — règle la densité des
-     * routes secondaires et des noms de villes.
+     * Dessine le fond sur toute la zone (direction « Haute tension » : terre lavande pâle, rues blanches épaisses,
+     * eau claire, étiquettes en encre secondaire). {@code detail} : 0 (pays entier) à 1 (région) — règle la densité
+     * des routes secondaires et des noms de villes.
      */
-    public void draw(GraphicsContext g, Projector p, double w, double h, double detail) {
-        g.setFill(new RadialGradient(0, 0, w * 0.5, h * 0.45, Math.max(w, h) * 0.8, false, CycleMethod.NO_CYCLE,
-                new Stop(0, BG_CENTER), new Stop(1, BG_EDGE)));
+    public void draw(GraphicsContext g, Projector p, double w, double h, double detail, Palette c) {
+        // hors du pays : terre légèrement plus sourde ; le Cameroun ressort en aplat
+        g.setFill(c.land().interpolate(c.label(), 0.10));
         g.fillRect(0, 0, w, h);
-
-        // trame de points fine (lecture des distances, effet « écran de contrôle »)
-        g.setFill(Color.rgb(120, 170, 255, 0.06));
-        for (double y = 12; y < h; y += 24) for (double x = 12; x < w; x += 24) g.fillRect(x, y, 1.2, 1.2);
 
         g.setLineCap(StrokeLineCap.ROUND);
         g.setLineJoin(StrokeLineJoin.ROUND);
 
-        // territoire : remplissage et lisière lumineuse
         for (double[] ring : cameroon) {
             path(g, p, ring);
-            g.setFill(LAND);
+            g.setFill(c.land());
             g.fill();
         }
-        stroke(g, p, cameroon, BORDER.deriveColor(0, 1, 1, 0.10), 9);
-        stroke(g, p, cameroon, BORDER.deriveColor(0, 1, 1, 0.55), 1.4);
-        stroke(g, p, borders, Color.rgb(120, 160, 210, 0.22), 1);
-        g.setLineDashes(4, 5);
-        stroke(g, p, regions, Color.rgb(120, 170, 230, 0.16), 1);
+        stroke(g, p, cameroon, c.label().deriveColor(0, 1, 1, 0.45), 1.6);
+        stroke(g, p, borders, c.label().deriveColor(0, 1, 1, 0.25), 1);
+        g.setLineDashes(4, 6);
+        stroke(g, p, regions, c.label().deriveColor(0, 1, 1, 0.22), 1);
         g.setLineDashes((double[]) null);
 
         for (double[] ring : lakes) {
             path(g, p, ring);
-            g.setFill(Color.rgb(30, 110, 220, 0.20));
+            g.setFill(c.water());
             g.fill();
         }
-        stroke(g, p, rivers, Color.rgb(40, 130, 240, 0.28), 1.1);
+        stroke(g, p, rivers, c.water(), 2.2 + 2 * detail);
 
-        // routes : secondaires discrètes, grands axes en néon
-        if (detail > 0.15) stroke(g, p, minor, Color.rgb(140, 190, 255, 0.10 + 0.16 * detail), 1);
-        stroke(g, p, major, Color.rgb(43, 179, 243, 0.10), 6);
-        stroke(g, p, major, Color.rgb(150, 215, 255, 0.55), 1.3);
+        // routes : secondaires fines, grands axes épais (rues blanches de la planche)
+        if (detail > 0.15) stroke(g, p, minor, c.road(), 1.5 + 2 * detail);
+        stroke(g, p, major, c.road(), 4 + 5 * detail);
 
         // villes
         g.setTextBaseline(VPos.CENTER);
         g.setTextAlign(TextAlignment.LEFT);
         long minPop = detail > 0.6 ? 0 : detail > 0.3 ? 60_000 : 250_000;
-        for (City c : cities) {
-            if (c.pop < minPop) continue;
-            double[] q = p.project(c.lat, c.lon);
+        for (City city : cities) {
+            if (city.pop < minPop) continue;
+            double[] q = p.project(city.lat, city.lon);
             if (q[0] < -80 || q[1] < -20 || q[0] > w + 80 || q[1] > h + 20) continue;
-            boolean big = c.pop >= 1_000_000;
-            double r = big ? 4 : c.pop >= 250_000 ? 3 : 2.2;
-            g.setFill(new RadialGradient(0, 0, q[0], q[1], r * 4, false, CycleMethod.NO_CYCLE,
-                    new Stop(0, Color.rgb(120, 200, 255, 0.35)), new Stop(1, Color.rgb(120, 200, 255, 0))));
-            g.fillOval(q[0] - r * 4, q[1] - r * 4, r * 8, r * 8);
-            g.setFill(Color.rgb(220, 238, 255, 0.95));
-            g.fillOval(q[0] - r, q[1] - r, r * 2, r * 2);
-            g.setFont(Font.font("Inter", big ? FontWeight.BOLD : FontWeight.SEMI_BOLD, big ? 13 : 11));
-            g.setFill(Color.rgb(200, 222, 248, big ? 0.92 : 0.70));
-            g.fillText(c.name, q[0] + r + 5, q[1]);
+            boolean big = city.pop >= 1_000_000;
+            double r = big ? 4 : city.pop >= 250_000 ? 3 : 2.2;
+            g.setFill(c.label());
+            g.fillRect(q[0] - r, q[1] - r, r * 2, r * 2);
+            g.setFont(Font.font(big ? "NF Inter" : "NF Inter SemiBold", big ? FontWeight.BOLD : FontWeight.NORMAL, big ? 14 : 12));
+            g.setFill(c.label());
+            g.fillText(city.name, q[0] + r + 6, q[1]);
         }
     }
 

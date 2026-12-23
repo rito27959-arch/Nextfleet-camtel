@@ -60,20 +60,15 @@ final class VehicleFormView extends ScrollPane {
         setPrefWidth(460);
         setHbarPolicy(ScrollBarPolicy.NEVER);
 
-        // Barre de feuille iOS : Annuler (gauche) · titre (centre) · Ajouter (droite, gras)
-        Button cancelTop = new Button("Annuler");
-        cancelTop.getStyleClass().add("btn-plain");
+        // en-tête de feuille : titre d'affiche et fermeture (l'enregistrement est au pied du formulaire)
+        Button cancelTop = new Button(null, Icons.icon(Icons.CLOSE, 14));
+        cancelTop.getStyleClass().add("sheet-close");
+        cancelTop.setAccessibleText("Fermer sans enregistrer");
         cancelTop.setCancelButton(true);
         cancelTop.setOnAction(e -> onCancel.run());
-        Button addTop = new Button("Ajouter");
-        addTop.getStyleClass().add("btn-plain");
-        addTop.setStyle("-fx-font-weight: bold;");
-        addTop.setOnAction(e -> save.fire());
-        Label sheetTitle = Ui.label("Nouveau véhicule", "headline");
-        StackPane title = new StackPane(sheetTitle, cancelTop, addTop);
-        StackPane.setAlignment(cancelTop, Pos.CENTER_LEFT);
-        StackPane.setAlignment(addTop, Pos.CENTER_RIGHT);
-        title.setMinHeight(40);
+        Label sheetTitle = Ui.label("Nouveau véhicule", "title1");
+        HBox title = new HBox(12, sheetTitle, Ui.spacer(), cancelTop);
+        title.setAlignment(Pos.CENTER_LEFT);
 
         HBox steps = new HBox(8, step("1", "Infos", "step-active"), line(), step("2", "Photos", "step-unavailable"),
                 line(), step("3", "3D", "step-unavailable"), line(), step("4", "Valider", ""));

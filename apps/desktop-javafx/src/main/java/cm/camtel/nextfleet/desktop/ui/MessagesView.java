@@ -51,7 +51,7 @@ final class MessagesView extends BorderPane {
     private final VBox body = new VBox(2);
     private final ScrollPane bodyScroll = new ScrollPane(body);
     private final TextField input = new TextField();
-    private final Button send = new Button(null, Icons.stroke(Icons.SEND, 16, "white"));
+    private final Button send = new Button(null, Icons.icon(Icons.SEND, 16));
     private final Map<String, Pending> pending = new LinkedHashMap<>();
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.seconds(5), e -> reloadThread(false)));
     private List<Conversation> conversations = List.of();
@@ -63,7 +63,7 @@ final class MessagesView extends BorderPane {
 
     private record Pending(String clientId, String conversationId, String body, Instant at, boolean failed, java.nio.file.Path file) { }
 
-    private final Button attach = new Button(null, Icons.stroke(Icons.DOC, 16, "-nf-accent"));
+    private final Button attach = new Button(null, Icons.stroke(Icons.DOC, 16, "-nf-color-action-accent"));
     private final Label attachChip = Ui.label("", "attachment-chip");
     private java.nio.file.Path attachment;
     private AutoCloseable realtime;
@@ -76,14 +76,14 @@ final class MessagesView extends BorderPane {
         search.getStyleClass().add("search-field");
         search.setPrefWidth(Region.USE_COMPUTED_SIZE);
         search.textProperty().addListener((o, a, b) -> renderList());
-        StackPane searchBox = new StackPane(search, Icons.stroke(Icons.SEARCH, 15, "-nf-muted"));
+        StackPane searchBox = new StackPane(search, Icons.stroke(Icons.SEARCH, 15, "-nf-color-text-secondary"));
         StackPane.setAlignment(searchBox.getChildren().get(1), Pos.CENTER_LEFT);
         searchBox.getChildren().get(1).setTranslateX(12);
         searchBox.getChildren().get(1).setMouseTransparent(true);
         HBox titleRow = new HBox(8, Ui.label("Messages", "large-title"), Ui.spacer());
         titleRow.setAlignment(Pos.CENTER_LEFT);
         if (!shell.gateway().isDemo()) {
-            Button compose = new Button(null, Icons.stroke(Icons.PLUS, 16, "white"));
+            Button compose = new Button(null, Icons.icon(Icons.PLUS, 16));
             compose.getStyleClass().addAll("btn-filled", "btn-capsule");
             compose.setAccessibleText("Nouvelle conversation");
             compose.setTooltip(new javafx.scene.control.Tooltip("Nouvelle conversation"));
@@ -100,7 +100,7 @@ final class MessagesView extends BorderPane {
         left.getStyleClass().add("split-list");
         setLeft(Ui.rounded(left, 22));
         // iOS 26 : colonnes en panneaux arrondis décollés des bords, alignés sur la barre latérale flottante
-        setPadding(new Insets(4, 22, 22, 4));
+        setPadding(new Insets(4, 32, 24, 32));
         BorderPane.setMargin(left, new Insets(0, 14, 0, 0));
 
         thread.getStyleClass().add("thread");
@@ -193,12 +193,20 @@ final class MessagesView extends BorderPane {
 
     private Node avatar(Conversation c, double size) {
         StackPane a = switch (c.kind()) {
-            case MISSION -> Ui.symbolTile(Icons.ROUTE, "tile-mint");
-            case SERVICE, VEHICLE -> Ui.symbolTile(Icons.WRENCH, "tile-orange");
+            // mission : monogramme de la destination (« MB » pour Mbalmayo) sur aplat indigo, coins asymétriques
+            case MISSION -> {
+                String sub = c.subtitle() == null ? "" : c.subtitle();
+                String dest = sub.contains("→") ? sub.substring(sub.lastIndexOf('→') + 1).trim() : c.title();
+                String mono = dest.replaceAll("[^\\p{L}]", "");
+                StackPane m = new StackPane(Ui.label(mono.length() >= 2 ? mono.substring(0, 2).toUpperCase(java.util.Locale.FRANCE) : "MI"));
+                m.getStyleClass().add("mission-mono");
+                yield m;
+            }
+            case SERVICE, VEHICLE -> Ui.symbolTile(Icons.WRENCH, "tile-gray");
             case DIRECT -> Ui.avatar(initials(c.title()), Math.abs(c.title().hashCode()));
         };
-        a.setStyle("-fx-min-width: " + size + "; -fx-min-height: " + size + "; -fx-max-width: " + size + "; -fx-max-height: " + size
-                + "; -fx-background-radius: " + (c.kind() == Chat.Kind.DIRECT ? 999 : size * 0.26) + ";");
+        a.setMinSize(size, size);
+        a.setMaxSize(size, size);
         return a;
     }
 
@@ -339,7 +347,7 @@ final class MessagesView extends BorderPane {
             if (!p.failed()) fresh.add(msg);
         }
         if (nodes.isEmpty()) nodes.add(Ui.statePanel(Icons.BUBBLE, "Aucun message", "Écrivez le premier message de cette conversation."));
-        if (lastError != null) nodes.add(0, Ui.errorBanner(lastError, () -> reloadThread(false)));
+        if (lastError != null) nodes.add(0, Ui.inlineError(lastError, () -> reloadThread(false)));
         body.getChildren().setAll(nodes);
         shown.put(selected, lines.size());
         if (!Motion.isReduced()) for (Node n : fresh) popIn(n);

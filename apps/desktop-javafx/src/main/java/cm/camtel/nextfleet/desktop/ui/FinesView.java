@@ -13,6 +13,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
@@ -94,7 +95,7 @@ final class FinesView extends ScrollPane {
                     amount, dueOn, Views.pill(Parc.fineStatus(f.status()), tone(f))}, w, () -> open(f)));
         }
         if (list.isEmpty()) {
-            VBox p = Ui.statePanel(Icons.TICKET, "Aucune contravention à traiter", "Les avis enregistrés apparaîtront ici.");
+            Region p = Ui.statePanel(Icons.TICKET, "Aucune contravention à traiter", "Les avis enregistrés apparaîtront ici.");
             grid.getChildren().add(p);
         }
         grid.getStyleClass().add("panel");

@@ -28,7 +28,7 @@ final class VehicleSheet extends VBox {
     VehicleSheet(Vehicle v, cm.camtel.nextfleet.desktop.data.FleetGateway gateway, AppShell shell, Runnable onClose, Runnable onArchive) {
         boolean demo = gateway.isDemo();
         getStyleClass().add("sheet");
-        Button close = new Button(null, Icons.stroke(Icons.CLOSE, 12, "-nf-muted"));
+        Button close = new Button(null, Icons.stroke(Icons.CLOSE, 12, "-nf-color-text-secondary"));
         close.getStyleClass().setAll("button", "sheet-close");
         close.setAccessibleText("Fermer la fiche");
         close.setOnAction(e -> onClose.run());
@@ -62,9 +62,9 @@ final class VehicleSheet extends VBox {
         if (v.fuelLevelPercent() != null && v.fuelLevelPercent() > 0 && v.fuelLevelPercent() < 20) {
             VBox t = new VBox(2, Ui.label("Niveau de carburant bas", "t-12", "w-600"),
                     Ui.label("Le niveau déclaré est inférieur à 20 %.", "muted", "t-12"));
-            HBox warn = new HBox(12, Ui.bubble(Icons.FUEL, "warning", "-nf-warning"), t);
+            HBox warn = new HBox(12, Ui.bubble(Icons.FUEL, "warning", "-nf-color-status-warning-content"), t);
             warn.setAlignment(Pos.CENTER_LEFT);
-            warn.setStyle("-fx-background-color: -nf-warning-soft; -fx-background-radius: 12; -fx-padding: 10;");
+            warn.setStyle("-fx-background-color: -nf-color-status-warning-container; -fx-background-radius: 12; -fx-padding: 10;");
             getChildren().add(warn);
         }
 
@@ -103,7 +103,7 @@ final class VehicleSheet extends VBox {
                         row.getChildren().add(open);
                     }
                     if (canWrite) {
-                        Button change = new Button(null, Icons.stroke(Icons.PENCIL, 13, "-nf-muted"));
+                        Button change = new Button(null, Icons.stroke(Icons.PENCIL, 13, "-nf-color-text-secondary"));
                         change.getStyleClass().add("btn-plain");
                         change.setAccessibleText("Modifier ou supprimer " + docLabel(d.docType()));
                         change.setTooltip(new javafx.scene.control.Tooltip("Modifier ou supprimer"));
@@ -116,18 +116,18 @@ final class VehicleSheet extends VBox {
         }
         VBox actions = new VBox(8);
         if (canWrite && !demo) {
-            Button doc = new Button("Ajouter un document", Icons.stroke(Icons.DOC, 15, "-nf-accent"));
+            Button doc = new Button("Ajouter un document", Icons.stroke(Icons.DOC, 15, "-nf-color-action-accent"));
             doc.getStyleClass().add("btn-tinted");
             doc.setMaxWidth(Double.MAX_VALUE);
             doc.setOnAction(e -> documentSheet(v, shell, null));
-            Button assign = new Button(v.driverName() == null ? "Affecter un conducteur" : "Changer de conducteur", Icons.stroke(Icons.USER, 15, "-nf-accent"));
+            Button assign = new Button(v.driverName() == null ? "Affecter un conducteur" : "Changer de conducteur", Icons.stroke(Icons.USER, 15, "-nf-color-action-accent"));
             assign.getStyleClass().add("btn-tinted");
             assign.setMaxWidth(Double.MAX_VALUE);
             assign.setOnAction(e -> assignSheet(v, shell));
             actions.getChildren().addAll(doc, assign);
         }
         if (shell != null && (shell.visible(AppShell.Section.MAINTENANCE) || shell.visible(AppShell.Section.WORKSHOP))) {
-            Button maint = new Button("Voir les entretiens", Icons.stroke(Icons.WRENCH, 16, "white"));
+            Button maint = new Button("Voir les entretiens", Icons.icon(Icons.WRENCH, 16));
             maint.getStyleClass().addAll("btn-primary", "btn-large");
             maint.setMaxWidth(Double.MAX_VALUE);
             maint.setOnAction(e -> shell.show(shell.visible(AppShell.Section.WORKSHOP) ? AppShell.Section.WORKSHOP : AppShell.Section.MAINTENANCE));
@@ -234,7 +234,7 @@ final class VehicleSheet extends VBox {
         Label c = Ui.label(caption, "caption");
         Label val = Ui.label(value, "value");
         val.setWrapText(true);
-        HBox h = new HBox(10, Icons.stroke(icon, 16, "-nf-muted"), new VBox(2, c, val));
+        HBox h = new HBox(10, Icons.stroke(icon, 16, "-nf-color-text-secondary"), new VBox(2, c, val));
         h.getStyleClass().add("info-tile");
         h.setPrefWidth(170);
         return h;
@@ -246,10 +246,10 @@ final class VehicleSheet extends VBox {
         body.setContent("M10 70 L10 52 Q10 46 16 45 L58 42 L78 22 Q82 18 90 18 L150 18 Q158 18 162 26 L172 44 "
                 + "L280 44 Q288 44 288 52 L288 70 Z M88 26 L150 26 L160 44 L74 44 Z "
                 + "M60 70 A16 16 0 1 0 92 70 M210 70 A16 16 0 1 0 242 70");
-        body.setStyle("-fx-fill: transparent; -fx-stroke: -nf-muted; -fx-stroke-width: 2; -fx-stroke-line-join: round;");
+        body.setStyle("-fx-fill: transparent; -fx-stroke: -nf-color-text-secondary; -fx-stroke-width: 2; -fx-stroke-line-join: round;");
         SVGPath wheels = new SVGPath();
         wheels.setContent("M62 72 A14 14 0 1 0 90 72 A14 14 0 1 0 62 72 Z M212 72 A14 14 0 1 0 240 72 A14 14 0 1 0 212 72 Z");
-        wheels.setStyle("-fx-fill: -nf-surface; -fx-stroke: -nf-muted; -fx-stroke-width: 2;");
+        wheels.setStyle("-fx-fill: -nf-color-surface; -fx-stroke: -nf-color-text-secondary; -fx-stroke-width: 2;");
         StackPane p = new StackPane(new Group(body, wheels));
         p.setPrefHeight(100);
         return p;

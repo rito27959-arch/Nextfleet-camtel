@@ -1,0 +1,544 @@
+{
+  "$description": "Contrat du design system NexFleet : ce que TOUTE direction artistique doit fournir et respecter. Indépendant des valeurs ; ne pas modifier pour changer de direction.",
+  "jetonsRequis": {
+    "color": [
+      "color.background",
+      "color.surface",
+      "color.surface-elevated",
+      "color.surface-sunken",
+      "color.text.primary",
+      "color.text.secondary",
+      "color.text.tertiary",
+      "color.separator",
+      "color.border.control",
+      "color.focus",
+      "color.action.accent",
+      "color.action.accent-pressed",
+      "color.action.on-accent",
+      "color.action.accent-container",
+      "color.action.on-accent-container",
+      "color.status.success.content",
+      "color.status.success.container",
+      "color.status.success.on-container",
+      "color.status.warning.content",
+      "color.status.warning.container",
+      "color.status.warning.on-container",
+      "color.status.danger.content",
+      "color.status.danger.container",
+      "color.status.danger.on-container",
+      "color.status.info.content",
+      "color.status.info.container",
+      "color.status.info.on-container",
+      "color.inverse.surface",
+      "color.inverse.text",
+      "color.inverse.accent",
+      "color.scrim",
+      "color.shadow",
+      "color.material.glass",
+      "color.map.land",
+      "color.map.water",
+      "color.map.road",
+      "color.map.label",
+      "color.map.route",
+      "color.map.vehicle",
+      "color.map.vehicle-outline",
+      "color.map.geofence",
+      "color.driving.background",
+      "color.driving.text",
+      "color.driving.text-secondary",
+      "color.driving.action",
+      "color.driving.on-action",
+      "color.driving.surface",
+      "color.driving.highlight",
+      "color.driving.on-highlight",
+      "color.driving.map-land",
+      "color.driving.map-route"
+    ],
+    "fontFamily": [
+      "font.family.text",
+      "font.family.display",
+      "font.family.mono"
+    ],
+    "fontWeight": [
+      "font.weight.regular",
+      "font.weight.medium",
+      "font.weight.semibold",
+      "font.weight.bold"
+    ],
+    "typography": [
+      "typography.display-large",
+      "typography.display",
+      "typography.headline",
+      "typography.title-large",
+      "typography.title",
+      "typography.body-large",
+      "typography.body",
+      "typography.label",
+      "typography.caption",
+      "typography.numeric",
+      "typography.plate",
+      "typography.driving"
+    ],
+    "dimension": [
+      "space.0",
+      "space.1",
+      "space.2",
+      "space.3",
+      "space.4",
+      "space.6",
+      "space.8",
+      "radius.none",
+      "radius.sm",
+      "radius.md",
+      "radius.lg",
+      "radius.xl",
+      "radius.xxl",
+      "radius.full",
+      "size.target.standard",
+      "size.target.field",
+      "size.target.driving",
+      "size.icon.md",
+      "size.border.hairline",
+      "size.border.focus",
+      "material.glass.blur"
+    ],
+    "shadow": [
+      "elevation.0",
+      "elevation.1",
+      "elevation.2",
+      "elevation.3"
+    ],
+    "number": [
+      "material.glass.opacity",
+      "motion.spring.standard.damping-ratio",
+      "motion.spring.standard.stiffness"
+    ],
+    "duration": [
+      "motion.duration.instant",
+      "motion.duration.short",
+      "motion.duration.medium",
+      "motion.duration.long"
+    ],
+    "cubicBezier": [
+      "motion.easing.standard",
+      "motion.easing.decelerate",
+      "motion.easing.accelerate",
+      "motion.easing.emphasized"
+    ]
+  },
+  "seuils": {
+    "texte": 4.5,
+    "grandTexte": 3.0,
+    "interface": 3.0,
+    "pleinSoleil": 7.0,
+    "daltonisme": {
+      "deltaE2000Min": 10,
+      "rapportLuminanceMin": 1.5,
+      "regle": "deux couleurs d'un même groupe restent distinctes si ΔE2000 ≥ deltaE2000Min OU rapport de luminance ≥ rapportLuminanceMin, après simulation"
+    },
+    "cibles": {
+      "size.target.standard": 48,
+      "size.target.field": 56,
+      "size.target.driving": 76
+    },
+    "typographie": {
+      "tailleMinPx": 12,
+      "tailleConduiteMinPx": 24,
+      "interligneMin": 1.1,
+      "interligneMax": 1.8,
+      "interligneCorpsMin": 1.4
+    },
+    "baseEspacement": 4,
+    "opaciteVerreMin": 0.6
+  },
+  "echelleTypographique": [
+    "typography.display-large",
+    "typography.display",
+    "typography.headline",
+    "typography.title-large",
+    "typography.title",
+    "typography.body-large",
+    "typography.body",
+    "typography.label",
+    "typography.caption"
+  ],
+  "stylesCorps": [
+    "typography.body-large",
+    "typography.body"
+  ],
+  "statuts": [
+    "success",
+    "warning",
+    "danger",
+    "info"
+  ],
+  "paires": [
+    {
+      "texte": "color.text.primary",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated",
+        "color.surface-sunken"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.text.secondary",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated",
+        "color.surface-sunken"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.text.tertiary",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.action.accent",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "texte",
+      "note": "accent utilisé comme texte de lien"
+    },
+    {
+      "texte": "color.action.on-accent",
+      "fonds": [
+        "color.action.accent",
+        "color.action.accent-pressed"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.action.on-accent-container",
+      "fonds": [
+        "color.action.accent-container"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.inverse.text",
+      "fonds": [
+        "color.inverse.surface"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.inverse.accent",
+      "fonds": [
+        "color.inverse.surface"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.success.content",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.warning.content",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.danger.content",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.info.content",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.success.on-container",
+      "fonds": [
+        "color.status.success.container"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.warning.on-container",
+      "fonds": [
+        "color.status.warning.container"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.danger.on-container",
+      "fonds": [
+        "color.status.danger.container"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.info.on-container",
+      "fonds": [
+        "color.status.info.container"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.status.success.content",
+      "fonds": [
+        "color.status.success.container"
+      ],
+      "niveau": "interface",
+      "note": "forme du statut dessinée dans la puce"
+    },
+    {
+      "texte": "color.status.warning.content",
+      "fonds": [
+        "color.status.warning.container"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.status.danger.content",
+      "fonds": [
+        "color.status.danger.container"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.status.info.content",
+      "fonds": [
+        "color.status.info.container"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.border.control",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "interface",
+      "note": "contour des champs (WCAG 1.4.11)"
+    },
+    {
+      "texte": "color.focus",
+      "fonds": [
+        "color.background",
+        "color.surface",
+        "color.surface-elevated"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.action.accent",
+      "fonds": [
+        "color.background",
+        "color.surface"
+      ],
+      "niveau": "interface",
+      "note": "bouton plein distinguable du fond"
+    },
+    {
+      "texte": "color.text.primary",
+      "fonds": [
+        "color.material.glass"
+      ],
+      "niveau": "texte",
+      "verre": {
+        "opacite": "material.glass.opacity",
+        "dessous": [
+          "color.background",
+          "color.map.land",
+          "color.map.water",
+          "color.map.road",
+          "color.map.route",
+          "color.map.geofence"
+        ]
+      },
+      "note": "pire cas du verre posé sur la carte"
+    },
+    {
+      "texte": "color.text.secondary",
+      "fonds": [
+        "color.material.glass"
+      ],
+      "niveau": "texte",
+      "verre": {
+        "opacite": "material.glass.opacity",
+        "dessous": [
+          "color.background",
+          "color.map.land",
+          "color.map.water",
+          "color.map.road",
+          "color.map.route",
+          "color.map.geofence"
+        ]
+      }
+    },
+    {
+      "texte": "color.map.route",
+      "fonds": [
+        "color.map.land",
+        "color.map.road",
+        "color.map.water"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.map.geofence",
+      "fonds": [
+        "color.map.land",
+        "color.map.road"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.map.vehicle",
+      "fonds": [
+        "color.map.land",
+        "color.map.road",
+        "color.map.water"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.map.vehicle-outline",
+      "fonds": [
+        "color.map.vehicle"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.map.label",
+      "fonds": [
+        "color.map.land",
+        "color.map.road"
+      ],
+      "niveau": "texte"
+    },
+    {
+      "texte": "color.driving.text",
+      "fonds": [
+        "color.driving.background",
+        "color.driving.surface"
+      ],
+      "niveau": "pleinSoleil"
+    },
+    {
+      "texte": "color.driving.text-secondary",
+      "fonds": [
+        "color.driving.background",
+        "color.driving.surface"
+      ],
+      "niveau": "pleinSoleil"
+    },
+    {
+      "texte": "color.driving.on-action",
+      "fonds": [
+        "color.driving.action"
+      ],
+      "niveau": "pleinSoleil"
+    },
+    {
+      "texte": "color.driving.on-highlight",
+      "fonds": [
+        "color.driving.highlight"
+      ],
+      "niveau": "pleinSoleil",
+      "note": "instruction de conduite"
+    },
+    {
+      "texte": "color.driving.action",
+      "fonds": [
+        "color.driving.background",
+        "color.driving.surface"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.driving.highlight",
+      "fonds": [
+        "color.driving.background"
+      ],
+      "niveau": "interface"
+    },
+    {
+      "texte": "color.driving.map-route",
+      "fonds": [
+        "color.driving.map-land"
+      ],
+      "niveau": "interface"
+    }
+  ],
+  "groupesDaltonisme": [
+    {
+      "nom": "statuts — contenu (icône, texte)",
+      "couleurs": [
+        "color.status.success.content",
+        "color.status.warning.content",
+        "color.status.danger.content",
+        "color.status.info.content"
+      ]
+    },
+    {
+      "nom": "statuts — conteneurs (puces)",
+      "couleurs": [
+        "color.status.success.container",
+        "color.status.warning.container",
+        "color.status.danger.container",
+        "color.status.info.container"
+      ]
+    },
+    {
+      "nom": "carte — éléments tracés",
+      "couleurs": [
+        "color.map.route",
+        "color.map.geofence",
+        "color.map.vehicle"
+      ]
+    },
+    {
+      "nom": "conduite — surfaces d'action",
+      "couleurs": [
+        "color.driving.action",
+        "color.driving.highlight",
+        "color.driving.background"
+      ]
+    }
+  ],
+  "simulations": [
+    "deuteranopie",
+    "protanopie",
+    "tritanopie"
+  ],
+  "reglesImplicites": {
+    "$description": "Règles appliquées à TOUS les jetons de la direction, y compris ceux qu'elle ajoute hors contrat.",
+    "surCouleur": "tout jeton « …on-X » est lu sur son frère « …X » : ≥ texte (4,5:1), ≥ pleinSoleil (7:1) sous color.driving",
+    "aplat": "un jeton marqué $extensions.cm.camtel.nexfleet.usage = \"aplat\" ne porte jamais de texte : interdit comme premier plan dans les paires, et jamais utilisé comme couleur de texte dans les sorties générées ; il doit avoir un frère on-X lisible",
+    "polices": "si une famille déclare des fichiers (faces), chaque graisse utilisée par un style typographique doit avoir sa face embarquée et le fichier doit exister"
+  }
+}
