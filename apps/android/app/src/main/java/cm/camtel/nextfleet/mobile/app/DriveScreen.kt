@@ -70,26 +70,28 @@ import kotlin.math.sqrt
  * Les positions viennent UNIQUEMENT du service de mission (TrackingBus) : hors mission, rien n'est lu ni affiché.
  */
 @Composable
-fun DriveScreen(flow: MissionFlow, demo: Boolean, onExit: () -> Unit) {
+fun DriveScreen(flow: MissionFlow, demo: Boolean, onExit: () -> Unit, onProblem: (String?) -> Unit = {}) {
     val ctx = LocalContext.current
     val state = remember(flow.reloads) { TrackingState.of(ctx) }
     val active = state.active() || demo
     CompositionLocalProvider(LocalDriving provides true) {
         SystemBars(lightIcons = true)
         Box(Modifier.fillMaxSize().background(Nf.colors.drivingBackground)) {
-            if (!active) Locked(flow, onExit) else ActiveDrive(flow, state, demo, onExit)
+            if (!active) Locked(flow, onExit) else ActiveDrive(flow, state, demo, onExit, onProblem)
         }
     }
 }
 
 @Composable
-private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, onExit: () -> Unit) {
+private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, onExit: () -> Unit, onProblem: (String?) -> Unit) {
     val ctx = LocalContext.current
     val c = Nf.colors
     val trail = remember { mutableStateListOf<DoubleArray>() }
     var speed by remember { mutableFloatStateOf(0f) }
     var bearing by remember { mutableFloatStateOf(0f) }
     var accuracy by remember { mutableDoubleStateOf(99.0) }
+    // distance filtrée : premier point et sauts impossibles ignorés (TripMeter)
+    val meter = remember { TripMeter() }
     var distance by remember { mutableDoubleStateOf(0.0) }
     var lastFix by remember { mutableLongStateOf(0L) }
     var points by remember { mutableIntStateOf(TrackingBus.last().points) }
@@ -97,8 +99,11 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var bon by remember { mutableStateOf<Models.FuelOrder?>(null) }
     val onFix: (Double, Double, Double?, Double?, Double, Long) -> Unit = { lat, lon, mps, brg, acc, t ->
-        trail.lastOrNull()?.let { distance += haversine(it[0], it[1], lat, lon) }
-        trail.add(doubleArrayOf(lat, lon))
+        val kept = meter.add(lat, lon, acc, t)
+        distance = meter.meters
+        // un saut (position aberrante) remet le tracé à zéro : jamais de trait traversant le pays
+        if (!kept && trail.isNotEmpty() && acc <= 50) trail.clear()
+        if (acc <= 50) trail.add(doubleArrayOf(lat, lon))
         if (trail.size > 400) trail.removeAt(0)
         speed = ((mps ?: 0.0) * 3.6).toFloat()
         if (brg != null) bearing = brg.toFloat()
@@ -130,13 +135,11 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
         }
     }
     val fresh = now - lastFix < 15_000
-    val destination = mission?.destination ?: state.reference() ?: "destination"
+    val destination = mission?.destination ?: "Mission en cours"
     val started = state.startedAt()?.toEpochMilli() ?: mission?.startedAt?.toEpochMilli()
     val secs = if (started == null) 0 else ((now - started) / 1000).coerceAtLeast(0)
     val activity = androidx.activity.compose.LocalActivity.current
 
-    var maxSpeed by remember { mutableFloatStateOf(0f) }
-    if (speed > maxSpeed) maxSpeed = speed
     val bat = remember(now / 60_000) { battery(ctx) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = Space.s4, vertical = Space.s2),
         verticalArrangement = Arrangement.spacedBy(Space.s3)) {
@@ -153,10 +156,10 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
             else if (demo && !state.active()) OutlineChip("Démo")
         }
         // 2. la seule surface citron : le cap réel du véhicule et la destination de la mission
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.xl)).background(c.drivingHighlight).padding(Space.s4)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.xl)).background(c.drivingHighlight).padding(Space.s3)
             .semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
-            Box(Modifier.size(Target.driving).clip(RoundedCornerShape(Radius.lg)).background(c.drivingOnHighlight), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(Target.field).clip(RoundedCornerShape(Radius.lg)).background(c.drivingOnHighlight), contentAlignment = Alignment.Center) {
                 // flèche orientée selon le cap GPS (nord en haut)
                 Arrow(c.drivingHighlight, Modifier.size(IconSize.xl + Space.s2), angle = bearing - 90f)
             }
@@ -178,12 +181,11 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
             Spacer(Modifier.width(Space.s2))
             Text("km/h", style = NfDrivingText, color = c.drivingTextSecondary, modifier = Modifier.padding(bottom = Space.s4))
             Spacer(Modifier.weight(1f))
-            Text("max ${maxSpeed.toInt()}", style = NfDrivingText, color = c.drivingTextSecondary, modifier = Modifier.padding(bottom = Space.s4))
-        }
-        // 5. les chiffres utiles (libellés ≥ 24 sp : deux tuiles ; la batterie faible passe en pastille d'état)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-            DriveStat(String.format(Locale.FRANCE, "%.1f", distance / 1000), "km", "parcourus", Modifier.weight(1f))
-            DriveStat("%d:%02d".format(secs / 3600, (secs / 60) % 60), "", "en route", Modifier.weight(1f))
+            // les deux chiffres utiles, à droite de la vitesse : la carte garde la hauteur libre
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = Space.s3)) {
+                Text(String.format(Locale.FRANCE, "%.1f km", distance / 1000), style = Nf.type.titleLarge, color = c.drivingText, maxLines = 1)
+                Text(durationLabel(secs), style = Nf.type.titleLarge, color = c.drivingTextSecondary, maxLines = 1)
+            }
         }
         // 6. bon carburant actif (rose, le ticket du conducteur)
         bon?.let { b ->
@@ -198,11 +200,13 @@ private fun ActiveDrive(flow: MissionFlow, state: TrackingState, demo: Boolean, 
         // 7. actions de 76 dp
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s3), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(Target.driving).clip(CircleShape).background(c.expressiveRose)
-                .pressable({ activity?.let { a -> a.startActivity(FieldActivity.open(a, FieldActivity.WORK)) } }, label = "Signaler un problème")
+                .pressable({ onProblem(mission?.registration) }, label = "Signaler un problème")
                 .semantics { contentDescription = "Signaler un problème" }, contentAlignment = Alignment.Center) {
                 Text("!", style = Nf.type.titleLarge, color = c.expressiveOnRose)
             }
-            PillButton("Arrivé à $destination", Modifier.weight(1f), kind = PillKind.ACTION, height = Target.driving, trailingArrow = true,
+            // libellé court, toujours complet ; la destination est dite par TalkBack et visible dans la surface citron
+            PillButton("Arrivé", Modifier.weight(1f).semantics { contentDescription = "Arrivé à $destination : terminer la mission" },
+                kind = PillKind.ACTION, height = Target.driving, trailingArrow = true,
                 enabled = mission != null || demo, style = NfDrivingText) {
                 mission?.let { flow.requestFinish(it, fromDrive = true) }
             }
@@ -221,18 +225,6 @@ private fun OutlineChip(text: String) {
 private fun cardinal(b: Float): String {
     val names = listOf("nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest")
     return names[(((b % 360 + 360) % 360 + 22.5f) / 45f).toInt() % 8]
-}
-
-@Composable
-private fun DriveStat(value: String, unit: String, label: String, modifier: Modifier = Modifier) {
-    val c = Nf.colors
-    Column(modifier.clip(RoundedCornerShape(Radius.lg)).background(c.drivingSurface).padding(horizontal = Space.s3, vertical = Space.s3)) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, style = Nf.type.titleLarge, color = c.drivingText, maxLines = 1)
-            if (unit.isNotEmpty()) Text(" $unit", style = NfDrivingText, color = c.drivingText, maxLines = 1)
-        }
-        Text(label, style = NfDrivingText, color = c.drivingTextSecondary, maxLines = 1)
-    }
 }
 
 /** Hors mission : GPS éteint, rien n'est lu. */
@@ -275,10 +267,3 @@ private fun battery(ctx: android.content.Context): Int {
     return bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
 }
 
-private fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-    val r = 6_371_000.0
-    val dLat = (lat2 - lat1) * PI / 180
-    val dLon = (lon2 - lon1) * PI / 180
-    val a = sin(dLat / 2) * sin(dLat / 2) + cos(lat1 * PI / 180) * cos(lat2 * PI / 180) * sin(dLon / 2) * sin(dLon / 2)
-    return 2 * r * asin(sqrt(a))
-}

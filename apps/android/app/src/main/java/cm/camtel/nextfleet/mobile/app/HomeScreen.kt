@@ -109,7 +109,10 @@ fun barClearance(): Dp = Space.s6
 fun HomeScreen(
     session: Session, tab: Tab, onTab: (Tab) -> Unit, openThread: String?, onOpenThread: (String?) -> Unit,
     onLogout: () -> Unit, onReplayOnboarding: () -> Unit, demoDrive: Boolean, autoStart: Boolean = false, initialFuel: FuelMode? = null,
+    initialSheet: Sheet? = null,
 ) {
+    // fonctions de terrain (vidange, sinistre, amendes, réservation, panne, atelier) : feuille plein écran
+    var sheet by remember { mutableStateOf<Pair<Sheet, String?>?>(initialSheet?.let { it to null }) }
     val ctx = LocalContext.current
     val c = Nf.colors
     val flow = rememberMissionFlow(session, autoStart)
@@ -147,11 +150,13 @@ fun HomeScreen(
                     if (motion) fadeIn(NfMotion.fade()) togetherWith fadeOut(NfMotion.fade()) else fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap())
                 }, label = "onglet") { t ->
                     when (t) {
-                        Tab.HOME -> if (session.isManager()) ManagerHome(session, flow, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) })
+                        Tab.HOME -> if (session.isManager()) ManagerHome(session, flow, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) },
+                            onSheet = { sheet = it to null })
                             else DriverHome(session, flow, onDrive = { onTab(Tab.DRIVE) }, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) },
-                                onFuel = { m, reg -> fuel = m to reg }, onTicket = { ticket = it }, onMissions = { onTab(Tab.MISSIONS) })
+                                onFuel = { m, reg -> fuel = m to reg }, onTicket = { ticket = it }, onMissions = { onTab(Tab.MISSIONS) },
+                                onSheet = { sh, reg -> sheet = sh to reg })
                         Tab.MISSIONS -> MissionsScreen(session, flow, onDrive = { onTab(Tab.DRIVE) }, onThread = { onOpenThread(it); onTab(Tab.MESSAGES) })
-                        Tab.DRIVE -> DriveScreen(flow, demoDrive, onExit = { onTab(Tab.HOME) })
+                        Tab.DRIVE -> DriveScreen(flow, demoDrive, onExit = { onTab(Tab.HOME) }, onProblem = { reg -> sheet = Sheet.PANNE to reg })
                         Tab.MESSAGES -> MessagesScreen(openThread, onOpenThread, onHome = { onTab(Tab.HOME) })
                         Tab.ASSISTANT -> AssistantScreen()
                         Tab.PROFILE -> ProfileScreen(session, onLogout, onReplayOnboarding)
@@ -176,6 +181,12 @@ fun HomeScreen(
         }
         departing?.let { d -> DepartureTransition(d) { departing = null; onTab(Tab.DRIVE) } }
         flow.loop?.let { l -> BackHandler { flow.loop = null }; MissionLoopScreen(l) { flow.loop = null } }
+        AnimatedVisibility(sheet != null,
+            enter = slideInVertically(NfMotion.standard()) { it } + fadeIn(NfMotion.fade()),
+            exit = slideOutVertically(NfMotion.standard()) { it } + fadeOut(NfMotion.fade())) {
+            val sh = sheet
+            if (sh != null) FieldSheet(sh.first, session, sh.second ?: flow.today?.registration) { msg -> sheet = null; if (msg != null) done = msg }
+        }
         AnimatedVisibility(fuel != null,
             enter = slideInVertically(NfMotion.standard()) { it } + fadeIn(NfMotion.fade()),
             exit = slideOutVertically(NfMotion.standard()) { it } + fadeOut(NfMotion.fade())) {

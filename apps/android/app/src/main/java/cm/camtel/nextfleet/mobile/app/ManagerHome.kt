@@ -70,7 +70,7 @@ private sealed interface ToValidate {
  * (la seule surface citron), puis la vue flotte — carte et liste des véhicules en mission, mise à jour toutes les 10 s.
  */
 @Composable
-fun ManagerHome(session: Session, flow: MissionFlow, onThread: (String) -> Unit) {
+fun ManagerHome(session: Session, flow: MissionFlow, onThread: (String) -> Unit, onSheet: (Sheet) -> Unit = {}) {
     val c = Nf.colors
     val scope = rememberCoroutineScope()
     var fleet by remember { mutableStateOf<List<Models.VehicleLive>?>(null) }
@@ -132,6 +132,19 @@ fun ManagerHome(session: Session, flow: MissionFlow, onThread: (String) -> Unit)
         if (pending.isEmpty()) item { NoticeCard(Statut.CONFORME, "Rien à valider", "Les bons soumis et les missions en brouillon de votre périmètre apparaissent ici.") }
         items(pending, key = { it.key }) { p -> PendingCard(p) { confirm = p } }
 
+        // parc : vidanges et papiers, sinistres, amendes, réservations (selon les droits)
+        val sheets = session.sheets()
+        if (sheets.isNotEmpty()) {
+            item { SectionTitle("Parc") }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+                    if (Sheet.VEHICULE in sheets) ShortcutRow(FxIcons.gear, "Vidanges et entretiens", "Véhicule par véhicule, échéances et papiers") { onSheet(Sheet.VEHICULE) }
+                    if (Sheet.SINISTRE in sheets) ShortcutRow(FxIcons.bell, "Sinistres", "Déclarés dans le périmètre") { onSheet(Sheet.SINISTRE) }
+                    if (Sheet.AMENDES in sheets) ShortcutRow(FxIcons.papers, "Amendes", "Contraventions du parc") { onSheet(Sheet.AMENDES) }
+                    if (Sheet.RESERVATION in sheets) ShortcutRow(FxIcons.calendar, "Réserver un véhicule", "Pour un déplacement hors mission") { onSheet(Sheet.RESERVATION) }
+                }
+            }
+        }
         if (canFleet) {
             item { SectionTitle("Vue flotte", trailing = if (fleet != null) "mise à jour toutes les 10 s" else null) }
             item {

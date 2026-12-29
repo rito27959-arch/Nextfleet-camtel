@@ -29,11 +29,16 @@ public final class Crypto {
     private Crypto() { }
 
     public static Box keystore() {
+        return keystore(ALIAS);
+    }
+
+    /** Boîte AES-256-GCM sur une clé Keystore dédiée [alias] (non exportable, une clé par usage). */
+    public static Box keystore(String alias) {
         return new Box() {
             @Override
             public byte[] seal(byte[] plain) throws GeneralSecurityException {
                 Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-                c.init(Cipher.ENCRYPT_MODE, key());
+                c.init(Cipher.ENCRYPT_MODE, key(alias));
                 byte[] iv = c.getIV();
                 byte[] ct = c.doFinal(plain);
                 return ByteBuffer.allocate(iv.length + ct.length).put(iv).put(ct).array();
@@ -42,13 +47,13 @@ public final class Crypto {
             @Override
             public byte[] open(byte[] sealed) throws GeneralSecurityException {
                 Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-                c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, sealed, 0, 12));
+                c.init(Cipher.DECRYPT_MODE, key(alias), new GCMParameterSpec(128, sealed, 0, 12));
                 return c.doFinal(sealed, 12, sealed.length - 12);
             }
         };
     }
 
-    private static synchronized SecretKey key() throws GeneralSecurityException {
+    private static synchronized SecretKey key(String ALIAS) throws GeneralSecurityException {
         try {
             KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
             ks.load(null);

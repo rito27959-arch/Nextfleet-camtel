@@ -86,7 +86,7 @@ fun GpsChip(flow: MissionFlow, modifier: Modifier = Modifier) {
  */
 @Composable
 fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThread: (String) -> Unit, onFuel: (FuelMode, String?) -> Unit,
-               onTicket: (Models.FuelOrder) -> Unit = {}, onMissions: () -> Unit = {}) {
+               onTicket: (Models.FuelOrder) -> Unit = {}, onMissions: () -> Unit = {}, onSheet: (Sheet, String?) -> Unit = { _, _ -> }) {
     val c = Nf.colors
     val activity = androidx.activity.compose.LocalActivity.current
     // positions en attente d'envoi (service de mission) : état « synchro en attente »
@@ -210,7 +210,13 @@ fun DriverHome(session: Session, flow: MissionFlow, onDrive: () -> Unit, onThrea
             Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
                 if (session.can(Permission.FUEL_FILL_CREATE)) ShortcutRow(FxIcons.fuel, "Saisir un plein", "Compteur, litres et photo du reçu") { onFuel(FuelMode.FILL, registration) }
                 if (session.can(Permission.FUEL_ORDER_CREATE)) ShortcutRow(FxIcons.ticket, "Demander un bon carburant", "Soumis à validation") { onFuel(FuelMode.ORDER, registration) }
-                if (canCheck) ShortcutRow(FxIcons.repair, "Signaler une panne", "Transmis à l'atelier") { activity?.let { a -> a.startActivity(FieldActivity.open(a, FieldActivity.WORK)) } }
+                val sheets = session.sheets()
+                if (Sheet.ATELIER in sheets) ShortcutRow(FxIcons.missions, "Mes interventions", "Qualifier, démarrer, clôturer") { onSheet(Sheet.ATELIER, registration) }
+                if (Sheet.VEHICULE in sheets) ShortcutRow(FxIcons.gear, "Vidange et entretien", "Prochaine vidange, échéances, papiers") { onSheet(Sheet.VEHICULE, registration) }
+                if (Sheet.PANNE in sheets) ShortcutRow(FxIcons.repair, "Signaler une panne", "Transmis à l'atelier") { onSheet(Sheet.PANNE, registration) }
+                if (Sheet.SINISTRE in sheets) ShortcutRow(FxIcons.bell, "Déclarer un sinistre", "Accident, dommage, vol — avec photos") { onSheet(Sheet.SINISTRE, registration) }
+                if (Sheet.RESERVATION in sheets) ShortcutRow(FxIcons.calendar, "Réserver un véhicule", "Déplacement hors mission") { onSheet(Sheet.RESERVATION, registration) }
+                if (Sheet.AMENDES in sheets) ShortcutRow(FxIcons.papers, "Mes amendes", "Contraventions qui vous sont attribuées") { onSheet(Sheet.AMENDES, registration) }
                 if (canCheck && (!drives || active != null)) ShortcutRow(FxIcons.check, "Contrôle du véhicule", "Avant chaque départ") {
                     activity?.let { a -> a.startActivity(FieldActivity.open(a, FieldActivity.CHECK)) }
                 }

@@ -81,6 +81,22 @@ public final class DemoRepository implements Repository {
         session = null;
     }
 
+    /** Session de démonstration courante (règles d'accès des fonctions de terrain fictives). */
+    public Session current() {
+        return session;
+    }
+
+    /** Démonstration : la session restaurée est reprise si le compte fictif existe toujours. */
+    @Override
+    public void restore(Session s) {
+        if (s != null && ACCOUNTS.containsKey(s.login)) session = s;
+    }
+
+    @Override
+    public Session me() {
+        return require();
+    }
+
     private Session require() {
         Session s = session;
         if (s == null) throw new RepositoryException(RepositoryException.Kind.UNAUTHORIZED, "Session expirée. Reconnectez-vous.");

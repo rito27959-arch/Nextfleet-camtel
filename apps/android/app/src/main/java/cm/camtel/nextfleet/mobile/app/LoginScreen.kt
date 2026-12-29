@@ -52,10 +52,10 @@ import kotlinx.coroutines.withContext
  * fictives) apparaît après sept touches sur la pastille NexFleet, comme dans l'ancienne application.
  */
 @Composable
-fun LoginScreen(initialDemo: Boolean = false, onLogged: (Session) -> Unit) {
+fun LoginScreen(initialDemo: Boolean = false, initialLogin: String = "", notice: String? = null, onLogged: (Session) -> Unit) {
     val ctx = LocalContext.current
     val c = Nf.colors
-    var login by remember { mutableStateOf("") }
+    var login by remember { mutableStateOf(initialLogin) }
     var password by remember { mutableStateOf("") }
     var server by remember { mutableStateOf(ServerConfig.url(ctx)) }
     var demo by remember { mutableStateOf(initialDemo) }
@@ -102,6 +102,15 @@ fun LoginScreen(initialDemo: Boolean = false, onLogged: (Session) -> Unit) {
             Spacer(Modifier.height(Space.s10))
             Text("Bonjour.", style = Nf.type.display, color = c.textPrimary)
             Text("Missions, carburant, messages et suivi du parc CAMTEL.", style = Nf.type.bodyLarge, color = c.textSecondary)
+            if (notice != null) {
+                Spacer(Modifier.height(Space.s5))
+                // motif du retour à la connexion (session expirée, mot de passe changé) : information, pas une erreur
+                Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.lg)).background(c.statusInfoContainer)
+                    .padding(Space.s4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+                    StatusShape(Statut.INFO, c.statusInfoOnContainer)
+                    Text(notice, style = Nf.type.label, color = c.statusInfoOnContainer)
+                }
+            }
             Spacer(Modifier.height(Space.s8))
             Column(Modifier.graphicsLayer { translationX = shake.value }, verticalArrangement = Arrangement.spacedBy(Space.s4)) {
                 if (unlocked) {

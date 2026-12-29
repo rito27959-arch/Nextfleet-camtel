@@ -575,18 +575,10 @@ fun CamtelLogo(size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Monogramme NexFleet « NF » en Bricolage condensé, sur tuile indigo à coin asymétrique (remplace l'ancien emblème
- * en X, qui se lisait « fermer »).
- */
+/** Marque NexFleet : le glyphe « N-trajet » sur sa tuile indigo, identique à l'icône du lanceur (IntroKit). */
 @Composable
 fun AppGlyph(size: Dp, modifier: Modifier = Modifier) {
-    val c = Nf.colors
-    Box(modifier.size(size).clip(RoundedCornerShape(topStart = size * 0.3f, topEnd = size * 0.3f, bottomStart = size * 0.3f, bottomEnd = size * 0.5f))
-        .background(c.expressiveIndigo), contentAlignment = Alignment.Center) {
-        Text("NF", style = if (size >= Target.field) Nf.type.titleLarge else Nf.type.title.copy(fontFamily = Nf.type.titleLarge.fontFamily),
-            color = c.expressiveOnIndigo)
-    }
+    IntroIcon(size, modifier.semantics { contentDescription = "NexFleet" })
 }
 
 /** Trajectoire pointillée (le seul motif de la marque) : pointillée hors mission, pleine pendant la mission. */

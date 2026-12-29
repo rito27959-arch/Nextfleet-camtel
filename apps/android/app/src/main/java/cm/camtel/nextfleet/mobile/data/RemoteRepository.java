@@ -68,6 +68,65 @@ public final class RemoteRepository implements Repository {
         }
     }
 
+    /**
+     * Appel JSON authentifié pour les fonctions de terrain (OpsApi) : mêmes règles que les autres lectures (cache local
+     * des GET, hors ligne signalé). [ifMatch] : version attendue (verrou optimiste des transitions d'intervention).
+     */
+    public String api(String method, String path, String json, String ifMatch) {
+        if (ifMatch != null) extraHeader.set(new String[]{"If-Match", "\"" + ifMatch + "\""});
+        try {
+            return call(method, path, json, token());
+        } finally {
+            if (ifMatch != null) extraHeader.remove();
+        }
+    }
+
+    @Override
+    public void restore(Session s) {
+        session = s;
+    }
+
+    @Override
+    public Session me() {
+        Session s = session;
+        if (s == null) throw new RepositoryException(RepositoryException.Kind.UNAUTHORIZED, "Session expirée, reconnectez-vous.");
+        try {
+            // jamais servi par le stockage local : seule une vraie réponse du serveur revalide la session
+            JSONObject u = new JSONObject(callNoCache("GET", "/api/v1/me", s.token));
+            List<String> roles = new ArrayList<>();
+            JSONArray ra = u.optJSONArray("roles");
+            if (ra != null) for (int i = 0; i < ra.length(); i++) roles.add(ra.getJSONObject(i).getString("role"));
+            Session fresh = new Session(s.token, u.optString("login", s.login), u.optString("displayName", s.displayName),
+                    roles.isEmpty() ? s.roles : roles, false);
+            fresh.mustChangePassword = u.optBoolean("mustChangePassword", false);
+            session = fresh;
+            return fresh;
+        } catch (JSONException e) {
+            throw unreadable();
+        }
+    }
+
+    /** Appel sans le stockage local (ni lecture ni écriture), pour la revalidation. */
+    private String callNoCache(String method, String path, String bearer) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(apiUrl + path).openConnection();
+            c.setRequestMethod(method);
+            c.setConnectTimeout(8_000);
+            c.setReadTimeout(15_000);
+            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("Authorization", "Bearer " + bearer);
+            int code = c.getResponseCode();
+            String text = read(code >= 400 ? c.getErrorStream() : c.getInputStream());
+            if (code >= 200 && code < 300) return text;
+            throw error(code, text);
+        } catch (IOException e) {
+            throw new RepositoryException(RepositoryException.Kind.NETWORK, "Serveur injoignable.");
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     @Override
     public void logout() {
         Session s = session;

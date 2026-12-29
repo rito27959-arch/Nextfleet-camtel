@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.Modifier
 import cm.camtel.nextfleet.designsystem.Nf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -150,8 +154,9 @@ class CapturesTest(private val theme: String) {
         val t0 = System.currentTimeMillis()
         for (k in 0..40) {
             val f = k / 40.0
+            // positions cohérentes avec la vitesse (≈ 18 m/s) : 445 m toutes les 25 s ; le compteur filtre les sauts
             FixesForCapture.post(3.8667 + 0.16 * f + 0.004 * Math.sin(k / 5.0), 11.5167 - 0.012 * f + 0.006 * Math.cos(k / 7.0),
-                17.8, 350.0, t0 + k * 700L)
+                17.8, 350.0, t0 + k * 25_000L)
         }
     }
 
@@ -317,6 +322,78 @@ class CapturesTest(private val theme: String) {
         // l'auditeur n'a pas la messagerie : refus RÉEL du dépôt de démonstration
         val s = login("auditeur")
         shot("12h-etat-acces-refuse") { withBar(s, Tab.HOME) { MessagesScreen(null, {}) } }
+    }
+
+    // ------------------------------------------------------------------ fonctions de terrain (vidange, sinistre…)
+
+    @Test fun vehiculeEtVidange() {
+        val s = login("conducteur")
+        shot("13a-vehicule-vidange") { VehicleSheet(s, "CE 7302 RT", {}) }
+    }
+
+    @Test fun declarerVidange() {
+        val s = login("maintenance")
+        shot("13b-declarer-vidange") { OilChangeSheet(s, "LT 5520 CE", {}, mapOf("km" to "88 412", "litres" to "5", "cost" to "39 000", "garage" to "Garage central")) }
+    }
+
+    @Test fun sinistres() {
+        val s = login("conducteur")
+        shot("13c-sinistres") { IncidentSheet(s, "CE 7302 RT", {}) }
+    }
+
+    @Test fun declarerSinistre() {
+        val s = login("conducteur")
+        shot("13d-declarer-sinistre") {
+            IncidentSheet(s, "CE 7302 RT", {}, mapOf("place" to "Carrefour Warda, Yaoundé", "description" to "Rétroviseur gauche arraché par un taxi en stationnement.",
+                "third" to "Taxi LT 2231 AB, assurance Activa", "photos" to "retroviseur.jpg,taxi.jpg"), startWithForm = true)
+        }
+    }
+
+    @Test fun amendes() {
+        val s = login("conducteur")
+        shot("13e-amendes") { FinesSheet(s) {} }
+    }
+
+    @Test fun reservations() {
+        val s = login("conducteur")
+        shot("13f-reservations") { BookingSheet(s, {}) }
+    }
+
+    @Test fun reserver() {
+        val s = login("conducteur")
+        shot("13g-reserver-vehicule") { BookingSheet(s, {}, initialForm = true) }
+    }
+
+    @Test fun demandeIntervention() {
+        val s = login("conducteur")
+        shot("13h-demande-intervention") { WorkRequestSheet(s, "CE 7302 RT", {}, mapOf("category" to "FREINAGE", "title" to "Bruit au freinage, roue avant gauche")) }
+    }
+
+    @Test fun atelierInterventions() {
+        val s = login("maintenance")
+        shot("13i-atelier-interventions") { WorkOrdersSheet(s) {} }
+    }
+
+    @Test fun accueilMaintenance() {
+        val s = login("maintenance")
+        shot("13j-accueil-maintenance") { home(s, Tab.HOME) }
+    }
+
+    @Test fun connexionSessionExpiree() = shot("03c-connexion-session-expiree") {
+        LoginScreen(initialLogin = "felix.kamga", notice = "Session expirée, reconnectez-vous.") {}
+    }
+
+    /** Icône du lanceur (icône adaptative réelle de l'APK) rendue sur le fond, avec le masque rond d'un lanceur. */
+    @Test fun iconeLanceur() = shot("00-icone-lanceur") {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val d = remember { androidx.core.content.ContextCompat.getDrawable(ctx, cm.camtel.nextfleet.mobile.R.mipmap.ic_launcher)!! }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.size(192.dp).clip(androidx.compose.foundation.shape.CircleShape)) {
+                drawIntoCanvas { cv ->
+                    d.setBounds(0, 0, size.width.toInt(), size.height.toInt()); d.draw(cv.nativeCanvas)
+                }
+            }
+        }
     }
 
     @Test fun missionsConducteur() {
