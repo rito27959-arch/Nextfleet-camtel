@@ -85,7 +85,7 @@ final class Motion {
         v.animate().scaleX(1f).scaleY(1f).setDuration(460).setInterpolator(SPRING).start();
     }
 
-    /** Secousse horizontale (saisie refusée), comme un mot de passe erroné sur iOS. */
+    /** Secousse horizontale (saisie refusée). */
     static void shake(View v) {
         if (!enabled()) return;
         float d = Ui.dp(v.getContext(), 9);
@@ -120,7 +120,7 @@ final class Motion {
 
     /**
      * Écran de détail (à appeler dans son onCreate) : arrive depuis la droite pendant que l'écran précédent recule
-     * légèrement, et repart vers la droite à la fermeture (iOS « push »). Android gère lui-même la suppression des
+     * légèrement, et repart vers la droite à la fermeture. Android gère lui-même la suppression des
      * animations quand l'utilisateur l'a demandée.
      */
     static void detailScreen(Activity a) {

@@ -1,0 +1,652 @@
+{
+  "$description": "Illustrations d'états NexFleet (direction 03 · Haute tension). Généré par source/genere.py.",
+  "version": 1,
+  "direction": "haute-tension",
+  "viewBox": [
+    0,
+    0,
+    320,
+    240
+  ],
+  "tailles": {
+    "android_dp": {
+      "min": 160,
+      "conseillee": 240,
+      "max": 320
+    },
+    "bureau_px": {
+      "panneau": 240,
+      "pleine_page": 320
+    }
+  },
+  "roles_couleur": {
+    "socle": {
+      "clair": {
+        "hex": "#F2E8D6",
+        "jeton": "color.surface-sunken"
+      },
+      "sombre": {
+        "hex": "#2D251F",
+        "jeton": "color.surface-elevated"
+      }
+    },
+    "masse": {
+      "clair": {
+        "hex": "#17120E",
+        "jeton": "color.text-primary"
+      },
+      "sombre": {
+        "hex": "#0E0B08",
+        "jeton": "color.surface-sunken"
+      }
+    },
+    "trait": {
+      "clair": {
+        "hex": "#17120E",
+        "jeton": "color.text-primary"
+      },
+      "sombre": {
+        "hex": "#FBF4E8",
+        "jeton": "color.text-primary"
+      }
+    },
+    "blanc": {
+      "clair": {
+        "hex": "#FFFFFF",
+        "jeton": "color.surface"
+      },
+      "sombre": {
+        "hex": "#FBF4E8",
+        "jeton": "color.text-primary"
+      }
+    },
+    "indigo": {
+      "clair": {
+        "hex": "#3A1FD1",
+        "jeton": "color.expressive.indigo"
+      },
+      "sombre": {
+        "hex": "#3A1FD1",
+        "jeton": "color.expressive.indigo"
+      }
+    },
+    "route": {
+      "clair": {
+        "hex": "#3A1FD1",
+        "jeton": "color.action.accent"
+      },
+      "sombre": {
+        "hex": "#A99CFF",
+        "jeton": "color.action.accent"
+      }
+    },
+    "rose": {
+      "clair": {
+        "hex": "#FFB3D9",
+        "jeton": "color.expressive.rose"
+      },
+      "sombre": {
+        "hex": "#FFB3D9",
+        "jeton": "color.expressive.rose"
+      }
+    },
+    "citron": {
+      "clair": {
+        "hex": "#E3FF3B",
+        "jeton": "color.expressive.citron"
+      },
+      "sombre": {
+        "hex": "#E3FF3B",
+        "jeton": "color.expressive.citron"
+      }
+    }
+  },
+  "regles": [
+    "Une illustration = socle crème foncé à coins asymétriques + objet héros indigo/encre + un seul accent (citron OU rose).",
+    "Si l'illustration contient du citron (contient_citron), l'écran n'a pas d'autre surface citron.",
+    "L'action « principale » est la seule pilule mandarine de la vue ; la secondaire est un bouton texte.",
+    "Illustrations décoratives : contentDescription = null (Android), pas de texte accessible (JavaFX). Le titre porte le sens.",
+    "Les variables {…} sont remplacées par l'app ; exemples : {\"heure\": \"16:40\", \"n\": \"3\", \"jour\": \"mardi\", \"requete\": \"CE 7320\", \"code\": \"E-4021\", \"role\": \"Conducteur\"}",
+    "Animations seulement pour hors-ligne et synchro-en-attente ; coupées si « animations réduites », en conduite et hors écran.",
+    "Bureau : hors-ligne et serveur-injoignable ne vident jamais la page. Bandeau color.status.danger.container avec l'illustration à 168 px, texte_bureau et bouton encre « Réessayer », au-dessus des dernières données connues grisées (REVUE §4.5)."
+  ],
+  "illustrations": [
+    {
+      "id": "hors-ligne",
+      "titre": "Pas de réseau ici",
+      "texte": "Vos saisies sont gardées sur le téléphone et partiront toutes seules au retour du réseau. Vous pouvez continuer votre travail.",
+      "texte_bureau": "Pas de connexion depuis {heure}. Vous voyez les dernières données reçues ; tout se remet à jour dès le retour du réseau.",
+      "action": {
+        "libelle": "Réessayer",
+        "role": "principale"
+      },
+      "action_secondaire": null,
+      "variables": [
+        "heure"
+      ],
+      "accent": "citron",
+      "contient_citron": true,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#E3FF3B",
+          "#F2E8D6",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#0E0B08",
+          "#2D251F",
+          "#3A1FD1",
+          "#E3FF3B",
+          "#FBF4E8"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/hors-ligne.svg",
+          "sombre": "svg/sombre/hors-ligne.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_hors_ligne_clair",
+          "anime_clair": "@drawable/nf_illu_hors_ligne_anime_clair",
+          "sombre": "@drawable/nf_illu_hors_ligne_sombre",
+          "anime_sombre": "@drawable/nf_illu_hors_ligne_anime_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/hors-ligne.png",
+              "2x": "bureau/png/clair/hors-ligne@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/hors-ligne.png",
+              "2x": "bureau/png/sombre/hors-ligne@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.HORS_LIGNE"
+        }
+      },
+      "animation": {
+        "cycle_ms": 2400,
+        "intention": "L'antenne cherche le réseau : les ondes pointillées s'allument de l'intérieur vers l'extérieur et la balise citron « respire » sur un ressort. Le pick-up, lui, reste immobile (il est à l'arrêt).",
+        "pistes": [
+          {
+            "cible": "ondes_1",
+            "propriete": "alpha",
+            "detail": "opacité 0,22 → 1 de 100 à 300 ms, retour à 0,22 à 900 ms (easing standard)"
+          },
+          {
+            "cible": "ondes_2",
+            "propriete": "alpha",
+            "detail": "même onde décalée de 220 ms (320 → 520 → 1120 ms)"
+          },
+          {
+            "cible": "balise",
+            "propriete": "echelle",
+            "detail": "échelle 1 → 1,16 par ressort standard (0,8 / 380) à 0 ms, retour à 1 par le même ressort à 500 ms ; pivot au centre de la balise"
+          }
+        ],
+        "android": "@drawable/nf_illu_hors_ligne_anime_{clair|sombre} : AnimatedVectorDrawable, un cycle de 2400 ms qui finit dans son état de départ ; NfIllustration() le relance en boucle.",
+        "javafx": "NfIllustrations.animer(illu, etat) : Timeline INDEFINITE, images clés linéaires toutes les 40 ms échantillonnées depuis la même courbe que l'AVD (ressorts compris).",
+        "echantillonnage_ms": 40,
+        "coupee_si": [
+          "animations réduites",
+          "mode conduite",
+          "état hors écran"
+        ]
+      }
+    },
+    {
+      "id": "serveur-injoignable",
+      "titre": "Le serveur ne répond pas",
+      "texte": "Votre téléphone fonctionne : c’est le serveur NexFleet qui ne répond pas. Vos saisies restent sur l’appareil et nous réessayons automatiquement.",
+      "texte_bureau": "Le serveur NexFleet ne répond pas. Les données affichées sont les dernières reçues ({heure}) et nous réessayons automatiquement.",
+      "action": {
+        "libelle": "Réessayer",
+        "role": "principale"
+      },
+      "action_secondaire": null,
+      "variables": [
+        "heure"
+      ],
+      "accent": "rose",
+      "contient_citron": false,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#F2E8D6",
+          "#FFB3D9",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#0E0B08",
+          "#2D251F",
+          "#3A1FD1",
+          "#FBF4E8",
+          "#FFB3D9"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/serveur-injoignable.svg",
+          "sombre": "svg/sombre/serveur-injoignable.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_serveur_injoignable_clair",
+          "sombre": "@drawable/nf_illu_serveur_injoignable_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/serveur-injoignable.png",
+              "2x": "bureau/png/clair/serveur-injoignable@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/serveur-injoignable.png",
+              "2x": "bureau/png/sombre/serveur-injoignable@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.SERVEUR_INJOIGNABLE"
+        }
+      }
+    },
+    {
+      "id": "synchro-en-attente",
+      "titre": "{n} saisies en attente d’envoi",
+      "texte": "Elles sont bien enregistrées sur ce téléphone et partiront automatiquement dès que le réseau sera stable. Ne désinstallez pas l’application d’ici là.",
+      "texte_bureau": "{n} modifications sont enregistrées sur ce poste et seront envoyées dès que le serveur répondra. Ne fermez pas votre session d’ici là.",
+      "action": {
+        "libelle": "Envoyer maintenant",
+        "role": "principale"
+      },
+      "action_secondaire": {
+        "libelle": "Voir le détail",
+        "role": "texte"
+      },
+      "variables": [
+        "n"
+      ],
+      "accent": "citron",
+      "contient_citron": true,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#E3FF3B",
+          "#F2E8D6",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#0E0B08",
+          "#2D251F",
+          "#3A1FD1",
+          "#E3FF3B",
+          "#FBF4E8"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/synchro-en-attente.svg",
+          "sombre": "svg/sombre/synchro-en-attente.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_synchro_en_attente_clair",
+          "anime_clair": "@drawable/nf_illu_synchro_en_attente_anime_clair",
+          "sombre": "@drawable/nf_illu_synchro_en_attente_sombre",
+          "anime_sombre": "@drawable/nf_illu_synchro_en_attente_anime_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/synchro-en-attente.png",
+              "2x": "bureau/png/clair/synchro-en-attente@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/synchro-en-attente.png",
+              "2x": "bureau/png/sombre/synchro-en-attente@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.SYNCHRO_EN_ATTENTE"
+        }
+      },
+      "animation": {
+        "cycle_ms": 2800,
+        "intention": "Les saisies attendent au chaud : la plus récente (citron) se soulève puis se repose sur un ressort doux, des points remontent vers le nuage, l'aiguille de l'horloge fait un tour.",
+        "pistes": [
+          {
+            "cible": "saisie_1",
+            "propriete": "translationY",
+            "detail": "0 → −7 px par ressort gentle (0,8 / 200) à 0 ms, retour à 0 à 900 ms"
+          },
+          {
+            "cible": "aiguille",
+            "propriete": "rotation",
+            "detail": "un tour (0 → 360°) sur 2800 ms, easing standard, pivot au centre de l'horloge"
+          },
+          {
+            "cible": "flux_1",
+            "propriete": "alpha",
+            "detail": "opacité 0,22 → 1 en 160 ms à partir de 100 ms, retour en 420 ms"
+          },
+          {
+            "cible": "flux_2",
+            "propriete": "alpha",
+            "detail": "opacité 0,22 → 1 en 160 ms à partir de 260 ms, retour en 420 ms"
+          },
+          {
+            "cible": "flux_3",
+            "propriete": "alpha",
+            "detail": "opacité 0,22 → 1 en 160 ms à partir de 420 ms, retour en 420 ms"
+          },
+          {
+            "cible": "flux_4",
+            "propriete": "alpha",
+            "detail": "opacité 0,22 → 1 en 160 ms à partir de 580 ms, retour en 420 ms"
+          },
+          {
+            "cible": "flux_5",
+            "propriete": "alpha",
+            "detail": "opacité 0,22 → 1 en 160 ms à partir de 740 ms, retour en 420 ms"
+          },
+          {
+            "cible": "flux_6",
+            "propriete": "alpha",
+            "detail": "opacité 0,22 → 1 en 160 ms à partir de 900 ms, retour en 420 ms"
+          }
+        ],
+        "android": "@drawable/nf_illu_synchro_en_attente_anime_{clair|sombre} : AnimatedVectorDrawable, un cycle de 2800 ms qui finit dans son état de départ ; NfIllustration() le relance en boucle.",
+        "javafx": "NfIllustrations.animer(illu, etat) : Timeline INDEFINITE, images clés linéaires toutes les 40 ms échantillonnées depuis la même courbe que l'AVD (ressorts compris).",
+        "echantillonnage_ms": 40,
+        "coupee_si": [
+          "animations réduites",
+          "mode conduite",
+          "état hors écran"
+        ]
+      }
+    },
+    {
+      "id": "liste-vide",
+      "titre": "Aucune mission aujourd’hui",
+      "texte": "Rien n’est prévu pour vous ce {jour}. Si l’on vous a confié une mission, demandez à votre gestionnaire de l’enregistrer dans NexFleet.",
+      "texte_bureau": "Aucune mission n’est planifiée ce {jour}. Les réservations validées apparaîtront ici.",
+      "action": {
+        "libelle": "Voir les prochains jours",
+        "role": "principale"
+      },
+      "action_secondaire": null,
+      "variables": [
+        "jour"
+      ],
+      "accent": "citron",
+      "contient_citron": true,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#E3FF3B",
+          "#F2E8D6",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#0E0B08",
+          "#2D251F",
+          "#3A1FD1",
+          "#E3FF3B",
+          "#FBF4E8"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/liste-vide.svg",
+          "sombre": "svg/sombre/liste-vide.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_liste_vide_clair",
+          "sombre": "@drawable/nf_illu_liste_vide_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/liste-vide.png",
+              "2x": "bureau/png/clair/liste-vide@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/liste-vide.png",
+              "2x": "bureau/png/sombre/liste-vide@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.LISTE_VIDE"
+        }
+      }
+    },
+    {
+      "id": "aucun-message",
+      "titre": "Pas encore de message",
+      "texte": "Les échanges avec votre gestionnaire et le parc apparaîtront ici, rangés par mission.",
+      "texte_bureau": "Les échanges avec les conducteurs apparaîtront ici, rangés par mission.",
+      "action": {
+        "libelle": "Écrire au gestionnaire",
+        "role": "principale"
+      },
+      "action_secondaire": null,
+      "variables": [],
+      "accent": "rose",
+      "contient_citron": false,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#F2E8D6",
+          "#FFB3D9",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#2D251F",
+          "#3A1FD1",
+          "#FBF4E8",
+          "#FFB3D9"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/aucun-message.svg",
+          "sombre": "svg/sombre/aucun-message.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_aucun_message_clair",
+          "sombre": "@drawable/nf_illu_aucun_message_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/aucun-message.png",
+              "2x": "bureau/png/clair/aucun-message@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/aucun-message.png",
+              "2x": "bureau/png/sombre/aucun-message@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.AUCUN_MESSAGE"
+        }
+      },
+      "action_bureau": {
+        "libelle": "Nouveau message",
+        "role": "principale"
+      }
+    },
+    {
+      "id": "recherche-vide",
+      "titre": "Aucun résultat pour « {requete} »",
+      "texte": "Vérifiez l’orthographe, ou cherchez par plaque (CE 7302 RT), par ville ou par numéro de mission.",
+      "texte_bureau": "Vérifiez l’orthographe, ou cherchez par plaque, ville, conducteur ou numéro de mission. Les filtres actifs peuvent aussi masquer des résultats.",
+      "action": {
+        "libelle": "Effacer la recherche",
+        "role": "principale"
+      },
+      "action_secondaire": null,
+      "variables": [
+        "requete"
+      ],
+      "accent": "rose",
+      "contient_citron": false,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#F2E8D6",
+          "#FFB3D9",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#0E0B08",
+          "#2D251F",
+          "#A99CFF",
+          "#FBF4E8",
+          "#FFB3D9"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/recherche-vide.svg",
+          "sombre": "svg/sombre/recherche-vide.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_recherche_vide_clair",
+          "sombre": "@drawable/nf_illu_recherche_vide_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/recherche-vide.png",
+              "2x": "bureau/png/clair/recherche-vide@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/recherche-vide.png",
+              "2x": "bureau/png/sombre/recherche-vide@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.RECHERCHE_VIDE"
+        }
+      }
+    },
+    {
+      "id": "erreur-inattendue",
+      "titre": "Un imprévu de notre côté",
+      "texte": "Quelque chose s’est mal passé dans l’application. Vos données ne sont pas perdues. Réessayez ; si cela recommence, signalez-le avec le code {code}.",
+      "texte_bureau": "Quelque chose s’est mal passé. Vos données ne sont pas perdues. Réessayez ; si cela recommence, signalez-le avec le code {code}.",
+      "action": {
+        "libelle": "Réessayer",
+        "role": "principale"
+      },
+      "action_secondaire": {
+        "libelle": "Signaler le problème",
+        "role": "texte"
+      },
+      "variables": [
+        "code"
+      ],
+      "accent": "rose",
+      "contient_citron": false,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#F2E8D6",
+          "#FFB3D9",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#0E0B08",
+          "#2D251F",
+          "#3A1FD1",
+          "#FBF4E8",
+          "#FFB3D9"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/erreur-inattendue.svg",
+          "sombre": "svg/sombre/erreur-inattendue.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_erreur_inattendue_clair",
+          "sombre": "@drawable/nf_illu_erreur_inattendue_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/erreur-inattendue.png",
+              "2x": "bureau/png/clair/erreur-inattendue@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/erreur-inattendue.png",
+              "2x": "bureau/png/sombre/erreur-inattendue@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.ERREUR_INATTENDUE"
+        }
+      }
+    },
+    {
+      "id": "acces-refuse",
+      "titre": "Cette page ne vous est pas ouverte",
+      "texte": "Votre profil ({role}) ne donne pas accès à cette page. Si vous en avez besoin pour votre travail, demandez l’accès à votre responsable de parc.",
+      "texte_bureau": "Votre profil ({role}) ne donne pas accès à cette page. Un administrateur peut vous l’ouvrir depuis « Comptes ».",
+      "action": {
+        "libelle": "Retour à l’accueil",
+        "role": "principale"
+      },
+      "action_secondaire": {
+        "libelle": "Demander l’accès",
+        "role": "texte"
+      },
+      "variables": [
+        "role"
+      ],
+      "accent": "rose",
+      "contient_citron": false,
+      "couleurs": {
+        "clair": [
+          "#17120E",
+          "#3A1FD1",
+          "#F2E8D6",
+          "#FFB3D9",
+          "#FFFFFF"
+        ],
+        "sombre": [
+          "#0E0B08",
+          "#2D251F",
+          "#3A1FD1",
+          "#FBF4E8",
+          "#FFB3D9"
+        ]
+      },
+      "fichiers": {
+        "svg": {
+          "clair": "svg/clair/acces-refuse.svg",
+          "sombre": "svg/sombre/acces-refuse.svg"
+        },
+        "android": {
+          "clair": "@drawable/nf_illu_acces_refuse_clair",
+          "sombre": "@drawable/nf_illu_acces_refuse_sombre"
+        },
+        "bureau": {
+          "png": {
+            "clair": {
+              "1x": "bureau/png/clair/acces-refuse.png",
+              "2x": "bureau/png/clair/acces-refuse@2x.png"
+            },
+            "sombre": {
+              "1x": "bureau/png/sombre/acces-refuse.png",
+              "2x": "bureau/png/sombre/acces-refuse@2x.png"
+            }
+          },
+          "javafx": "NfIllustrations.Etat.ACCES_REFUSE"
+        }
+      }
+    }
+  ]
+}

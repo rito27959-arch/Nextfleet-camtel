@@ -13,6 +13,7 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -22,9 +23,10 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Écran 01 — Connexion (NF-01), composition iOS : icône d'application, grand titre, champs regroupés dans un même
- * conteneur arrondi séparé par un filet, bouton plein de 44 px avec indicateur d'activité et libellé « Connexion… »,
- * lien « Mot de passe oublié ? ». Message d'échec générique et secousse horizontale en cas de refus.
+ * Écran 01 — Connexion (NF-01), direction « Haute tension » : à gauche un aplat indigo à coins asymétriques portant
+ * l'affiche « Votre flotte, en un regard. » (Bricolage condensé) et le logo officiel CAMTEL ; à droite le formulaire,
+ * champs étiquetés, action principale en pilule mandarine avec indicateur d'activité. Message d'échec générique et
+ * secousse horizontale en cas de refus.
  */
 public final class LoginView extends StackPane {
 
@@ -38,59 +40,50 @@ public final class LoginView extends StackPane {
     public LoginView(FleetGateway gateway, String notice, Consumer<Session> onLogin) {
         getStyleClass().add("login-root");
 
-        Label brand = Ui.label("NexFleet", "title1");
-        HBox brandRow = new HBox(12, Icons.logo(36), brand);
-        brandRow.setAlignment(Pos.CENTER_LEFT);
-        Label pitch = Ui.label("Votre flotte,\nen un regard.", "large-title");
-        pitch.setStyle("-fx-font-size: 44px;");
-        pitch.setWrapText(true);
-        Label sub = Ui.label("Disponibilité, coûts et alertes du parc automobile CAMTEL. L'essentiel, au même endroit.", "body", "muted");
+        // ---- panneau de marque : aplat indigo à coins asymétriques, typographie d'affiche, réseau en mouvement
+        Node wordmark = Brand.lockup("brand-wordmark-md", 30, false);
+        VBox pitch = new VBox(-18, Ui.label("Votre flotte,", "login-pitch"), Ui.label("en un regard.", "login-pitch"));
+        Label sub = Ui.label("Disponibilité, missions, atelier et coûts du parc automobile CAMTEL — l'essentiel, au même endroit.", "login-sub");
         sub.setWrapText(true);
-        Label unit = Ui.label("Business Unit Transport", "footnote", "muted");
-        HBox camtel = new HBox(12, Brand.camtelLogo(40, true), unit);
+        sub.setMaxWidth(440);
+        HBox chips = new HBox(8, brandChip("Suivi en mission", "chip-cream"), brandChip("Échéances", "chip-cream"),
+                brandChip("Coûts", "chip-cream"));
+        Label unit = Ui.label("Business Unit Transport", "login-unit");
+        HBox camtel = new HBox(14, Brand.camtelLogo(44, true), unit);
         camtel.setAlignment(Pos.CENTER_LEFT);
-        HBox chips = new HBox(8, brandChip("Suivi GPS en mission"), brandChip("Échéances"), brandChip("Coûts"));
-        VBox brandContent = new VBox(24, brandRow, Ui.spacer(), pitch, sub, chips, Ui.spacer(), camtel);
-        brandContent.setPadding(new Insets(48));
-        StackPane brandPane = new StackPane(new RouteField(11, 8, 1.0), brandContent);
-        brandPane.getStyleClass().add("login-brand");
-        brandPane.setPrefWidth(540);
-        brandPane.setMinWidth(380);
-        javafx.scene.shape.Rectangle brandClip = new javafx.scene.shape.Rectangle();
-        brandClip.setArcWidth(56);
-        brandClip.setArcHeight(56);
-        brandClip.widthProperty().bind(brandPane.widthProperty());
-        brandClip.heightProperty().bind(brandPane.heightProperty());
-        brandPane.setClip(brandClip);
+        VBox brandContent = new VBox(22, wordmark, Ui.spacer(), pitch, sub, chips, Ui.spacer(), camtel);
+        brandContent.setPadding(new Insets(44, 48, 44, 48));
+        // la seule surface citron de l'écran : un disque qui déborde du coin (repère graphique, sans texte)
+        javafx.scene.shape.Circle citron = new javafx.scene.shape.Circle(92);
+        citron.getStyleClass().add("login-citron");
+        citron.setManaged(false);
+        Pane deco = new Pane(citron);
+        deco.setMouseTransparent(true);
+        deco.widthProperty().addListener((o, x, w) -> citron.relocate(w.doubleValue() - 130, -54));
+        StackPane brandPane = new StackPane(new Trajectoire(0.46, 0.06, 0.62, 0.10, 0.70, 0.22, 0.84, 0.25, 0.92, 0.36), deco, brandContent);
+        brandPane.getStyleClass().add("login-hero");
+        brandPane.setPrefWidth(620);
+        brandPane.setMinWidth(420);
+        Ui.rounded(brandPane, 38);
 
-        StackPane appIcon = new StackPane(Icons.logo(40));
-        appIcon.getStyleClass().add("app-glyph");
-        appIcon.setStyle("-fx-min-width: 64; -fx-min-height: 64; -fx-max-width: 64; -fx-max-height: 64; -fx-background-radius: 15;");
-        Label title = Ui.label("Connexion", "large-title");
+        // ---- formulaire
+        Label title = Ui.label("Connexion", "login-title");
         Label hint = Ui.label("Utilisez votre compte NexFleet.", "body", "muted");
 
-        login.setPromptText("Identifiant");
+        login.setPromptText("ex. a.mvondo");
         login.setAccessibleText("Identifiant");
-        password.setPromptText("Mot de passe");
+        password.setPromptText("Votre mot de passe");
         password.setAccessibleText("Mot de passe");
-        Region hair = new Region();
-        hair.getStyleClass().add("hairline");
-        VBox.setMargin(hair, new Insets(0, 0, 0, 16));
-        VBox fields = new VBox(login, hair, password);
-        fields.getStyleClass().add("field-group");
-        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
-        clip.setArcWidth(24);
-        clip.setArcHeight(24);
-        clip.widthProperty().bind(fields.widthProperty());
-        clip.heightProperty().bind(fields.heightProperty());
-        fields.setClip(clip);
+        VBox fields = new VBox(12, field("Identifiant", login), field("Mot de passe", password));
 
-        submit.getStyleClass().addAll("btn-primary", "btn-large");
+        submit.getStyleClass().addAll("btn-action", "btn-large");
+        submit.setGraphic(Icons.icon(Icons.ARROW_RIGHT, 18));
+        submit.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
         submit.setMaxWidth(Double.MAX_VALUE);
         submit.setDefaultButton(true);
         spinner.setPrefSize(18, 18);
         spinner.setMaxSize(18, 18);
-        spinner.setStyle("-fx-progress-color: white;");
+        spinner.getStyleClass().add("spinner-on-action");
         error.setWrapText(true);
         error.setManaged(false);
         error.setVisible(false);
@@ -102,50 +95,60 @@ public final class LoginView extends StackPane {
                         + "que vous remplacez à la première connexion.",
                 List.of(AlertDialog.Action.preferred("OK", () -> { }))));
 
-        form = new VBox(12, appIcon, gap(4), title, hint, gap(10), fields, error, gap(4), submit, forgot);
+        form = new VBox(12, title, hint, gap(8), fields, error, gap(6), submit, forgot);
         form.setAlignment(Pos.CENTER_LEFT);
         if (notice != null) {
             Label n = Ui.label(notice, "footnote");
             n.setWrapText(true);
             VBox b = new VBox(n);
             b.getStyleClass().add("banner-info");
-            form.getChildren().add(4, b);
+            noticeBox = b;
+            form.getChildren().add(2, b);
         }
         if (gateway.isDemo()) {
             form.getChildren().add(demoAccounts());
         } else if (gateway instanceof cm.camtel.nextfleet.desktop.data.HttpFleetGateway http) {
-            form.getChildren().add(5, serverRow(http));
+            form.getChildren().add(3, serverRow(http));
         }
         Label sso = Ui.label(gateway.isDemo() ? "Mode démonstration : données fictives, rien n'est enregistré sur un serveur."
                 : "Compte remis par l'administrateur NexFleet de votre direction.", "footnote", "muted");
         sso.setWrapText(true);
         form.getChildren().add(sso);
         form.getStyleClass().add("login-card");
-        form.setMaxWidth(380);
-        form.setPrefWidth(380);
+        form.setMaxWidth(400);
+        form.setPrefWidth(400);
         form.setMaxHeight(Region.USE_PREF_SIZE);
 
-        StackPane right = new StackPane(form);
-        right.setPadding(new Insets(40));
-        HBox.setHgrow(right, Priority.ALWAYS);
-        // iOS 26 : panneau de marque décollé des bords, coins concentriques avec la fenêtre
+        javafx.scene.control.ScrollPane formScroll = new javafx.scene.control.ScrollPane(new StackPane(form));
+        formScroll.setFitToWidth(true);
+        formScroll.setFitToHeight(true);
+        formScroll.getStyleClass().add("login-scroll");
+        ((StackPane) formScroll.getContent()).setPadding(new Insets(32, 40, 32, 40));
+        HBox.setHgrow(formScroll, Priority.ALWAYS);
         StackPane brandHost = new StackPane(brandPane);
-        brandHost.setPadding(new Insets(14, 0, 14, 14));
-        HBox split = new HBox(brandHost, right);
+        brandHost.setPadding(new Insets(16, 0, 16, 16));
+        HBox split = new HBox(brandHost, formScroll);
         getChildren().add(split);
 
         submit.setOnAction(e -> attempt(gateway, onLogin));
         password.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER) attempt(gateway, onLogin);
         });
-        Motion.enter(form, javafx.util.Duration.millis(80), 18);
-        Motion.stagger(List.of(brandRow, pitch, sub));
+        Motion.enter(form, Motion.FAST, 18);
+        Motion.stagger(List.of(pitch, sub, chips));
+        Motion.pop(citron, Motion.BASE);
         Motion.pressable(submit);
     }
 
-    private static Label brandChip(String text) {
+    private static VBox field(String label, Node control) {
+        Label l = Ui.label(label, "field-label");
+        l.setLabelFor(control);
+        return new VBox(6, l, control);
+    }
+
+    private static Label brandChip(String text, String cls) {
         Label l = new Label(text);
-        l.getStyleClass().add("brand-chip");
+        l.getStyleClass().addAll("brand-chip", cls);
         return l;
     }
 
@@ -153,40 +156,36 @@ public final class LoginView extends StackPane {
     private Node demoAccounts() {
         String[][] accounts = {{"gestionnaire", "FLEET_MANAGER"}, {"conducteur", "DRIVER"}, {"maintenance", "MAINTENANCE"},
                 {"controleur", "CONTROLLER"}, {"admin", "ADMIN"}, {"auditeur", "AUDITOR"}};
-        VBox list = new VBox();
-        list.getStyleClass().add("inset-group");
+        javafx.scene.layout.GridPane grid = new javafx.scene.layout.GridPane();
+        grid.setHgap(8);
+        grid.setVgap(8);
         for (int i = 0; i < accounts.length; i++) {
             cm.camtel.nextfleet.domain.security.Role r = cm.camtel.nextfleet.domain.security.Role.valueOf(accounts[i][1]);
             String login = accounts[i][0];
-            VBox text = new VBox(1, Ui.label(r.label, "role-label"), Ui.label(RoleUi.space(r), "role-summary"));
-            Label id = Ui.label(login, "footnote", "muted");
-            id.setMinWidth(Region.USE_PREF_SIZE);
+            Label role = Ui.label(r.label, "role-label");
+            Label id = Ui.label(login, "role-summary");
+            role.setMinWidth(0);
+            role.setWrapText(true);
+            VBox text = new VBox(0, role, id);
             text.setMinWidth(0);
-            HBox.setHgrow(text, javafx.scene.layout.Priority.ALWAYS);
-            HBox row = new HBox(12, RoleUi.symbol(r), text, id);
+            HBox row = new HBox(10, RoleUi.symbol(r), text);
+            row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("demo-account");
+            row.setMaxWidth(Double.MAX_VALUE);
             row.setOnMouseClicked(e -> {
                 prefill(login, "demo");
                 submit.requestFocus();
             });
             row.setAccessibleText("Compte de démonstration " + r.label + ", identifiant " + login);
-            if (i > 0) {
-                Region sep = new Region();
-                sep.getStyleClass().add("row-separator");
-                VBox.setMargin(sep, new Insets(0, 0, 0, 56));
-                list.getChildren().add(sep);
-            }
-            list.getChildren().add(row);
+            Motion.pressable(row);
+            grid.add(row, i % 2, i / 2);
         }
-        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
-        clip.setArcWidth(24);
-        clip.setArcHeight(24);
-        clip.widthProperty().bind(list.widthProperty());
-        clip.heightProperty().bind(list.heightProperty());
-        list.setClip(clip);
-        Label head = Ui.label("COMPTES DE DÉMONSTRATION · MOT DE PASSE « demo »", "section-header");
-        head.setPadding(new Insets(8, 0, 6, 4));
-        return new VBox(head, list);
+        javafx.scene.layout.ColumnConstraints c = new javafx.scene.layout.ColumnConstraints();
+        c.setPercentWidth(50);
+        grid.getColumnConstraints().addAll(c, c);
+        Label head = Ui.label("Comptes de démonstration · mot de passe « demo »", "section-header");
+        head.setPadding(new Insets(10, 0, 4, 2));
+        return new VBox(4, head, grid);
     }
 
     /** Serveur utilisé, modifiable avant connexion ; l'adresse est vérifiée (réponse « UP ») avant d'être enregistrée. */
@@ -195,7 +194,7 @@ public final class LoginView extends StackPane {
         Label where = Ui.label(unset ? "Aucun serveur configuré" : "Serveur : " + http.base().getHost(), "footnote", unset ? "error-text" : "muted");
         Button edit = new Button(unset ? "Configurer" : "Modifier");
         edit.getStyleClass().add("btn-plain");
-        HBox line = new HBox(6, Icons.stroke(Icons.LOCK, 12, "-nf-muted"), where, Ui.spacer(), edit);
+        HBox line = new HBox(6, Icons.stroke(Icons.LOCK, 12, Jetons.TEXTE_2), where, Ui.spacer(), edit);
         line.setAlignment(Pos.CENTER_LEFT);
         TextField url = new TextField(unset ? "" : http.base().toString());
         url.setPromptText("https://nexfleet.camtel.cm");
@@ -311,12 +310,16 @@ public final class LoginView extends StackPane {
     private void setBusy(boolean busy) {
         submit.setDisable(busy);
         submit.setText(busy ? "Connexion…" : "Se connecter");
-        submit.setGraphic(busy ? spinner : null);
+        submit.setGraphic(busy ? spinner : Icons.icon(Icons.ARROW_RIGHT, 18));
         login.setDisable(busy);
         password.setDisable(busy);
     }
 
+    private VBox noticeBox;
+
     private void showError(String m) {
+        // un seul message à la fois : l'erreur remplace l'avis d'expiration de session
+        if (noticeBox != null) form.getChildren().remove(noticeBox);
         error.setText(m);
         error.setManaged(true);
         error.setVisible(true);

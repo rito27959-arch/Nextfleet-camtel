@@ -19,19 +19,13 @@ final class RoleUi {
         };
     }
 
-    static String tile(Role r) {
-        return switch (r) {
-            case FLEET_MANAGER -> "tile-mint";
-            case DRIVER -> "tile-blue";
-            case MAINTENANCE -> "tile-orange";
-            case CONTROLLER -> "tile-indigo";
-            case ADMIN -> "tile-gray";
-            case AUDITOR -> "tile-navy";
-        };
-    }
 
+    /**
+     * Pictogramme de rôle : surface neutre et trait encre (un rôle n'est pas un statut ; les couleurs de statut restent
+     * réservées aux états, règle « un sens par couleur »). Le pictogramme suffit à distinguer les rôles.
+     */
     static StackPane symbol(Role r) {
-        return Ui.symbolTile(icon(r), tile(r));
+        return Ui.symbolTile(icon(r), "tile-gray");
     }
 
     /** Ce que l'espace permet, en une ligne (écran de connexion, Réglages). */

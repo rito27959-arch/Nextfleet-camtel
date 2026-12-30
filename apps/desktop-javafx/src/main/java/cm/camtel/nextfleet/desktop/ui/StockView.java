@@ -68,7 +68,7 @@ final class StockView extends ScrollPane {
             segs.add(new Viz.Segment(e.getKey(), e.getValue().doubleValue(), Viz.PALETTE[c++ % Viz.PALETTE.length]));
         }
         HBox strip = Console.strip(
-                Console.kpi("Valeur du stock", Console.compact(value), "F CFA", null, all.size() + " références", null),
+                Console.kpi("Valeur du stock", Console.compact(value), "FCFA", null, all.size() + " références", null),
                 Console.kpi("À réapprovisionner", String.valueOf(low), null, low > 0 ? Console.delta("sous le seuil", false) : Console.neutral("OK"),
                         "Stock ≤ seuil minimal", null),
                 Console.kpi("En rupture", String.valueOf(empty), null, null, "Quantité nulle", null),

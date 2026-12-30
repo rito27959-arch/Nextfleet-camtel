@@ -13,14 +13,15 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import cm.camtel.nextfleet.designsystem.NfJetons;
 import javafx.util.Duration;
 
 import java.util.List;
 import java.util.function.DoubleFunction;
 
 /**
- * Système de mouvement NexFleet (cahier V4 chap. 40 : 180–280 ms, transitions interrompables, réduction de mouvement).
- * Courbes inspirées des interfaces iOS : décélération douce et ressort critique légèrement amorti.
+ * Système de mouvement NexFleet, branché sur les jetons « motion.* » du design system : durées, courbes et ressorts
+ * (amortissement 0,8). Transitions interrompables ; aucune animation si « Réduire les animations » est actif.
  * Avec la réduction de mouvement active, l'état final est appliqué immédiatement : aucune information n'attend une animation.
  */
 public final class Motion {
@@ -29,26 +30,42 @@ public final class Motion {
 
     private static volatile boolean reduced;
 
-    /** Décélération « ease-out » proche de cubic-bezier(0.2, 0.8, 0.2, 1). */
-    public static final Interpolator EASE_OUT = Interpolator.SPLINE(0.2, 0.8, 0.2, 1.0);
-    /** Accélération-décélération standard. */
-    public static final Interpolator EASE_IN_OUT = Interpolator.SPLINE(0.4, 0.0, 0.2, 1.0);
+    /** Décélération (jeton motion.easing.decelerate). */
+    public static final Interpolator EASE_OUT = NfJetons.MOTION_EASING_DECELERATE;
+    /** Courbe standard (jeton motion.easing.standard). */
+    public static final Interpolator EASE_IN_OUT = NfJetons.MOTION_EASING_STANDARD;
 
-    /** Ressort amorti (rapport d'amortissement ≈ 0,72) : léger dépassement puis stabilisation, sans oscillation visible. */
-    public static final Interpolator SPRING = new Interpolator() {
-        @Override
-        protected double curve(double t) {
-            if (t >= 1) return 1;
-            double zeta = 0.72;
-            double omega = 11.0;
-            double wd = omega * Math.sqrt(1 - zeta * zeta);
-            return 1 - Math.exp(-zeta * omega * t) * (Math.cos(wd * t) + (zeta * omega / wd) * Math.sin(wd * t));
-        }
-    };
+    /**
+     * Ressort amorti calculé depuis les jetons (rapport d'amortissement, raideur ; masse 1) et rapporté à la durée de
+     * l'animation : léger dépassement puis stabilisation, sans oscillation visible.
+     */
+    public static Interpolator spring(double dampingRatio, double stiffness, Duration over) {
+        double zeta = Math.min(0.999, dampingRatio);
+        double omega = Math.sqrt(stiffness);
+        double seconds = over.toSeconds();
+        double wd = omega * Math.sqrt(1 - zeta * zeta);
+        return new Interpolator() {
+            @Override
+            protected double curve(double t) {
+                if (t >= 1) return 1;
+                double x = t * seconds;
+                return 1 - Math.exp(-zeta * omega * x) * (Math.cos(wd * x) + (zeta * omega / wd) * Math.sin(wd * x));
+            }
+        };
+    }
 
-    public static final Duration FAST = Duration.millis(180);
-    public static final Duration BASE = Duration.millis(240);
-    public static final Duration SLOW = Duration.millis(280);
+    /** Ressort standard (feuilles, tuiles, indicateurs) : jetons motion.spring.standard sur 450 ms. */
+    public static final Interpolator SPRING = spring(NfJetons.MOTION_SPRING_STANDARD_DAMPING_RATIO,
+            NfJetons.MOTION_SPRING_STANDARD_STIFFNESS, NfJetons.MOTION_DURATION_LONG);
+    /** Ressort doux (compteurs, grandes surfaces) : jetons motion.spring.gentle sur 700 ms. */
+    public static final Interpolator SPRING_GENTLE = spring(NfJetons.MOTION_SPRING_GENTLE_DAMPING_RATIO,
+            NfJetons.MOTION_SPRING_GENTLE_STIFFNESS, NfJetons.MOTION_DURATION_EXTRA_LONG);
+
+    public static final Duration FAST = NfJetons.MOTION_DURATION_SHORT;
+    public static final Duration BASE = NfJetons.MOTION_DURATION_MEDIUM;
+    public static final Duration SLOW = NfJetons.MOTION_DURATION_MEDIUM;
+    public static final Duration LONG = NfJetons.MOTION_DURATION_LONG;
+    public static final Duration EXTRA_LONG = NfJetons.MOTION_DURATION_EXTRA_LONG;
 
     /** Vrai pendant une mise à jour silencieuse (données rafraîchies en arrière-plan) : rien ne doit bouger. */
     private static boolean quiet;
@@ -84,13 +101,14 @@ public final class Motion {
             return;
         }
         n.setOpacity(0);
-        n.setTranslateY(rise);
+        n.setTranslateY(rise * 1.6);
         FadeTransition f = new FadeTransition(BASE, n);
         f.setToValue(1);
         f.setInterpolator(EASE_OUT);
-        TranslateTransition t = new TranslateTransition(SLOW, n);
+        // montée en ressort discret (jetons motion.spring.standard)
+        TranslateTransition t = new TranslateTransition(LONG, n);
         t.setToY(0);
-        t.setInterpolator(EASE_OUT);
+        t.setInterpolator(SPRING);
         ParallelTransition p = new ParallelTransition(f, t);
         p.setDelay(delay);
         p.play();
@@ -115,7 +133,7 @@ public final class Motion {
         }
         DoubleProperty v = new SimpleDoubleProperty(0);
         v.addListener((o, a, b) -> label.setText(format.apply(b.doubleValue())));
-        Timeline tl = new Timeline(new KeyFrame(Duration.millis(720), new KeyValue(v, target, EASE_OUT)));
+        Timeline tl = new Timeline(new KeyFrame(EXTRA_LONG, new KeyValue(v, target, EASE_OUT)));
         tl.setOnFinished(e -> label.setText(finalText));
         label.setText(format.apply(0));
         tl.play();
@@ -170,7 +188,7 @@ public final class Motion {
         }
         n.setTranslateX(distance);
         n.setOpacity(0.4);
-        TranslateTransition t = new TranslateTransition(Duration.millis(420), n);
+        TranslateTransition t = new TranslateTransition(LONG, n);
         t.setToX(0);
         t.setInterpolator(SPRING);
         FadeTransition f = new FadeTransition(FAST, n);
@@ -233,7 +251,7 @@ public final class Motion {
             double to = Math.max(sp.getVmin(), Math.min(sp.getVmax(), from - e.getDeltaY() * 2.2 / range * span));
             target[0] = to;
             tl.stop();
-            tl.getKeyFrames().setAll(new KeyFrame(Duration.millis(260), new KeyValue(sp.vvalueProperty(), to, EASE_OUT)));
+            tl.getKeyFrames().setAll(new KeyFrame(BASE, new KeyValue(sp.vvalueProperty(), to, EASE_OUT)));
             tl.play();
             e.consume();
         });
@@ -246,7 +264,7 @@ public final class Motion {
             n.setOpacity(1);
             return;
         }
-        TranslateTransition t = new TranslateTransition(Duration.millis(360), n);
+        TranslateTransition t = new TranslateTransition(LONG, n);
         t.setToY(y);
         t.setInterpolator(SPRING);
         t.play();
@@ -254,8 +272,8 @@ public final class Motion {
 
     // ================================================================== console (design v5) : mouvements signature
 
-    /** Courbe « émphatique » (départ vif, longue arrivée) — même famille que les transitions des grandes interfaces. */
-    public static final Interpolator EMPHASIZED = Interpolator.SPLINE(0.05, 0.7, 0.1, 1.0);
+    /** Courbe « emphatique » (jeton motion.easing.emphasized). */
+    public static final Interpolator EMPHASIZED = NfJetons.MOTION_EASING_EMPHASIZED;
 
     /**
      * Transition d'écran directionnelle : le nouvel écran arrive du bas (ou du haut si l'on remonte dans la
@@ -273,11 +291,11 @@ public final class Motion {
         n.setTranslateY(22 * direction);
         n.setScaleX(0.985);
         n.setScaleY(0.985);
-        Timeline t = new Timeline(new KeyFrame(Duration.millis(440),
+        Timeline t = new Timeline(new KeyFrame(LONG,
                 new KeyValue(n.opacityProperty(), 1, EASE_OUT),
-                new KeyValue(n.translateYProperty(), 0, EMPHASIZED),
-                new KeyValue(n.scaleXProperty(), 1, EMPHASIZED),
-                new KeyValue(n.scaleYProperty(), 1, EMPHASIZED)));
+                new KeyValue(n.translateYProperty(), 0, SPRING),
+                new KeyValue(n.scaleXProperty(), 1, SPRING),
+                new KeyValue(n.scaleYProperty(), 1, SPRING)));
         t.setDelay(Duration.millis(30));
         t.play();
     }
@@ -287,7 +305,7 @@ public final class Motion {
             after.run();
             return;
         }
-        Timeline t = new Timeline(new KeyFrame(Duration.millis(170),
+        Timeline t = new Timeline(new KeyFrame(FAST,
                 new KeyValue(n.opacityProperty(), 0, EASE_IN_OUT),
                 new KeyValue(n.translateYProperty(), -10 * direction, EASE_IN_OUT),
                 new KeyValue(n.scaleXProperty(), 0.99, EASE_IN_OUT),
@@ -322,7 +340,7 @@ public final class Motion {
         DoubleProperty v = new SimpleDoubleProperty(0);
         v.addListener((o, a, b) -> label.setText(pre + f.format(b.doubleValue()) + post));
         label.setText(pre + f.format(0) + post);
-        Timeline tl = new Timeline(new KeyFrame(Duration.millis(900), new KeyValue(v, target, EMPHASIZED)));
+        Timeline tl = new Timeline(new KeyFrame(EXTRA_LONG, new KeyValue(v, target, EASE_OUT)));
         tl.setDelay(delay);
         tl.setOnFinished(e -> label.setText(finalText));
         tl.play();
@@ -333,7 +351,7 @@ public final class Motion {
         if (isReduced()) return;
         r.setMaxWidth(0);
         r.setPrefWidth(0);
-        Timeline tl = new Timeline(new KeyFrame(Duration.millis(820),
+        Timeline tl = new Timeline(new KeyFrame(EXTRA_LONG,
                 new KeyValue(r.maxWidthProperty(), target, EMPHASIZED),
                 new KeyValue(r.prefWidthProperty(), target, EMPHASIZED)));
         tl.setDelay(delay);
@@ -345,7 +363,7 @@ public final class Motion {
         if (isReduced()) return;
         javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(0, -4, 0, height + 8);
         n.setClip(clip);
-        Timeline tl = new Timeline(new KeyFrame(Duration.millis(1100), new KeyValue(clip.widthProperty(), width + 6, EMPHASIZED)));
+        Timeline tl = new Timeline(new KeyFrame(EXTRA_LONG, new KeyValue(clip.widthProperty(), width + 6, EMPHASIZED)));
         tl.setDelay(delay);
         tl.setOnFinished(e -> n.setClip(null));
         tl.play();
@@ -357,10 +375,22 @@ public final class Motion {
         n.setScaleX(0.6);
         n.setScaleY(0.6);
         n.setOpacity(0);
-        Timeline tl = new Timeline(new KeyFrame(Duration.millis(520),
+        Timeline tl = new Timeline(new KeyFrame(LONG,
                 new KeyValue(n.scaleXProperty(), 1, SPRING), new KeyValue(n.scaleYProperty(), 1, SPRING),
                 new KeyValue(n.opacityProperty(), 1, EASE_OUT)));
         tl.setDelay(delay);
+        tl.play();
+    }
+
+    /** Barre qui pousse depuis sa base (mini-histogramme en pilules), en ressort doux. */
+    public static void stretchY(Node n, Duration delay) {
+        if (isReduced()) return;
+        javafx.scene.transform.Scale sc = new javafx.scene.transform.Scale(1, 0, 0, 0);
+        n.getTransforms().add(sc);
+        n.layoutBoundsProperty().addListener((o, a, b) -> sc.setPivotY(b.getHeight()));
+        Timeline tl = new Timeline(new KeyFrame(EXTRA_LONG, new KeyValue(sc.yProperty(), 1, SPRING_GENTLE)));
+        tl.setDelay(delay);
+        tl.setOnFinished(e -> n.getTransforms().remove(sc));
         tl.play();
     }
 
@@ -370,29 +400,81 @@ public final class Motion {
         javafx.scene.transform.Scale sc = new javafx.scene.transform.Scale(0, 1, 0, 0);
         n.getTransforms().add(sc);
         n.setOpacity(0);
-        Timeline tl = new Timeline(new KeyFrame(Duration.millis(640),
+        Timeline tl = new Timeline(new KeyFrame(EXTRA_LONG,
                 new KeyValue(sc.xProperty(), 1, EMPHASIZED), new KeyValue(n.opacityProperty(), 1, EASE_OUT)));
         tl.setDelay(delay);
         tl.setOnFinished(e -> n.getTransforms().remove(sc));
         tl.play();
     }
 
-    /** Carte qui se soulève au survol avec une ombre plus profonde. */
+    /** Carte qui se soulève au survol (ressort discret ; l'ombre vient du CSS, classe {@code hover-lift}). */
     public static void cardHover(javafx.scene.layout.Region n) {
-        javafx.scene.effect.DropShadow sh = new javafx.scene.effect.DropShadow(javafx.scene.effect.BlurType.GAUSSIAN,
-                javafx.scene.paint.Color.rgb(16, 24, 40, 0.0), 18, 0, 0, 8);
         n.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_ENTERED, e -> {
             if (isReduced()) return;
-            n.setEffect(sh);
-            new Timeline(new KeyFrame(Duration.millis(200), new KeyValue(n.translateYProperty(), -3, EASE_OUT),
-                    new KeyValue(sh.colorProperty(), javafx.scene.paint.Color.rgb(16, 24, 40, 0.14), EASE_OUT))).play();
+            new Timeline(new KeyFrame(FAST, new KeyValue(n.translateYProperty(), -3, EASE_OUT))).play();
         });
         n.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_EXITED, e -> {
             if (isReduced()) return;
-            Timeline t = new Timeline(new KeyFrame(Duration.millis(240), new KeyValue(n.translateYProperty(), 0, EASE_OUT),
-                    new KeyValue(sh.colorProperty(), javafx.scene.paint.Color.rgb(16, 24, 40, 0.0), EASE_OUT)));
-            t.setOnFinished(x -> n.setEffect(null));
-            t.play();
+            new Timeline(new KeyFrame(BASE, new KeyValue(n.translateYProperty(), 0, SPRING))).play();
         });
+    }
+
+    /**
+     * Compteur « qui roule » (odomètre) : chaque chiffre défile verticalement jusqu'à sa valeur, de droite à gauche,
+     * comme un compteur mécanique. Les autres caractères (espaces, virgule, unité) restent fixes. Le texte final est
+     * exactement celui fourni ; avec la réduction des animations, il s'affiche directement.
+     */
+    public static javafx.scene.layout.HBox odometer(String text, String... classes) {
+        javafx.scene.layout.HBox row = new javafx.scene.layout.HBox(0);
+        row.setAlignment(javafx.geometry.Pos.BASELINE_LEFT);
+        row.setAccessibleText(text);
+        row.getStyleClass().add("odometer");
+        int digits = 0;
+        for (char ch : text.toCharArray()) if (Character.isDigit(ch)) digits++;
+        int seen = 0;
+        for (char ch : text.toCharArray()) {
+            Label fixed = new Label(String.valueOf(ch));
+            fixed.getStyleClass().addAll(classes);
+            if (!Character.isDigit(ch) || isReduced()) {
+                row.getChildren().add(fixed);
+                continue;
+            }
+            int d = ch - '0';
+            int order = digits - 1 - seen++;   // les unités partent en premier
+            // le chiffre final, invisible, donne la taille ; la bande 0…9 0…9 défile dessous, découpée à sa hauteur
+            fixed.setOpacity(0);
+            javafx.scene.layout.VBox band = new javafx.scene.layout.VBox(0);
+            band.setManaged(false);
+            for (int k = 0; k < 20; k++) {
+                Label l = new Label(String.valueOf(k % 10));
+                l.getStyleClass().addAll(classes);
+                band.getChildren().add(l);
+            }
+            javafx.scene.layout.StackPane cell = new javafx.scene.layout.StackPane(fixed, band);
+            javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+            clip.widthProperty().bind(cell.widthProperty());
+            clip.heightProperty().bind(cell.heightProperty());
+            cell.setClip(clip);
+            boolean[] started = {false};
+            cell.heightProperty().addListener((o, a, h) -> {
+                double hh = h.doubleValue();
+                if (hh <= 0) return;
+                for (Node n : band.getChildren()) ((Label) n).setMinHeight(hh);
+                band.resizeRelocate(0, 0, cell.getWidth(), hh * 20);
+                if (started[0]) return;
+                started[0] = true;
+                band.setTranslateY(0);
+                Timeline t = new Timeline(new KeyFrame(EXTRA_LONG.add(Duration.millis(order * 90)),
+                        new KeyValue(band.translateYProperty(), -(10 + d) * hh, EMPHASIZED)));
+                t.setDelay(Duration.millis(120 + order * 40));
+                t.setOnFinished(e -> {
+                    fixed.setOpacity(1);
+                    band.setVisible(false);
+                });
+                t.play();
+            });
+            row.getChildren().add(cell);
+        }
+        return row;
     }
 }

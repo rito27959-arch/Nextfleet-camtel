@@ -82,8 +82,8 @@ final class FuelView extends ScrollPane {
         Node tiles = Views.tiles(
                 Views.tile(String.valueOf(toApprove), can(Permission.FUEL_ORDER_APPROVE) ? "Bons à valider" : "Bons en attente", "summary-soon"),
                 Views.tile(Views.liters(liters), "Litres ce mois", "summary-ok"),
-                Views.tile(Ui.compactXaf(amount), "Dépense ce mois", "summary-ok"),
-                Views.tile(liters.signum() > 0 ? Views.num(amount.divide(liters, 0, RoundingMode.HALF_UP)) + " F/L" : "—", "Prix moyen", "summary-ok"));
+                Views.tile(Ui.compactXaf(amount), "FCFA", "Dépense ce mois", "summary-ok"),
+                Views.tile(liters.signum() > 0 ? Views.num(amount.divide(liters, 0, RoundingMode.HALF_UP)) : "—", "FCFA / L", "Prix moyen", "summary-ok"));
         Controls.Segmented seg = new Controls.Segmented(List.of("Bons · " + orders.size(), "Pleins · " + fills.size()), tab, i -> {
             tab = i;
             render();

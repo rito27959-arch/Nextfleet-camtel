@@ -46,35 +46,43 @@ final class FormSheet extends ScrollPane {
         setFitToWidth(true);
         setHbarPolicy(ScrollBarPolicy.NEVER);
 
+        // en-tête : titre d'affiche et fermeture ; actions en pilules au pied de la feuille
+        Button close = new Button(null, Icons.icon(Icons.CLOSE, 14));
+        close.getStyleClass().add("sheet-close");
+        close.setAccessibleText("Fermer sans enregistrer");
+        close.setOnAction(e -> onCancel.run());
         Button cancel = new Button("Annuler");
-        cancel.getStyleClass().add("btn-plain");
+        cancel.getStyleClass().add("btn-secondary");
         cancel.setCancelButton(true);
         cancel.setOnAction(e -> onCancel.run());
         primary = new Button(primaryText);
-        primary.getStyleClass().add("btn-plain");
-        primary.setStyle("-fx-font-weight: bold;");
+        primary.getStyleClass().add("btn-primary");
         primary.setDefaultButton(true);
         primary.setOnAction(e -> submit());
-        Label t = Ui.label(title, "headline");
-        StackPane bar = new StackPane(t, cancel, primary);
-        StackPane.setAlignment(cancel, Pos.CENTER_LEFT);
-        StackPane.setAlignment(primary, Pos.CENTER_RIGHT);
-        bar.setMinHeight(40);
+        primary.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(primary, javafx.scene.layout.Priority.ALWAYS);
+        Label t = Ui.label(title, "title1");
+        t.setWrapText(true);
+        HBox bar = new HBox(12, t, Ui.spacer(), close);
+        bar.setAlignment(Pos.CENTER_LEFT);
         error.setWrapText(true);
         error.setManaged(false);
         error.setVisible(false);
-        box.getChildren().addAll(bar, error);
+        HBox actions = new HBox(10, cancel, primary);
+        actions.getStyleClass().add("sheet-actions");
+        box.getChildren().addAll(bar, error, actions);
+        Motion.pressable(primary);
     }
 
     /** Bouton principal en rouge : action de suppression ou d'archivage. */
     FormSheet destructive() {
-        primary.setStyle("-fx-font-weight: bold; -fx-text-fill: -nf-red-text;");
+        primary.getStyleClass().setAll("button", "btn-destructive-strong");
         return this;
     }
 
     /** Lien d'action destructive en bas de la feuille (« Supprimer cette vidange… »). */
     FormSheet dangerAction(String text, Runnable r) {
-        Button b = new Button(text, Icons.stroke(Icons.TRASH, 14, "-nf-red-text"));
+        Button b = new Button(text, Icons.stroke(Icons.TRASH, 14, "-nf-color-status-danger-content"));
         b.getStyleClass().add("btn-destructive");
         b.setMaxWidth(Double.MAX_VALUE);
         b.setOnAction(e -> r.run());
@@ -87,7 +95,7 @@ final class FormSheet extends ScrollPane {
     FormSheet intro(String text) {
         Label l = Ui.label(text, "footnote", "muted");
         l.setWrapText(true);
-        box.getChildren().add(box.getChildren().size() - 1, l);
+        box.getChildren().add(box.getChildren().indexOf(error), l);
         return this;
     }
 
@@ -104,7 +112,7 @@ final class FormSheet extends ScrollPane {
             if (c.getAccessibleText() == null) c.setAccessibleText(label.replace(" *", ""));
         }
         VBox g = new VBox(5, l, control);
-        box.getChildren().add(box.getChildren().size() - 1, g);
+        box.getChildren().add(box.getChildren().indexOf(error), g);
         return this;
     }
 
@@ -118,12 +126,12 @@ final class FormSheet extends ScrollPane {
         a.setMinWidth(0);
         b.setMinWidth(0);
         HBox h = new HBox(12, a, b);
-        box.getChildren().add(box.getChildren().size() - 1, h);
+        box.getChildren().add(box.getChildren().indexOf(error), h);
         return this;
     }
 
     FormSheet node(Node n) {
-        box.getChildren().add(box.getChildren().size() - 1, n);
+        box.getChildren().add(box.getChildren().indexOf(error), n);
         return this;
     }
 
@@ -215,7 +223,7 @@ final class FormSheet extends ScrollPane {
         FilePick(String buttonText) {
             super(10);
             setAlignment(Pos.CENTER_LEFT);
-            Button b = new Button(buttonText, Icons.stroke(Icons.DOC, 14, "-nf-accent"));
+            Button b = new Button(buttonText, Icons.stroke(Icons.DOC, 14, "-nf-color-action-accent"));
             b.getStyleClass().add("btn-tinted");
             b.setOnAction(e -> {
                 FileChooser fc = new FileChooser();

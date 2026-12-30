@@ -33,7 +33,7 @@ public final class Models {
 
     public enum VehicleStatus {
         AVAILABLE("Disponible", "ok"), IN_SERVICE("En service", "ok"), ON_MISSION("En déplacement", "info"),
-        MAINTENANCE("Entretien requis", "danger"), OUT_OF_SERVICE("Hors service", "neutral"), ARCHIVED("Archivé", "neutral");
+        MAINTENANCE("Entretien requis", "warning"), OUT_OF_SERVICE("Hors service", "neutral"), ARCHIVED("Archivé", "neutral");
 
         public final String label;
         public final String tone;

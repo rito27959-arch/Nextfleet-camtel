@@ -1,0 +1,257 @@
+{
+  "$description": "NexFleet — direction « Haute tension », thème sombre. Uniquement des alias vers palette.*. Le mode conduite (color.driving.*) est identique dans les deux thèmes : « Nuit » forcé.",
+  "color": {
+    "$type": "color",
+    "background": {
+      "$value": "{palette.encre.1000}"
+    },
+    "surface": {
+      "$value": "{palette.encre.surface-nuit}"
+    },
+    "surface-elevated": {
+      "$value": "{palette.encre.elevee-nuit}"
+    },
+    "surface-sunken": {
+      "$value": "{palette.encre.profond}"
+    },
+    "text": {
+      "primary": {
+        "$value": "{palette.papier.creme}"
+      },
+      "secondary": {
+        "$value": "{palette.encre.sable}"
+      },
+      "tertiary": {
+        "$value": "{palette.encre.sable-2}"
+      }
+    },
+    "separator": {
+      "$value": "{palette.alpha.creme-14}"
+    },
+    "border": {
+      "control": {
+        "$value": "{palette.encre.sable-2}"
+      }
+    },
+    "focus": {
+      "$value": "{palette.citron.500}"
+    },
+    "action": {
+      "accent": {
+        "$value": "{palette.indigo.lavande}"
+      },
+      "accent-pressed": {
+        "$value": "{palette.indigo.lavande-pale}"
+      },
+      "on-accent": {
+        "$value": "{palette.encre.1000}"
+      },
+      "accent-container": {
+        "$value": "{palette.indigo.500}"
+      },
+      "on-accent-container": {
+        "$value": "{palette.papier.blanc}"
+      }
+    },
+    "status": {
+      "success": {
+        "content": {
+          "$value": "{palette.statut.menthe}"
+        },
+        "container": {
+          "$value": "{palette.statut.vert-nuit}"
+        },
+        "on-container": {
+          "$value": "{palette.papier.creme}"
+        }
+      },
+      "warning": {
+        "content": {
+          "$value": "{palette.statut.abricot}"
+        },
+        "container": {
+          "$value": "{palette.statut.brun-nuit}"
+        },
+        "on-container": {
+          "$value": "{palette.papier.creme}"
+        }
+      },
+      "danger": {
+        "content": {
+          "$value": "{palette.alerte.corail}"
+        },
+        "container": {
+          "$value": "{palette.alerte.bordeaux}"
+        },
+        "on-container": {
+          "$value": "{palette.papier.creme}"
+        }
+      },
+      "info": {
+        "content": {
+          "$value": "{palette.statut.pervenche}"
+        },
+        "container": {
+          "$value": "{palette.statut.indigo-nuit}"
+        },
+        "on-container": {
+          "$value": "{palette.papier.creme}"
+        }
+      }
+    },
+    "inverse": {
+      "surface": {
+        "$value": "{palette.papier.creme}"
+      },
+      "text": {
+        "$value": "{palette.encre.1000}"
+      },
+      "accent": {
+        "$value": "{palette.indigo.500}"
+      }
+    },
+    "scrim": {
+      "$value": "{palette.alpha.noir-60}"
+    },
+    "shadow": {
+      "$value": "{palette.alpha.noir-50}"
+    },
+    "material": {
+      "glass": {
+        "$value": "{palette.encre.surface-nuit}"
+      }
+    },
+    "map": {
+      "land": {
+        "$value": "{palette.carte.terre-sombre}"
+      },
+      "water": {
+        "$value": "{palette.carte.eau-sombre}"
+      },
+      "road": {
+        "$value": "{palette.carte.route-sombre}"
+      },
+      "label": {
+        "$value": "{palette.encre.sable}"
+      },
+      "route": {
+        "$value": "{palette.indigo.lavande}"
+      },
+      "vehicle": {
+        "$value": "{palette.papier.creme}"
+      },
+      "vehicle-outline": {
+        "$value": "{palette.encre.1000}"
+      },
+      "geofence": {
+        "$value": "{palette.alerte.corail}"
+      }
+    },
+    "driving": {
+      "background": {
+        "$value": "{palette.nuit.fond}",
+        "$description": "Nuit forcée, quel que soit le thème."
+      },
+      "surface": {
+        "$value": "{palette.nuit.surface}"
+      },
+      "text": {
+        "$value": "{palette.papier.creme}"
+      },
+      "text-secondary": {
+        "$value": "{palette.indigo.lavande}"
+      },
+      "action": {
+        "$value": "{palette.mandarine.nuit}",
+        "$description": "Pilule d’action de conduite (aplat).",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "usage": "aplat"
+          }
+        }
+      },
+      "on-action": {
+        "$value": "{palette.encre.1000}"
+      },
+      "highlight": {
+        "$value": "{palette.citron.500}",
+        "$description": "La seule surface citron de l’écran : l’instruction.",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "usage": "aplat",
+            "unique": true
+          }
+        }
+      },
+      "on-highlight": {
+        "$value": "{palette.encre.1000}"
+      },
+      "map-land": {
+        "$value": "{palette.nuit.carte}"
+      },
+      "map-route": {
+        "$value": "{palette.citron.500}"
+      }
+    },
+    "expressive": {
+      "mandarine": {
+        "$value": "{palette.mandarine.500}",
+        "$description": "Aplat d’action. Jamais porteur de texte sur crème.",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "usage": "aplat"
+          }
+        }
+      },
+      "on-mandarine": {
+        "$value": "{palette.encre.1000}"
+      },
+      "citron": {
+        "$value": "{palette.citron.500}",
+        "$description": "Une seule surface citron par écran.",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "usage": "aplat",
+            "unique": true
+          }
+        }
+      },
+      "on-citron": {
+        "$value": "{palette.encre.1000}"
+      },
+      "rose": {
+        "$value": "{palette.rose.500}",
+        "$description": "Aplat secondaire (bon carburant, « ! »).",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "usage": "aplat"
+          }
+        }
+      },
+      "on-rose": {
+        "$value": "{palette.encre.1000}"
+      },
+      "indigo": {
+        "$value": "{palette.indigo.500}",
+        "$description": "Aplat de tuile.",
+        "$extensions": {
+          "cm.camtel.nexfleet": {
+            "usage": "aplat"
+          }
+        }
+      },
+      "on-indigo": {
+        "$value": "{palette.papier.blanc}"
+      }
+    }
+  },
+  "material": {
+    "glass": {
+      "opacity": {
+        "$type": "number",
+        "$value": 1,
+        "$description": "Opaque : pas de verre."
+      }
+    }
+  }
+}

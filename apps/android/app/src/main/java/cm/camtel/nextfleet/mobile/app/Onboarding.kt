@@ -1,174 +1,332 @@
 package cm.camtel.nextfleet.mobile.app
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import androidx.core.content.ContextCompat
+import cm.camtel.nextfleet.designsystem.Nf
+import cm.camtel.nextfleet.designsystem.NfTokens
 import kotlinx.coroutines.launch
-import kotlin.math.PI
-import kotlin.math.absoluteValue
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.abs
+import kotlin.math.floor
 
-private data class Page(val title: String, val body: String, val art: DrawScope.(Float) -> Unit)
+/** État de la localisation, seulement EXPLIQUÉ dans le récit (aucune demande système : règle NF-70). */
+private enum class Ask { GRANTED, LATER }
+
+private class IntroPage(val eyebrow: String, val title: String, val body: String)
+
+private val Pages = listOf(
+    IntroPage("01 · Missions", "Une mission, un départ net.",
+        "Ouvrez la mission autorisée, faites le contrôle avant départ et relevez le compteur. Tout part de là."),
+    IntroPage("02 · Localisation", "Le GPS ne roule qu'en mission.",
+        "Position lue seulement entre « Démarrer » et « Clôturer » une mission autorisée, avec une notification visible. Avant, après : rien."),
+    IntroPage("03 · Carburant", "Le plein, sans papier.",
+        "Demandez un bon, attendez sa validation, puis saisissez le plein avec la photo du reçu."),
+    IntroPage("04 · Messages", "Chaque mission a sa conversation.",
+        "Seuls ses participants la lisent : vous, le gestionnaire, l'atelier. Ouvrez l'onglet Messages pour suivre les échanges."),
+)
 
 /**
- * Présentation au premier lancement (4 pages, balayage horizontal) : ce que fait l'application et, surtout, la
- * promesse de confidentialité — la localisation ne s'active qu'entre le démarrage et la clôture d'une mission.
+ * Prise en main (4 pages), direction « Haute tension ».
+ *
+ *  - Une seule tuile héros, fixe, À LA PLACE EXACTE de la tuile finale du lancement (même forme : grand coin en haut
+ *    à droite, comme l'icône N-trajet) : elle se transforme d'une page à l'autre (élément partagé). L'aplat de la page
+ *    suivante entre par la droite avec un bord en demi-pilule qui suit le doigt, le grand coin tourne d'un angle de la
+ *    tuile au suivant, et chaque illustration est découpée par son aplat.
+ *  - Parallaxe au glissement : illustrations à 0,55×, titre et texte en retard l'un sur l'autre.
+ *  - Indicateur expressif : la trajectoire pointillée devient pleine à mesure qu'on avance (pointillé = GPS éteint,
+ *    plein = parcouru), une pilule s'étire entre les étapes, le numéro de page roule comme un compteur.
+ *  - Une seule action mandarine par vue. AUCUNE autorisation n'est demandée ici : la localisation est seulement
+ *    EXPLIQUÉE à la page GPS ; la demande système (localisation et notification de collecte) n'a lieu qu'au démarrage
+ *    d'une mission autorisée (règle NF-70). L'application n'émet pas de notification de message : rien n'est promis.
+ *  - « Passer » à tout moment. Retour système = page précédente.
+ *  - Animations réduites : pas de parallaxe, pas de balayage (changement net à mi-geste), illustrations à leur état final.
  */
 @Composable
-fun Onboarding(onDone: () -> Unit) {
-    val pages = listOf(
-        Page("Vos missions,\nen un geste", "Missions autorisées, départ, arrivée et kilométrage : tout se fait depuis votre téléphone.") { t -> artMissions(t) },
-        Page("Le GPS ne s'allume\nqu'en mission", "Votre position n'est enregistrée qu'entre le démarrage et la clôture d'une mission autorisée. Jamais avant, jamais après.") { t -> artPrivacy(t) },
-        Page("Toute l'équipe,\nau même endroit", "Échangez avec le gestionnaire et l'atelier dans la conversation de chaque mission.") { t -> artChat(t) },
-        Page("Carburant et compteur,\nsans papier", "Demandez un bon, saisissez un plein avec la photo du reçu, relevez le compteur au départ et à l'arrivée.") { t -> artGauge(t) },
-    )
-    val pager = rememberPagerState { pages.size }
+fun Onboarding(initialPage: Int = 0, initialOffset: Float = 0f, onDone: () -> Unit) {
+    val c = Nf.colors
+    val motion = motionOn()
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val loop = rememberInfiniteTransition(label = "art")
-    val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart), label = "t")
-    val time = if (motionEnabled()) t else 0.3f
+    val pager = rememberPagerState(initialPage, initialOffset) { Pages.size }
+    val pos: () -> Float = { (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, Pages.lastIndex.toFloat()) }
 
-    Box(Modifier.fillMaxSize()) {
-        BrandBackdrop(Modifier.fillMaxSize(), seed = 11, count = 6)
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                CamtelLogo(40.dp)
-                Text("   NexFleet", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (pager.currentPage < pages.lastIndex) {
-                    Text("Passer", color = Nf.OnDarkMuted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.pressable(onDone).padding(8.dp))
-                }
-            }
-            HorizontalPager(pager, Modifier.weight(1f)) { i ->
-                val offset = ((pager.currentPage - i) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
-                Column(
-                    Modifier.fillMaxSize().padding(horizontal = 28.dp).graphicsLayer { alpha = 1f - offset * 0.8f; translationX = offset * 40f },
-                    horizontalAlignment = Alignment.CenterHorizontally,
+    fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    var location by rememberSaveable {
+        // Règle NF-70 : la localisation n'est jamais demandée avant le démarrage d'une mission autorisée.
+        // La prise en main l'explique seulement ; la demande système a lieu au premier départ.
+        mutableStateOf(if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)) Ask.GRANTED else Ask.LATER)
+    }
+
+    fun go(page: Int) {
+        scope.launch {
+            if (motion) pager.animateScrollToPage(page, animationSpec = spring(NfTokens.Motion.Spring.Gentle.dampingRatio, NfTokens.Motion.Spring.Gentle.stiffness))
+            else pager.scrollToPage(page)
+        }
+    }
+
+    // mise en scène de chaque page : à l'ouverture, la page de départ joue sa scène en ressort ; les autres pages
+    // la jouent AU DOIGT (elle avance avec le geste, recule si l'on revient), puis restent dans leur état final.
+    val enter = remember { List(Pages.size) { Animatable(if (motion) 0f else 1f) } }
+    val odo = remember { Animatable(if (motion) 60_980f else 61_204f) }
+    val litres = remember { Animatable(if (motion) 0f else 40f) }
+    LaunchedEffect(pager.settledPage, motion) {
+        val p = pager.settledPage
+        if (!motion) return@LaunchedEffect
+        if (enter[p].value == 0f) {
+            if (p == initialPage) launch { enter[p].animateTo(1f, spring(NfTokens.Motion.Spring.Gentle.dampingRatio, NfTokens.Motion.Spring.Gentle.stiffness)) }
+            else enter[p].snapTo(1f)
+        }
+        if (p == 0 && odo.value < 61_204f) launch { odo.animateTo(61_204f, NfMotion.roll()) }
+        if (p == 2 && litres.value < 40f) launch { litres.animateTo(40f, NfMotion.roll()) }
+    }
+    val scene: (Int) -> () -> Float = { i ->
+        { maxOf(enter[i].value, if (i == initialPage) 0f else (1f - abs(pos() - i)).coerceIn(0f, 1f)) }
+    }
+
+    BackHandler(enabled = pager.currentPage > 0) { go(pager.currentPage - 1) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.background)) {
+        val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val g = introGeom(maxWidth, maxHeight, top, bottom)
+        val compact = maxHeight < 800.dp
+        val tiles = listOf(c.expressiveIndigo, c.expressiveCitron, c.expressiveRose, c.inverseSurface)
+
+        // ---------------------------------------------------------- la tuile héros partagée
+        Box(
+            Modifier.offset(g.left, g.top).size(g.width, g.height).clearAndSetSemantics { }
+                .drawBehind {
+                    val w = wipe(pos(), motion)
+                    drawPath(heroPath(w), tiles[w.a])
+                    if (w.f > 0f) clipPath(heroPath(w)) { drawPath(wipePath(w.f), tiles[w.b]) }
+                },
+        ) {
+            for (i in Pages.indices) {
+                Box(
+                    Modifier.matchParentSize()
+                        .drawWithContent {
+                            val w = wipe(pos(), motion)
+                            when (i) {
+                                w.a -> clipPath(heroPath(w)) {
+                                    if (w.f > 0f) clipPath(wipePath(w.f), ClipOp.Difference) { this@drawWithContent.drawContent() }
+                                    else this@drawWithContent.drawContent()
+                                }
+                                w.b -> if (w.f > 0f) clipPath(heroPath(w)) { clipPath(wipePath(w.f)) { this@drawWithContent.drawContent() } }
+                            }
+                        }
+                        .graphicsLayer {
+                            val d = pos() - i
+                            alpha = if (abs(d) < 1f) 1f else 0f
+                            translationX = if (motion) -d * size.width * 0.45f else 0f
+                        },
                 ) {
-                    Spacer(Modifier.height(16.dp))
-                    Canvas(Modifier.size(260.dp)) { pages[i].art(this, time) }
-                    Spacer(Modifier.height(28.dp))
-                    Text(pages[i].title, color = Color.White, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(14.dp))
-                    Text(pages[i].body, color = Nf.OnDarkMuted, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    when (i) {
+                        0 -> IntroArtMission(scene(0)) { odo.value }
+                        1 -> IntroArtGps(scene(1))
+                        2 -> IntroArtFuel(scene(2)) { maxOf(litres.value, scene(2)() * 40f) }   // les litres roulent aussi au doigt
+                        else -> IntroArtMessages(scene(3))
+                    }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.Center) {
-                repeat(pages.size) { i ->
-                    val w by animateDpAsState(if (pager.currentPage == i) 26.dp else 8.dp, label = "dot")
-                    val c by animateColorAsState(if (pager.currentPage == i) Color.White else Color.White.copy(alpha = 0.3f), label = "dotc")
-                    Box(Modifier.padding(horizontal = 4.dp).height(8.dp).width(w).clip(RoundedCornerShape(4.dp)).background(c))
-                }
+        }
+
+        // ---------------------------------------------------------- barre, textes (glissables), commandes
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(
+                Modifier.fillMaxWidth().height(IntroBarHeight).padding(start = Space.s6, end = Space.s4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IntroIcon(Target.standard * 0.75f)
+                Spacer(Modifier.width(Space.s3))
+                Text("NexFleet", style = Nf.type.title, color = c.textPrimary, modifier = Modifier.weight(1f))
+                if (pager.currentPage < Pages.lastIndex) TextLink("Passer", color = c.textSecondary, onClick = onDone)
             }
-            PrimaryButton(if (pager.currentPage == pages.lastIndex) "Commencer" else "Suivant",
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 18.dp)) {
-                if (pager.currentPage == pages.lastIndex) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
+                PageText(i, pager, g.height, compact, motion,
+                    status = if (i == 1) location else null)
             }
+            Controls(pager, pos, motion, onNext = { go(pager.currentPage + 1) }, onDone = onDone)
         }
     }
 }
 
-// ------------------------------------------------------------------ illustrations (dessinées, aucune image externe)
+// ------------------------------------------------------------------ balayage de la tuile héros
 
-private fun DrawScope.glassCard(topLeft: Offset, size: Size, alpha: Float = 1f) {
-    drawRoundRect(Color.White.copy(alpha = 0.10f * alpha), topLeft, size, CornerRadius(22.dp.toPx()))
-    drawRoundRect(Color.White.copy(alpha = 0.22f * alpha), topLeft, size, CornerRadius(22.dp.toPx()), style = Stroke(1.dp.toPx()))
+/** Position continue → page a (sortante), page b (entrante), fraction f. Animations réduites : bascule nette. */
+private class Wipe(val a: Int, val b: Int, val f: Float)
+
+private fun wipe(pos: Float, motion: Boolean): Wipe {
+    val a = floor(pos).toInt().coerceIn(0, Pages.lastIndex)
+    val b = (a + 1).coerceAtMost(Pages.lastIndex)
+    val raw = if (b == a) 0f else pos - a
+    // zone morte de 3 % : le léger dépassement du ressort (amortissement 0,8 ≈ 1,5 %) ne laisse pas voir la page voisine
+    val f = ((raw - 0.03f) / 0.94f).coerceIn(0f, 1f)
+    return if (motion) Wipe(a, b, f) else Wipe(if (raw >= 0.5f) b else a, b, 0f)
 }
 
-private fun DrawScope.artMissions(t: Float) {
-    val w = size.width
-    for (k in 0..2) {
-        val y = size.height * (0.18f + k * 0.24f) + sin((t * 2 * PI + k).toFloat()) * 4.dp.toPx()
-        glassCard(Offset(w * 0.08f + k * 10f, y), Size(w * 0.84f - k * 20f, size.height * 0.2f), 1f - k * 0.25f)
-        drawRoundRect(Nf.SkySoft.copy(alpha = 0.9f - k * 0.25f), Offset(w * 0.15f + k * 10f, y + 18.dp.toPx()), Size(w * 0.35f, 9.dp.toPx()), CornerRadius(5.dp.toPx()))
-        drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(w * 0.15f + k * 10f, y + 36.dp.toPx()), Size(w * 0.5f, 7.dp.toPx()), CornerRadius(4.dp.toPx()))
-        drawCircle(if (k == 0) Nf.Green else Nf.SkySoft, 6.dp.toPx(), Offset(w * 0.78f - k * 10f, y + 24.dp.toPx()))
+/**
+ * Tuile 28/80 dont le grand coin TOURNE d'une page à l'autre, au fil du geste : haut droit (page 1, comme l'icône et
+ * la fin du lancement), bas droit, bas gauche, haut gauche.
+ */
+private fun DrawScope.heroPath(w: Wipe): Path {
+    val (s, big) = tileRadii()
+    fun r(page: Int, corner: Int) = if ((page + 1) % 4 == corner) big else s   // coins : 0 hg, 1 hd, 2 bd, 3 bg
+    fun c(corner: Int) = lerp(r(w.a, corner), r(w.b, corner), w.f)
+    return tilePath(Rect(Offset.Zero, size), c(0), c(1), c(2), c(3))
+}
+
+/** L'aplat entrant : une demi-pilule (rayon = demi-hauteur de la tuile) qui arrive de la droite. */
+private fun DrawScope.wipePath(f: Float): Path {
+    val h = size.height
+    val left = lerp(size.width, -h / 2f, f)
+    return Path().apply { addRoundRect(RoundRect(Rect(left, -1f, size.width + h, h + 1f), CornerRadius(h / 2f))) }
+}
+
+// ------------------------------------------------------------------ textes de page (parallaxe)
+
+@Composable
+private fun PageText(i: Int, pager: PagerState, tileH: androidx.compose.ui.unit.Dp, compact: Boolean, motion: Boolean, status: Ask?) {
+    val c = Nf.colors
+    val p = Pages[i]
+    fun Modifier.lag(k: Float) = graphicsLayer {
+        val d = (pager.currentPage - i) + pager.currentPageOffsetFraction
+        if (motion) translationX = d * size.width * k
+        alpha = 1f - (abs(d) * 2.2f).coerceIn(0f, 1f)
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = Space.s6)) {
+        Spacer(Modifier.height(tileH + Space.s5))
+        Text(p.eyebrow, style = Nf.type.label, color = c.textSecondary, modifier = Modifier.lag(0.10f))
+        Spacer(Modifier.height(Space.s1))
+        Text(p.title, style = if (compact) Nf.type.titleLarge else Nf.type.headline.copy(fontSize = Nf.type.headline.fontSize * 0.86f,
+            lineHeight = Nf.type.headline.lineHeight * 0.86f),
+            color = c.textPrimary, modifier = Modifier.lag(0.22f).semantics { heading() })
+        Spacer(Modifier.height(Space.s2))
+        Text(p.body, style = if (compact) Nf.type.body else Nf.type.bodyLarge, color = c.textSecondary, modifier = Modifier.lag(0.40f))
+        when (status) {
+            Ask.GRANTED -> StatusChip(Statut.CONFORME, "Localisation autorisée", Modifier.padding(top = Space.s3).lag(0.5f))
+            Ask.LATER -> StatusChip(Statut.INFO, "Demandée au 1er départ en mission", Modifier.padding(top = Space.s3).lag(0.5f))
+            null -> {}
+        }
     }
 }
 
-private fun DrawScope.artPrivacy(t: Float) {
-    val c = center
-    for (k in 0..2) {
-        val p = ((t + k / 3f) % 1f)
-        drawCircle(Nf.SkySoft.copy(alpha = 0.5f * (1 - p)), size.minDimension * (0.15f + 0.35f * p), c, style = Stroke(2.dp.toPx()))
-    }
-    val shield = Path().apply {
-        val s = size.minDimension * 0.32f
-        moveTo(c.x, c.y - s); cubicTo(c.x + s * 0.6f, c.y - s * 0.75f, c.x + s * 0.85f, c.y - s * 0.7f, c.x + s * 0.85f, c.y - s * 0.55f)
-        cubicTo(c.x + s * 0.85f, c.y + s * 0.2f, c.x + s * 0.45f, c.y + s * 0.75f, c.x, c.y + s)
-        cubicTo(c.x - s * 0.45f, c.y + s * 0.75f, c.x - s * 0.85f, c.y + s * 0.2f, c.x - s * 0.85f, c.y - s * 0.55f)
-        cubicTo(c.x - s * 0.85f, c.y - s * 0.7f, c.x - s * 0.6f, c.y - s * 0.75f, c.x, c.y - s); close()
-    }
-    drawPath(shield, Brush.verticalGradient(listOf(Nf.BlueBright, Nf.BlueDeep)))
-    drawPath(shield, Color.White.copy(alpha = 0.35f), style = Stroke(1.5.dp.toPx()))
-    val pin = size.minDimension * 0.1f
-    drawCircle(Color.White, pin, Offset(c.x, c.y - pin * 0.4f))
-    drawCircle(Nf.BlueDeep, pin * 0.42f, Offset(c.x, c.y - pin * 0.4f))
-}
+// ------------------------------------------------------------------ commandes : indicateur + action unique
 
-private fun DrawScope.artChat(t: Float) {
-    val w = size.width
-    val bubbles = listOf(Triple(0.08f, 0.16f, false), Triple(0.30f, 0.36f, true), Triple(0.08f, 0.58f, false), Triple(0.36f, 0.76f, true))
-    bubbles.forEachIndexed { i, (x, y, mine) ->
-        val appear = ((t * 1.6f - i * 0.25f)).coerceIn(0f, 1f)
-        if (appear <= 0f) return@forEachIndexed
-        val tl = Offset(w * x, size.height * y + (1 - appear) * 20f)
-        val sz = Size(w * 0.56f, size.height * 0.15f)
-        if (mine) drawRoundRect(Brush.linearGradient(listOf(Color(0xFF2079E3), Nf.Blue), tl, tl + Offset(sz.width, sz.height)), tl, sz, CornerRadius(20.dp.toPx()), alpha = appear)
-        else glassCard(tl, sz, appear)
-        drawRoundRect(Color.White.copy(alpha = 0.6f * appear), tl + Offset(16.dp.toPx(), sz.height / 2 - 4.dp.toPx()), Size(sz.width * 0.6f, 8.dp.toPx()), CornerRadius(4.dp.toPx()))
+@Composable
+private fun Controls(
+    pager: PagerState, pos: () -> Float, motion: Boolean, onNext: () -> Unit, onDone: () -> Unit,
+) {
+    val c = Nf.colors
+    val page = pager.currentPage
+    Column(Modifier.fillMaxWidth().padding(start = Space.s6, end = Space.s6, bottom = Space.s4)) {
+        Row(Modifier.fillMaxWidth().height(Target.standard), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "Page ${page + 1} sur ${Pages.size}" },
+                verticalAlignment = Alignment.Bottom) {
+                Text("0", style = Nf.type.titleLarge.copy(fontFeatureSettings = "tnum"), color = c.textPrimary)
+                IntroOdometer({ pos() + 1f }, 1, Nf.type.titleLarge.copy(fontFeatureSettings = "tnum"), c.textPrimary, spoken = "${page + 1}")
+                Text(" / 0${Pages.size}", style = Nf.type.label, color = c.textSecondary, modifier = Modifier.padding(bottom = Space.s1))
+            }
+            Spacer(Modifier.width(Space.s4))
+            RouteIndicator(pos, Modifier.weight(1f).height(Space.s6))
+        }
+        Spacer(Modifier.height(Space.s2))
+        val (label, action) = when {
+            page == Pages.lastIndex -> "Commencer" to onDone
+            else -> "Suivant" to onNext
+        }
+        PillButton(label, Modifier.fillMaxWidth(), kind = PillKind.ACTION, height = Target.field, trailingArrow = true, onClick = action)
     }
 }
 
-private fun DrawScope.artGauge(t: Float) {
-    val r = size.minDimension * 0.4f
-    val sweep = 270f
-    drawArc(Color.White.copy(alpha = 0.12f), 135f, sweep, false, Offset(center.x - r, center.y - r), Size(r * 2, r * 2), style = Stroke(14.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-    val v = 0.25f + 0.55f * ((sin(t * 2 * PI) + 1) / 2).toFloat()
-    drawArc(Brush.sweepGradient(listOf(Nf.Sky, Nf.BlueBright, Nf.Sky), center), 135f, sweep * v, false, Offset(center.x - r, center.y - r), Size(r * 2, r * 2),
-        style = Stroke(14.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-    val a = Math.toRadians((135f + sweep * v).toDouble())
-    drawCircle(Color.White, 9.dp.toPx(), Offset(center.x + r * cos(a).toFloat(), center.y + r * sin(a).toFloat()))
+/**
+ * Indicateur « trajectoire » : 4 étapes sur une route pointillée ; ce qui est parcouru devient plein, une pilule
+ * (le véhicule) s'étire entre deux étapes pendant le geste. Lu dans le dessin : aucune recomposition.
+ */
+@Composable
+private fun RouteIndicator(pos: () -> Float, modifier: Modifier) {
+    val c = Nf.colors
+    val ink = c.textPrimary; val idle = c.borderControl
+    Canvas(modifier.clearAndSetSemantics { }) {
+        val n = Pages.size
+        val dot = IntroDot.toPx()
+        val pad = dot * 4f
+        val y = size.height / 2
+        fun x(t: Float) = pad + (size.width - 2 * pad) * t / (n - 1)
+        val p = pos()
+        // route pointillée (à venir)
+        var xx = x(0f)
+        while (xx <= x((n - 1).toFloat())) { if (xx > x(p)) drawCircle(idle, dot * 0.7f, Offset(xx, y)); xx += dot * 3.2f }
+        // parcouru : plein
+        drawLine(ink, Offset(x(0f), y), Offset(x(p), y), dot * 1.2f, StrokeCap.Round)
+        for (k in 0 until n) {
+            val done = k <= p + 0.01f
+            drawCircle(if (done) ink else idle, dot * 1.6f, Offset(x(k.toFloat()), y))
+        }
+        // pilule qui s'étire (tête en avance, queue en retard)
+        val a = floor(p); val f = p - a
+        val head = x(a + (1f - (1f - f) * (1f - f)))
+        val tail = x(a + f * f)
+        val h = dot * 5f
+        drawRoundRect(ink, Offset(minOf(head, tail) - h / 2, y - h / 2),
+            androidx.compose.ui.geometry.Size(abs(head - tail) + h, h), CornerRadius(h / 2))
+        drawCircle(c.background, dot * 0.9f, Offset(head, y))
+    }
 }

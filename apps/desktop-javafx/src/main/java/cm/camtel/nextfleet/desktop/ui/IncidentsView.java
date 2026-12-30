@@ -70,11 +70,11 @@ final class IncidentsView extends ScrollPane {
         BigDecimal net = all.stream().filter(i -> i.netCostXaf() != null).map(Parc.Incident::netCostXaf).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal paid = all.stream().filter(i -> i.insurerPaidXaf() != null).map(Parc.Incident::insurerPaidXaf).reduce(BigDecimal.ZERO, BigDecimal::add);
         HBox strip = Console.strip(
-                Console.kpi("Sinistres ouverts", String.valueOf(open), null, serious > 0 ? Console.delta(serious + " grave" + (serious > 1 ? "s" : ""), false) : null,
+                Console.kpi("Sinistres ouverts", String.valueOf(open), null, serious > 0 ? Jetons.puce(serious + " grave" + (serious > 1 ? "s" : ""), "danger") : null,
                         "À instruire jusqu'à la clôture", null),
                 Console.kpi("Véhicules immobilisés", String.valueOf(stopped), null, null, "Mis hors service par un sinistre", null),
-                Console.kpi("Reste à charge", Console.compact(net), "F CFA", null, "Coût final − remboursement assureur", null),
-                Console.kpi("Remboursé par l'assureur", Console.compact(paid), "F CFA", null, "Sur les sinistres clos", null));
+                Console.kpi("Reste à charge", Console.compact(net), "FCFA", null, "Coût final − remboursement assureur", null),
+                Console.kpi("Remboursé par l'assureur", Console.compact(paid), "FCFA", null, "Sur les sinistres clos", null));
 
         HBox board = new HBox(12);
         for (String c : COLUMNS) {
@@ -116,6 +116,7 @@ final class IncidentsView extends ScrollPane {
         Label kind = Ui.label(Parc.incidentKind(i.kind()) + " · " + Parc.severity(i.severity()), "grid-strong");
         kind.setWrapText(true);
         Label veh = Ui.label(i.registration() + " · " + i.vehicleLabel(), "footnote");
+        veh.setWrapText(true);
         Label desc = Ui.label(i.description(), "footnote", "muted");
         desc.setWrapText(true);
         desc.setMaxHeight(36);
@@ -123,8 +124,9 @@ final class IncidentsView extends ScrollPane {
         if (!i.vehicleDrivable() && !i.status().startsWith("CL")) tags.getChildren().add(Views.pill("Immobilisé", "danger"));
         if (i.thirdParty()) tags.getChildren().add(Views.pill("Tiers", "warning"));
         if (i.insurerClaimRef() != null) tags.getChildren().add(Views.pill("Assureur", "info"));
-        if (i.netCostXaf() != null) tags.getChildren().add(Views.pill(Console.compact(i.netCostXaf()) + " F", "neutral"));
+        if (i.netCostXaf() != null) tags.getChildren().add(Views.pill(Console.compact(i.netCostXaf()) + " FCFA", "neutral"));
         Label when = Ui.label(i.occurredAt().atZone(Views.DOUALA).format(WHEN) + (i.driverName() == null ? "" : " · " + i.driverName()), "kpi-foot");
+        when.setWrapText(true);   // date et conducteur entiers
         VBox text = new VBox(4, ref, kind, veh, desc, tags, when);
         HBox.setHgrow(text, Priority.ALWAYS);
         HBox card = new HBox(10, sev, text);

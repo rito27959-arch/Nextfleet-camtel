@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par design-system/illustrations/source/genere.py : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+    <path
+        android:name="socle"
+        android:pathData="M44 40H276A28 28 0 0 1 304 68V152A72 72 0 0 1 232 224H44A28 28 0 0 1 16 196V68A28 28 0 0 1 44 40Z"
+        android:fillColor="#2D251F" />
+    <path
+        android:pathData="M206 50H250A34 34 0 0 1 284 84V124A6 6 0 0 1 278 130H206A34 34 0 0 1 172 96V84A34 34 0 0 1 206 50Z"
+        android:fillColor="#FFB3D9" />
+    <path
+        android:name="trace"
+        android:pathData="M268.6 140a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM267.88 152.44a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM263.79 164.21a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM256.56 174.35a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM246.72 181.98a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:pathData="M231.83 185.88a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z"
+        android:strokeColor="#FBF4E8"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M84 96H172A44 44 0 0 1 216 140V158A44 44 0 0 1 172 202H46A6 6 0 0 1 40 196V140A44 44 0 0 1 84 96Z"
+        android:fillColor="#3A1FD1" />
+    <path
+        android:name="point_1"
+        android:pathData="M87 149a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:name="point_2"
+        android:pathData="M119 149a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"
+        android:fillColor="#FBF4E8" />
+    <path
+        android:name="point_3"
+        android:pathData="M151 149a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"
+        android:fillColor="#FBF4E8" />
+</vector>

@@ -1,0 +1,1 @@
+{ "$description": "Direction artistique active : nom d’un dossier de directions/. Changer de direction = créer directions/<nom>/ puis modifier cette valeur.", "active": "haute-tension" }

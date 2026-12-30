@@ -42,7 +42,7 @@ final class MissionsView extends BorderPane {
 
     MissionsView(AppShell shell) {
         this.shell = shell;
-        setStyle("-fx-background-color: -nf-bg;");
+        setStyle("-fx-background-color: -nf-color-background;");
 
         seg = new Controls.Segmented(List.of("En cours", "Planifiées", "Terminées"), 0, i -> {
             filter = i;
@@ -51,7 +51,7 @@ final class MissionsView extends BorderPane {
         HBox titleRow = new HBox(8, Ui.label("Missions", "large-title"), Ui.spacer());
         titleRow.setAlignment(Pos.CENTER_LEFT);
         if (shell.session().can(Permission.MISSION_MANAGE)) {
-            Button add = new Button(null, Icons.stroke(Icons.PLUS, 16, "white"));
+            Button add = new Button(null, Icons.icon(Icons.PLUS, 16));
             add.getStyleClass().addAll("btn-filled", "btn-capsule");
             add.setAccessibleText("Nouvelle mission");
             add.setTooltip(new javafx.scene.control.Tooltip("Nouvelle mission"));
@@ -68,7 +68,7 @@ final class MissionsView extends BorderPane {
         left.getStyleClass().add("split-list");
         setLeft(Ui.rounded(left, 22));
         // iOS 26 : colonnes en panneaux arrondis décollés des bords, alignés sur la barre latérale flottante
-        setPadding(new Insets(4, 22, 22, 4));
+        setPadding(new Insets(4, 32, 24, 32));
         BorderPane.setMargin(left, new Insets(0, 14, 0, 0));
 
         ScrollPane right = new ScrollPane(detail);
@@ -121,7 +121,7 @@ final class MissionsView extends BorderPane {
         purpose.setWrapText(true);
         Label route = Ui.label(m.origin() + " → " + m.destination(), "subhead", "muted");
         route.setWrapText(true);
-        Label who = new Label(m.registration() + " · " + m.driverName(), Icons.stroke(Icons.CAR, 14, "-nf-muted"));
+        Label who = new Label(m.registration() + " · " + m.driverName(), Icons.stroke(Icons.CAR, 14, "-nf-color-text-secondary"));
         who.getStyleClass().addAll("footnote", "muted");
         who.setGraphicTextGap(6);
         VBox c = new VBox(4, top, purpose, route, who);
@@ -184,9 +184,9 @@ final class MissionsView extends BorderPane {
         Label title = Ui.label(m.purpose(), "title1");
         title.setWrapText(true);
         Label route = Ui.label(m.origin() + " → " + m.destination(), "body", "muted");
-        Label vehicle = new Label(m.registration() + " · " + m.vehicleLabel(), Icons.stroke(Icons.CAR, 15, "-nf-muted"));
-        Label driver = new Label(m.driverName(), Icons.stroke(Icons.USER, 15, "-nf-muted"));
-        Label plan = new Label("Prévue " + MissionPanels.DAY_HM.format(m.plannedStart()), Icons.stroke(Icons.CALENDAR, 15, "-nf-muted"));
+        Label vehicle = new Label(m.registration() + " · " + m.vehicleLabel(), Icons.stroke(Icons.CAR, 15, "-nf-color-text-secondary"));
+        Label driver = new Label(m.driverName(), Icons.stroke(Icons.USER, 15, "-nf-color-text-secondary"));
+        Label plan = new Label("Prévue " + MissionPanels.DAY_HM.format(m.plannedStart()), Icons.stroke(Icons.CALENDAR, 15, "-nf-color-text-secondary"));
         for (Label l : List.of(vehicle, driver, plan)) {
             l.getStyleClass().addAll("subhead", "muted");
             l.setGraphicTextGap(6);
@@ -197,7 +197,7 @@ final class MissionsView extends BorderPane {
         HBox actions = new HBox(8);
         actions.setAlignment(Pos.CENTER_LEFT);
         if (m.conversationId() != null && shell.session().can(Permission.CHAT_USE)) {
-            Button chat = new Button("Messages de la mission", Icons.stroke(Icons.BUBBLE, 15, "-nf-accent-text"));
+            Button chat = new Button("Messages de la mission", Icons.stroke(Icons.BUBBLE, 15, "-nf-color-action-accent"));
             chat.getStyleClass().add("btn-tinted");
             chat.setOnAction(e -> shell.openConversation(m.conversationId()));
             Motion.pressable(chat);

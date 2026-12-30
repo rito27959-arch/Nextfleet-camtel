@@ -82,16 +82,45 @@ public final class Map3DView extends StackPane {
         onFailure = c;
     }
 
+    private boolean started;
+
+    /**
+     * Lance Chromium à la première apparition de la vue (une vue 3D masquée, carte 2D préférée, ne crée aucun
+     * navigateur), puis suit le thème de l'application : style jour ou sombre selon la classe « dark » de la racine.
+     */
+    public void startWhenShown() {
+        javafx.collections.ListChangeListener<String> themeWatch = c -> setDark(isDarkScene());
+        sceneProperty().addListener((o, a, sc) -> {
+            if (a != null) a.getRoot().getStyleClass().removeListener(themeWatch);
+            if (sc != null) {
+                sc.getRoot().getStyleClass().addListener(themeWatch);
+                setDark(isDarkScene());
+            }
+        });
+        if (getScene() != null) getScene().getRoot().getStyleClass().addListener(themeWatch);
+        dark = isDarkScene();
+        if (isVisible()) start();
+        else visibleProperty().addListener((o, a, v) -> { if (v) start(); });
+    }
+
+    private boolean isDarkScene() {
+        return getScene() != null && getScene().getRoot() != null
+                && getScene().getRoot().getStyleClass().contains(cm.camtel.nextfleet.designsystem.NfJetons.CLASSE_SOMBRE);
+    }
+
     /** Lance Chromium (une fois la vue dimensionnée). */
     public void start() {
+        if (started) return;
+        started = true;
         String url;
         try {
-            url = Map3DPage.url(cm.camtel.nextfleet.desktop.ui.Motion.isReduced());
+            url = Map3DPage.url(cm.camtel.nextfleet.desktop.ui.Motion.isReduced(), dark);
         } catch (java.io.IOException e) {
             fail("Page 3D introuvable : " + e.getMessage());
             return;
         }
         int w = (int) Math.max(400, getWidth()), h = (int) Math.max(300, getHeight());
+        AwtErrors.install();
         backend.start(url, w, h, this::frame, () -> Platform.runLater(this::markReady),
                 msg -> Platform.runLater(() -> message(msg)), err -> Platform.runLater(() -> fail(err)));
         widthProperty().addListener((o, a, b) -> backend.resize((int) getWidth(), (int) getHeight()));
@@ -112,6 +141,22 @@ public final class Map3DView extends StackPane {
 
     private void message(String msg) {
         if (msg.startsWith("select:")) onSelect.accept(msg.substring(7));
+        else if ("idle".equals(msg)) idle = true;
+    }
+
+    private boolean dark;
+    private volatile boolean idle;
+
+    /** Fond et tuiles chargés depuis le dernier mouvement de caméra (recette, indicateur de chargement). */
+    public boolean isIdle() {
+        return idle;
+    }
+
+    /** Thème de l'application : style jour ou sombre (jetons map.* du design system). */
+    public void setDark(boolean on) {
+        if (on == dark) return;
+        dark = on;
+        if (started) js("nf.setTheme(" + q(on ? "sombre" : "jour") + ");");
     }
 
     private void js(String code) {
@@ -180,6 +225,7 @@ public final class Map3DView extends StackPane {
     }
 
     public void select(String id, boolean fly) {
+        if (fly) idle = false;
         js("nf.select(" + q(id) + "," + fly + ");");
     }
 

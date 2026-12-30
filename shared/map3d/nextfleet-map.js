@@ -6,8 +6,19 @@
  */
 (function () {
   "use strict";
-  const COLORS = { EN_MOUVEMENT: "#2EE58B", ARRET: "#4C9BFF", SIGNAL_ANCIEN: "#8A97AB", A_VERIFIER: "#FF9F43" };
+  // Formes d'état identiques à la carte 2D : ● en mouvement, ■ à l'arrêt, ◆ à vérifier, ○ signal ancien.
+  const SHAPES = { EN_MOUVEMENT: "moving", ARRET: "stopped", A_VERIFIER: "check", SIGNAL_ANCIEN: "stale" };
   const params = new URLSearchParams(location.search);
+  // Thème « Haute tension » : jour ou sombre, choisi par l'hôte (?theme=sombre puis nf.setTheme) ; couleurs = jetons map.*
+  let theme = params.get("theme") === "sombre" ? "sombre" : "jour";
+  function styleOf(t) { return (window.NF_STYLES && window.NF_STYLES[t]) || window.NF_STYLE; }
+  function ink() { return (styleOf(theme).metadata || {})["nexfleet:surcouches"] || {}; }
+  function applyCssTheme() {
+    const c = ink(), r = document.documentElement.style;
+    for (const k of Object.keys(c)) r.setProperty("--nf-" + k, c[k]);
+    document.documentElement.dataset.theme = theme;
+  }
+  applyCssTheme();
   const reduced = params.get("reduced") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const status = document.getElementById("status");
   function say(text) { status.textContent = text; status.classList.toggle("hidden", !text); }
@@ -18,13 +29,14 @@
 
   const map = new maplibregl.Map({
     container: "map",
-    style: window.NF_STYLE,
+    style: styleOf(theme),
     center: [12.35, 6.0], zoom: 5.4, pitch: 48, bearing: -12,
     maxPitch: 78, antialias: true, attributionControl: { compact: true }, fadeDuration: 200
   });
   window.nfMap = map;
   let ready = false;
   const vehicles = new Map();   // id -> {marker, el, data}
+  const trails = new Map();
   let selected = null;
   let padding = { top: 40, right: 40, bottom: 40, left: 40 };
   let lastTrack = [];
@@ -34,30 +46,53 @@
     if (/Failed to fetch|NetworkError|load/i.test(m)) say("Réseau indisponible : fond 3D partiel");
   });
 
-  map.on("load", () => {
-    try { map.setTerrain({ source: "terrain", exaggeration: 1.35 }); } catch (err) { /* relief facultatif */ }
-    map.addSource("trails", { type: "geojson", data: empty(), lineMetrics: true });
-    map.addSource("track", { type: "geojson", data: empty(), lineMetrics: true });
-    map.addLayer({ id: "trails-glow", type: "line", source: "trails", layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-width": 12, "line-blur": 8, "line-opacity": 0.55,
-        "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, "rgba(43,179,243,0)", 1, "rgba(43,179,243,0.9)"] } });
+  /** Surcouches NexFleet (trajets, trace) : recréées à chaque changement de style, aux couleurs du jeton map.route. */
+  function addOverlays() {
+    const c = ink();
+    try { map.setTerrain({ source: "terrain", exaggeration: 1.2 }); } catch (err) { /* relief facultatif */ }
+    if (!map.getSource("trails")) map.addSource("trails", { type: "geojson", data: trailsData(), lineMetrics: true });
+    if (!map.getSource("track")) map.addSource("track", { type: "geojson", data: trackData(), lineMetrics: true });
+    const route = c.route || "#3A1FD1";
     map.addLayer({ id: "trails", type: "line", source: "trails", layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-width": 3.5,
-        "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, "rgba(92,200,255,0)", 0.6, "rgba(92,200,255,0.6)", 1, "#E6F7FF"] } });
-    map.addLayer({ id: "track-glow", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-width": 16, "line-blur": 10, "line-color": "#1F7AE0", "line-opacity": 0.55 } });
+      paint: { "line-width": 3, "line-dasharray": [0.1, 2], "line-color": route, "line-opacity": 0.75 } });
+    map.addLayer({ id: "track-casing", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-width": 9, "line-color": c.outline || "#FFFFFF", "line-opacity": 0.9 } });
     map.addLayer({ id: "track", type: "line", source: "track", layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-width": 4.5,
-        "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, "#2BB3F3", 1, "#9FF0FF"] } });
-    ready = true;
-    flushQueue();
-    toHost("ready");
-    if (!reduced && !params.has("still")) {
-      map.easeTo({ zoom: 6.1, pitch: 55, bearing: 8, duration: 4200, easing: (t) => 1 - Math.pow(1 - t, 3) });
+      paint: { "line-width": 5, "line-color": route } });
+  }
+
+  map.on("style.load", () => {
+    addOverlays();
+    if (!ready) {
+      ready = true;
+      flushQueue();
+      toHost("ready");
+      if (!reduced && !params.has("still")) {
+        map.easeTo({ zoom: 6.1, pitch: 55, bearing: 8, duration: 4200, easing: (t) => 1 - Math.pow(1 - t, 3) });
+      }
     }
   });
 
+  // Après un vol, les tuiles et le relief du point d'arrivée se chargent (plusieurs secondes en rendu logiciel) :
+  // la vue n'est jamais un aplat muet, on dit ce qui se passe jusqu'à l'état « idle ».
+  let loadingSaid = false;
+  map.on("moveend", () => {
+    if (!map.areTilesLoaded()) { loadingSaid = true; say("Chargement du fond et du relief…"); }
+  });
+  map.on("idle", () => {
+    if (loadingSaid) { loadingSaid = false; say(""); }
+    toHost("idle");
+  });
+
   function empty() { return { type: "FeatureCollection", features: [] }; }
+  function trackData() {
+    return lastTrack.length > 1 ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: lastTrack } } : empty();
+  }
+  function trailsData() {
+    const features = [];
+    trails.forEach((coords) => { if (coords.length > 1) features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } }); });
+    return { type: "FeatureCollection", features };
+  }
   const queue = [];
   function whenReady(fn) { if (ready) fn(); else queue.push(fn); }
   function flushQueue() { while (queue.length) queue.shift()(); }
@@ -65,15 +100,13 @@
   function markerEl(v) {
     const el = document.createElement("div");
     el.className = "nf-veh";
-    el.innerHTML = '<div class="wave"></div><div class="halo"></div><div class="cone"></div><div class="core"></div><div class="tag"></div>';
+    el.innerHTML = '<div class="halo"></div><div class="cone"></div><div class="core"></div><div class="tag"></div>';
     el.addEventListener("click", (ev) => { ev.stopPropagation(); toHost("select:" + v.id); });
     return el;
   }
   function paintMarker(rec) {
     const v = rec.data, el = rec.el;
-    el.style.setProperty("--c", COLORS[v.state] || "#4C9BFF");
-    el.classList.toggle("moving", v.state === "EN_MOUVEMENT");
-    el.classList.toggle("stale", v.state === "SIGNAL_ANCIEN");
+    for (const k of Object.values(SHAPES)) el.classList.toggle(k, SHAPES[v.state] === k);
     el.classList.toggle("selected", v.id === selected);
     const cone = el.querySelector(".cone");
     const showCone = v.state === "EN_MOUVEMENT" && typeof v.bearing === "number";
@@ -100,11 +133,9 @@
 
   map.on("rotate", () => vehicles.forEach(paintMarker));
 
-  const trails = new Map();
   function redrawTrails() {
-    const features = [];
-    trails.forEach((coords) => { if (coords.length > 1) features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } }); });
-    map.getSource("trails").setData({ type: "FeatureCollection", features });
+    const src = map.getSource("trails");
+    if (src) src.setData(trailsData());
   }
 
   window.nf = {
@@ -140,7 +171,8 @@
       whenReady(() => {
         const coords = latLons.map((p) => [p[1], p[0]]);
         lastTrack = coords;
-        map.getSource("track").setData(coords.length > 1 ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } } : empty());
+        const src = map.getSource("track");
+        if (src) src.setData(trackData());
       });
     },
     /** Sélectionne un véhicule ; fly = vol de caméra 3D vers lui. */
@@ -150,8 +182,10 @@
         vehicles.forEach(paintMarker);
         const rec = vehicles.get(id);
         if (rec && fly) {
-          const b = typeof rec.data.bearing === "number" ? rec.data.bearing : map.getBearing();
-          map.flyTo({ center: [rec.data.lon, rec.data.lat], zoom: 15.6, pitch: 64, bearing: b - 25, padding,
+          const b = Number.isFinite(rec.data.bearing) ? rec.data.bearing : map.getBearing();
+          // Zoom 14 au plus : niveau maximal des tuiles vectorielles et du relief servis ; au-delà, sur un rendu
+          // logiciel, la vue d'arrivée restait vide (tuiles sur-agrandies non chargées sous un relief incliné).
+          map.flyTo({ center: [rec.data.lon, rec.data.lat], zoom: 14, pitch: 55, bearing: b - 25, padding,
             duration: reduced ? 0 : 3200, curve: 1.6, essential: true });
         }
       });
@@ -181,6 +215,14 @@
     zoomBy(d) { map.easeTo({ zoom: map.getZoom() + d, duration: reduced ? 0 : 400 }); },
     resetNorth() { map.easeTo({ bearing: 0, pitch: 0, duration: reduced ? 0 : 600 }); },
     tilt() { map.easeTo({ pitch: map.getPitch() > 30 ? 0 : 60, duration: reduced ? 0 : 700 }); },
+    /** Thème de l'application : "jour" ou "sombre" (même jetons map.* que la carte 2D). */
+    setTheme(t) {
+      const next = t === "sombre" ? "sombre" : "jour";
+      if (next === theme) return;
+      theme = next;
+      applyCssTheme();
+      map.setStyle(styleOf(theme), { diff: false });   // les surcouches sont recréées par « style.load »
+    },
     isReady() { return ready; }
   };
 })();

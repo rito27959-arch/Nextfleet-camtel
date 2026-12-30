@@ -9,7 +9,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -55,25 +54,46 @@ final class Views {
     }
 
     static Button filled(String text, String icon, Runnable action) {
-        Button b = new Button(text, Icons.stroke(icon, 15, "white"));
-        b.getStyleClass().add("btn-filled");
+        Button b = new Button(text, Icons.icon(icon, 15));
+        // l'action principale de la vue : la seule pilule mandarine (revue DA, « un sens par couleur »)
+        b.getStyleClass().add("btn-action");
         b.setOnAction(e -> action.run());
         Motion.pressable(b);
         return b;
     }
 
     static Button tinted(String text, String icon, Runnable action) {
-        Button b = new Button(text, icon == null ? null : Icons.stroke(icon, 15, "-nf-accent"));
+        Button b = new Button(text, icon == null ? null : Icons.stroke(icon, 15, "-nf-color-action-accent"));
         b.getStyleClass().add("btn-tinted");
         b.setOnAction(e -> action.run());
         Motion.pressable(b);
         return b;
     }
 
+    /** Tuile avec unité (« FCFA », « L ») en petit à côté du chiffre : un montant n'est jamais affiché sans unité. */
+    static VBox tile(String value, String unit, String caption, String cls) {
+        VBox t = tile(value, caption, cls);
+        Node fig = t.getChildren().remove(1);
+        HBox row = new HBox(6, fig, Ui.label(unit, "kpi-unit-small"));
+        row.setAlignment(Pos.BASELINE_LEFT);
+        t.getChildren().add(1, row);
+        return t;
+    }
+
     static VBox tile(String value, String caption, String cls) {
         // même lecture que les indicateurs de la console : libellé, puis chiffre
-        VBox t = new VBox(4, Ui.label(caption, "category-label", "kpi-label"), Ui.label(value, "summary-value"));
-        t.getStyleClass().addAll("summary-tile", cls);
+        Label cap = Ui.label(caption, "category-label", "kpi-label");
+        String ton = switch (cls == null ? "" : cls) {
+            case "summary-expire" -> "danger";
+            case "summary-soon" -> "warning";
+            default -> null;
+        };
+        if (ton != null && !"0".equals(value)) {
+            cap.setGraphic(Jetons.forme(ton, 10));
+            cap.setGraphicTextGap(8);
+        }
+        VBox t = new VBox(4, cap, Motion.odometer(value, "summary-value"));
+        t.getStyleClass().addAll("summary-tile", ton != null && "0".equals(value) ? "summary-ok" : cls);
         t.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(t, Priority.ALWAYS);
         return t;
@@ -87,13 +107,7 @@ final class Views {
 
     /** Pastille de statut : couleur DOUBLÉE d'un libellé (jamais la couleur seule). */
     static Label pill(String label, String tone) {
-        Circle dot = new Circle(3);
-        dot.getStyleClass().add("dot-" + tone);
-        Label l = new Label(label, dot);
-        l.getStyleClass().addAll("pill", "pill-" + tone);
-        l.setAccessibleText("Statut : " + label);
-        l.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        return l;
+        return Jetons.puce(label, tone);
     }
 
     /** Ligne de liste à deux niveaux (titre + sous-titre) avec accessoire à droite. */
@@ -117,7 +131,7 @@ final class Views {
         if (onClick != null) {
             row.getStyleClass().add("clickable");
             row.setOnMouseClicked(e -> onClick.run());
-            row.getChildren().add(Icons.stroke(Icons.CHEVRON_RIGHT, 13, "-nf-tertiary"));
+            row.getChildren().add(Icons.stroke(Icons.CHEVRON_RIGHT, 13, "-nf-color-text-tertiary"));
         }
         row.setAccessibleText(title + ", " + subtitle);
         return row;
@@ -127,15 +141,18 @@ final class Views {
     static ScrollPane detailSheet(AppShell shell, String title, String subtitle, List<String[]> facts, List<Button> actions) {
         VBox box = new VBox(14);
         box.getStyleClass().add("sheet");
-        Button close = new Button("Fermer");
-        close.getStyleClass().add("btn-plain");
+        Button close = new Button(null, Icons.icon(Icons.CLOSE, 14));
+        close.getStyleClass().add("sheet-close");
+        close.setAccessibleText("Fermer");
         close.setCancelButton(true);
         close.setOnAction(e -> shell.closeSheet());
-        Label t = Ui.label(title, "headline");
+        Label t = Ui.label(title, "title1");
         t.setWrapText(true);
-        StackPane bar = new StackPane(t, close);
-        StackPane.setAlignment(close, Pos.CENTER_LEFT);
-        bar.setMinHeight(40);
+        t.setMinWidth(0);
+        t.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(t, Priority.ALWAYS);
+        HBox bar = new HBox(12, t, close);
+        bar.setAlignment(Pos.TOP_LEFT);
         box.getChildren().add(bar);
         if (subtitle != null) {
             Label s = Ui.label(subtitle, "footnote", "muted");
@@ -182,7 +199,8 @@ final class Views {
         if (v == null) return "—";
         NumberFormat f = NumberFormat.getNumberInstance(Locale.FRANCE);
         f.setMaximumFractionDigits(v.scale() > 0 && v.stripTrailingZeros().scale() > 0 ? 1 : 0);
-        return f.format(v.setScale(1, RoundingMode.HALF_UP));
+        // espace insécable ordinaire : l'espace fine U+202F du format français n'est pas rendue par toutes les graisses
+        return f.format(v.setScale(1, RoundingMode.HALF_UP)).replace('\u202f', '\u00a0');
     }
 
     static String xaf(BigDecimal v) {

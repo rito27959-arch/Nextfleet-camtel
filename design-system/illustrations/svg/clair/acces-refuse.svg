@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" role="img" aria-hidden="true">
+  <title>Cette page ne vous est pas ouverte</title>
+  <path id="socle" d="M44 40H276A28 28 0 0 1 304 68V152A72 72 0 0 1 232 224H44A28 28 0 0 1 16 196V68A28 28 0 0 1 44 40Z" fill="#F2E8D6"/>
+  <path d="M35 196H281A5 5 0 0 1 286 201V201A5 5 0 0 1 281 206H35A5 5 0 0 1 30 201V201A5 5 0 0 1 35 196Z" fill="#FFFFFF"/>
+  <path d="M66 96H90A14 14 0 0 1 104 110V192A4 4 0 0 1 100 196H56A4 4 0 0 1 52 192V110A14 14 0 0 1 66 96Z" fill="#3A1FD1"/>
+  <path d="M53 88H103A7 7 0 0 1 110 95V95A7 7 0 0 1 103 102H53A7 7 0 0 1 46 95V95A7 7 0 0 1 53 88Z" fill="#17120E"/>
+  <path d="M65 150H91A3 3 0 0 1 94 153V153A3 3 0 0 1 91 156H65A3 3 0 0 1 62 153V153A3 3 0 0 1 65 150Z" fill="#FFFFFF"/>
+  <path d="M65 162H79A3 3 0 0 1 82 165V165A3 3 0 0 1 79 168H65A3 3 0 0 1 62 165V165A3 3 0 0 1 65 162Z" fill="#FFFFFF"/>
+  <path d="M184 150V116A12 12 0 0 1 208 116V150" fill="none" stroke="#17120E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M101 112H287A9 9 0 0 1 296 121V121A9 9 0 0 1 287 130H101A9 9 0 0 1 92 121V121A9 9 0 0 1 101 112Z" fill="#17120E"/>
+  <path d="M126 112H150A0 0 0 0 1 150 112V130A0 0 0 0 1 150 130H126A0 0 0 0 1 126 130V112A0 0 0 0 1 126 112Z" fill="#FFFFFF"/>
+  <path d="M174 112H198A0 0 0 0 1 198 112V130A0 0 0 0 1 198 130H174A0 0 0 0 1 174 130V112A0 0 0 0 1 174 112Z" fill="#FFFFFF"/>
+  <path d="M222 112H246A0 0 0 0 1 246 112V130A0 0 0 0 1 246 130H222A0 0 0 0 1 222 130V112A0 0 0 0 1 222 112Z" fill="#FFFFFF"/>
+  <path d="M95 121a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z" fill="#FFFFFF"/>
+  <g id="cadenas">
+    <path d="M186 140H206A12 12 0 0 1 218 152V166A12 12 0 0 1 206 178H186A12 12 0 0 1 174 166V152A12 12 0 0 1 186 140Z" fill="#FFB3D9" stroke="#17120E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M191.2 155a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0Z" fill="#17120E"/>
+    <path d="M196 156H196A2 2 0 0 1 198 158V166A2 2 0 0 1 196 168H196A2 2 0 0 1 194 166V158A2 2 0 0 1 196 156Z" fill="#17120E"/>
+  </g>
+  <path id="trace" d="M280.6 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM268.1 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM255.6 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0ZM243.1 184a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z" fill="#17120E"/>
+  <path d="M225.5 184a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z" fill="none" stroke="#17120E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

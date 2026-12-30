@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Charte CAMTEL (0.12) : bleu CAMTEL ESTIMÉ, aucune valeur officielle publiée. À aligner ici, dans Ui.java
-     et côté bureau (nextfleet.css « CHARTE CAMTEL », ui/Brand.java) dès réception de la charte officielle. -->
+<!-- Fenêtre système AVANT Compose (lancement) et écrans Java hérités : recopie des jetons du design system
+     « Haute tension » (design-system/build/docs/JETONS.md). Les écrans Compose n'utilisent pas ces ressources. -->
 <resources>
-    <color name="nf_navy">#0B2447</color>
-    <color name="nf_splash">#061830</color>
-    <color name="nf_brand">#0057B8</color>
-    <color name="nf_accent">#0057B8</color>
-    <color name="nf_bg">#F2F5FA</color>
+    <color name="nf_bg">#FBF4E8</color>        <!-- color.background (clair) -->
+    <color name="nf_text">#17120E</color>      <!-- color.text.primary (clair) -->
+    <color name="nf_muted">#5E554C</color>     <!-- color.text.secondary (clair) -->
+    <color name="nf_accent">#3A1FD1</color>    <!-- color.action.accent (clair) -->
+    <color name="nf_navy">#120A3D</color>      <!-- color.driving.background -->
+    <color name="nf_brand">#3A1FD1</color>
+    <color name="nf_splash">#FBF4E8</color>
     <color name="nf_surface">#FFFFFF</color>
-    <color name="nf_text">#0A1B33</color>
-    <color name="nf_muted">#52617A</color>
 </resources>

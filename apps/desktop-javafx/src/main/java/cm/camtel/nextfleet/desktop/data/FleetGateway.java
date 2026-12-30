@@ -330,6 +330,52 @@ public interface FleetGateway {
         throw notYet("Le suivi des interventions");
     }
 
+    /** Consommation plein-à-plein du véhicule (GET /api/v1/vehicles/{id}/consumption) : dernière période calculable. */
+    default cm.camtel.nextfleet.domain.fuel.ConsumptionResult vehicleConsumption(UUID vehicleId) {
+        throw notYet("La consommation par véhicule");
+    }
+
+    default java.util.List<Prod.InspectionPoint> inspectionPoints() {
+        throw notYet("La liste de contrôle");
+    }
+
+    /** Contrôles enregistrés (option : un véhicule), les plus récents d'abord. */
+    default java.util.List<Prod.Inspection> inspections(UUID vehicleId) {
+        throw notYet("Les contrôles de véhicule");
+    }
+
+    /** Enregistre un contrôle ; chaque défaut ouvre une demande d'intervention côté serveur (sans doublon). */
+    default Prod.Inspection addInspection(Prod.InspectionDraft d) {
+        throw notYet("La saisie d'un contrôle");
+    }
+
+    default java.util.List<Prod.Tire> tires(UUID vehicleId) {
+        throw notYet("Les pneumatiques");
+    }
+
+    default java.util.List<Prod.Tire> addTireEvent(Prod.TireEvent e) {
+        throw notYet("Les opérations sur pneumatiques");
+    }
+
+    /** Supervision : émetteurs GPS (gps:read ou admin:settings). */
+    default java.util.List<Ops.Tracker> trackers() {
+        throw notYet("La supervision des émetteurs GPS");
+    }
+
+    default Ops.LiveStatus liveStatus() {
+        throw notYet("L'état du temps réel");
+    }
+
+    /** Écarts du périmètre (anomaly:read), option : un statut. */
+    default java.util.List<Ops.Anomaly> anomalies(String status) {
+        throw notYet("Les écarts");
+    }
+
+    /** Instruction d'un écart (anomaly:review) : nouveau statut et motif obligatoire (5 caractères au moins). */
+    default void reviewAnomaly(UUID id, String status, String comment) {
+        throw notYet("L'instruction des écarts");
+    }
+
     default java.util.List<Prod.OilChange> oilChanges() {
         throw notYet("Les vidanges");
     }

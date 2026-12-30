@@ -134,33 +134,29 @@ public final class DueDatesView extends ScrollPane {
         date.getStyleClass().add("date-block");
         String icon = d.vehicle() ? Icons.CAR : Icons.USER;
         VBox text = new VBox(2, Ui.label(d.kind().label, "callout", "w-600"),
-                new Label(d.subject() + " · " + d.subjectDetail(), Icons.stroke(icon, 14, "-nf-muted")));
+                new Label(d.subject() + " · " + d.subjectDetail(), Icons.stroke(icon, 14, "-nf-color-text-secondary")));
         ((Label) text.getChildren().get(1)).getStyleClass().addAll("muted", "t-12");
         HBox row = new HBox(14, date, text, Ui.spacer(), Ui.dueChip(d));
         row.getStyleClass().add("timeline-row");
         row.setAccessibleText(d.kind().label + ", " + d.subject() + ", échéance le " + d.dueOn());
         if (d.vehicle()) {
             row.setOnMouseClicked(e -> shell.openVehicles(d.subject()));
-            row.setStyle("-fx-cursor: hand;");
+            row.getStyleClass().add("clickable-row");
         }
         return row;
     }
 
-    /** Tuile de synthèse façon « listes intelligentes » de Rappels : pastille colorée, compteur, libellé. */
+    /** Tuile de synthèse : forme du statut, libellé, chiffre héros qui roule. */
     private Node tile(String title, long value, String cls, String icon, String tileClass) {
-        Label v = Ui.label("", "summary-value");
-        Motion.countUp(v, value, x -> String.valueOf(Math.round(x)));
-        StackPane dot = Ui.symbolTile(icon, tileClass);
-        dot.setStyle("-fx-background-radius: 999;");
-        HBox top = new HBox(dot, Ui.spacer(), v);
-        top.setAlignment(Pos.CENTER_LEFT);
-        Label name = Ui.label(title, "headline", "muted");
-        VBox t = new VBox(8, top, name);
+        String tone = "summary-expire".equals(cls) ? "danger" : "summary-soon".equals(cls) ? "warning" : "ok";
+        HBox fig = Motion.odometer(String.valueOf(value), "summary-value");
+        Label name = Ui.label(Jetons.glyphe(tone) + "  " + title, "category-label");
+        VBox t = new VBox(4, name, fig);
         t.getStyleClass().addAll("summary-tile", cls);
         HBox.setHgrow(t, Priority.ALWAYS);
         t.setMaxWidth(Double.MAX_VALUE);
         t.setAccessibleText(title + " : " + value);
-        Motion.hoverLift(t);
+        Motion.cardHover(t);
         return t;
     }
 }

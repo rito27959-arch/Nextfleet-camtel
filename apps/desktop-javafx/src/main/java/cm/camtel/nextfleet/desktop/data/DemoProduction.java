@@ -82,9 +82,22 @@ final class DemoProduction {
         if (d.oilFilter()) f.add("Filtre à huile");
         if (d.fuelFilter()) f.add("Filtre à carburant");
         if (d.airFilter()) f.add("Filtre à air");
+        if (d.transmissionOil()) f.add("Huile de boîte");
+        if (d.coolant()) f.add("Liquide de refroidissement");
+        if (d.washerFluid()) f.add("Lave-glace");
+        if (d.odometerKm().signum() <= 0) throw new FleetGateway.GatewayException(FleetGateway.GatewayException.Kind.VALIDATION, "Kilométrage invalide.");
+        // mêmes règles que le serveur (MaintenanceService.addOilChange)
+        if (d.doneOn().isAfter(LocalDate.now(clock.withZone(DLA)).plusDays(1))) {
+            throw new FleetGateway.GatewayException(FleetGateway.GatewayException.Kind.VALIDATION, "La date de vidange ne peut pas être future.");
+        }
+        if (d.maintenanceOrderId() != null && d.costXaf() != null) {
+            throw new FleetGateway.GatewayException(FleetGateway.GatewayException.Kind.VALIDATION,
+                    "Vidange rattachée à un ordre d'intervention : le coût est porté par l'ordre (pas de double comptage).");
+        }
         Prod.OilChange o = new Prod.OilChange(UUID.randomUUID(), v.id(), v.registration(), d.doneOn(), d.odometerKm(), d.oilLabel(), f,
                 d.intervalKm(), d.intervalMonths(), d.intervalKm() == null ? null : d.odometerKm().add(BigDecimal.valueOf(d.intervalKm())),
-                d.intervalMonths() == null ? null : d.doneOn().plusMonths(d.intervalMonths()), d.costXaf(), d.garageLabel(), author, v.direction());
+                d.intervalMonths() == null ? null : d.doneOn().plusMonths(d.intervalMonths()),
+                d.costXaf(), d.garageLabel(), author, v.direction(), d.oilLiters());
         oils.add(0, o);
         return o;
     }

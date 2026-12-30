@@ -84,4 +84,62 @@ public final class Ops {
     /** Position poussée par le canal temps réel. */
     public record LiveEvent(String vehicleId, String registration, String missionRef, double lat, double lon, Double speedKmh,
                             Instant recordedAt) { }
+
+    // ---------------------------------------------------------------- écarts détectés par les règles (NF-44)
+
+    /** Étape d'instruction d'un écart (historique en ajout seul). */
+    public record AnomalyReview(String reviewer, String fromStatus, String toStatus, String comment, Instant at) { }
+
+    /**
+     * Écart détecté par une règle (GET /api/v1/anomalies). Aucun statut « fraude » : la conclusion reste une décision
+     * humaine motivée (POST /api/v1/anomalies/{id}/review).
+     */
+    public record Anomaly(UUID id, String ruleId, int ruleVersion, String severity, String dataQuality, String summary, String evidence,
+                          String status, String registration, String assignedTo, Instant detectedAt, List<AnomalyReview> reviews) { }
+
+    /** Passages permis, identiques au serveur (AnomalyController.NEXT). */
+    public static final java.util.Map<String, List<String>> ANOMALY_NEXT = java.util.Map.of(
+            "A_VERIFIER", List.of("EN_ANALYSE", "JUSTIFIE", "ERREUR_CORRIGEE"),
+            "EN_ANALYSE", List.of("JUSTIFIE", "ERREUR_CORRIGEE", "ANOMALIE_CONFIRMEE"),
+            "JUSTIFIE", List.of("EN_ANALYSE"),
+            "ERREUR_CORRIGEE", List.of("EN_ANALYSE"),
+            "ANOMALIE_CONFIRMEE", List.of("EN_ANALYSE"));
+
+    public static String anomalyStatus(String s) {
+        return switch (s == null ? "" : s) {
+            case "A_VERIFIER" -> "À vérifier";
+            case "EN_ANALYSE" -> "En analyse";
+            case "JUSTIFIE" -> "Justifié";
+            case "ERREUR_CORRIGEE" -> "Erreur de saisie corrigée";
+            case "ANOMALIE_CONFIRMEE" -> "Écart confirmé";
+            default -> s;
+        };
+    }
+
+    /** Ton de statut : à instruire = attention, confirmé = danger, clos = neutre. */
+    public static String anomalyTone(String s) {
+        return switch (s == null ? "" : s) {
+            case "A_VERIFIER", "EN_ANALYSE" -> "warning";
+            case "ANOMALIE_CONFIRMEE" -> "danger";
+            default -> "neutral";
+        };
+    }
+
+    /** Action proposée pour un passage. */
+    public static String anomalyVerb(String to) {
+        return switch (to) {
+            case "EN_ANALYSE" -> "Mettre en analyse";
+            case "JUSTIFIE" -> "Justifié";
+            case "ERREUR_CORRIGEE" -> "Erreur de saisie";
+            case "ANOMALIE_CONFIRMEE" -> "Confirmer l'écart";
+            default -> anomalyStatus(to);
+        };
+    }
+
+    /** Émetteur GPS (téléphone de mission ou boîtier) et son état vu par Traccar (GET /api/v1/fleet/trackers). */
+    public record Tracker(String uniqueId, String kind, String label, String registration, Instant registeredAt, boolean disabled,
+                          String traccarStatus, String traccarLastUpdate, Instant lastAcceptedAt) { }
+
+    /** État des composants temps réel (GET /api/v1/fleet/live/status). */
+    public record LiveStatus(boolean databaseFeed, int liveClients, boolean traccarConfigured, int liveThresholdSeconds) { }
 }

@@ -69,7 +69,11 @@ public final class ChangePasswordActivity extends Activity {
         }, ok -> {
             Motion.success(getWindow().getDecorView());
             android.widget.Toast.makeText(this, "Mot de passe enregistré.", android.widget.Toast.LENGTH_SHORT).show();
-            if (forced) startActivity(new Intent(this, cm.camtel.nextfleet.mobile.app.MainActivity.class));
+            // changement de mot de passe : effacement complet de la session gardée, reconnexion avec le nouveau mot de passe
+            NexFleetApp.get().logout();
+            startActivity(new Intent(this, cm.camtel.nextfleet.mobile.app.MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra("passwordChanged", true));
             finish();
         }, e -> f.fail(e.getMessage()));
     }

@@ -53,6 +53,9 @@ public interface ParcGateway {
 
     Parc.Plan planDone(UUID id, LocalDate doneOn, BigDecimal odometerKm);
 
+    /** Désactive un programme (POST /api/v1/service-plans/{id}/deactivate) : il ne génère plus d'échéance. */
+    void deactivatePlan(UUID id);
+
     List<Parc.Utilization> utilization(int days);
 
     List<Parc.VehicleCost> costs(int months);

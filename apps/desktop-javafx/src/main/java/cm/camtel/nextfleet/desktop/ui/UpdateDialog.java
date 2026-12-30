@@ -33,8 +33,9 @@ public final class UpdateDialog {
         st.initOwner(owner);
         st.initModality(Modality.WINDOW_MODAL);
         st.setTitle("Mise à jour de NexFleet");
+        if (owner instanceof Stage os) st.getIcons().setAll(os.getIcons());
 
-        Label title = Ui.label("NexFleet " + info.version(), "title-2");
+        Label title = Ui.label("Version " + info.version(), "title1");
         Label body = Ui.label(kind == Updater.Kind.MANUAL
                 ? "Une nouvelle version est disponible. Cette copie de l'application (version portable) ne peut pas s'installer "
                 + "d'elle-même : téléchargez la nouvelle version depuis la page de publication."
@@ -48,16 +49,14 @@ public final class UpdateDialog {
         later.getStyleClass().add("btn-plain");
         HBox buttons = new HBox(10, Ui.spacer(), later);
         buttons.setAlignment(Pos.CENTER_RIGHT);
-        VBox card = new VBox(14, Icons.logo(36), title, body);
+        VBox card = new VBox(14, Brand.lockup("brand-wordmark-md", 34, true), title, body);
         if (kind != Updater.Kind.MANUAL) card.getChildren().addAll(bar, status);
         card.getChildren().add(buttons);
-        card.getStyleClass().add("card");
-        card.setPadding(new Insets(28));
-        card.setPrefWidth(440);
-        card.setStyle("-fx-background-radius: 18; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.28), 40, 0.2, 0, 12);");
+        card.getStyleClass().addAll("card", "dialog-card");
+        card.setPrefWidth(460);
         VBox root = new VBox(card);
         root.setPadding(new Insets(30));
-        root.setStyle("-fx-background-color: transparent;");
+        root.getStyleClass().add("transparent-root");
         if (dark) root.getStyleClass().add("dark");
         Scene scene = new Scene(root);
         scene.setFill(Color.TRANSPARENT);

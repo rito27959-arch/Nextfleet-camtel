@@ -1,0 +1,137 @@
+/* FICHIER GÉNÉRÉ — NE PAS MODIFIER À LA MAIN.
+ * Source : design-system/directions/haute-tension/*.tokens.json (W3C DTCG 2025.10)
+ * Régénérer : node design-system/scripts/generer.mjs
+ */
+/* Polices OFL embarquées (chemins relatifs à cette feuille ; JavaFX les charge au chargement de la feuille). */
+@font-face { font-family: "NF Inter"; src: url("polices/nf_inter_regular.ttf"); }
+@font-face { font-family: "NF Inter Medium"; src: url("polices/nf_inter_medium.ttf"); }
+@font-face { font-family: "NF Inter SemiBold"; src: url("polices/nf_inter_semibold.ttf"); }
+@font-face { font-family: "NF Inter"; src: url("polices/nf_inter_bold.ttf"); }
+@font-face { font-family: "NF Bricolage Condensed"; src: url("polices/nf_bricolage_condensed_bold.ttf"); }
+@font-face { font-family: "NF Bricolage Condensed ExtraBold"; src: url("polices/nf_bricolage_condensed_extrabold.ttf"); }
+/* Couleurs sémantiques « looked-up » (JavaFX ne résout que les couleurs). Thème sombre : ajouter la classe "dark" à la racine. */
+.root {
+    -nf-color-background: #FBF4E8;
+    -nf-color-surface: #FFFFFF;
+    -nf-color-surface-elevated: #FFFFFF;
+    -nf-color-surface-sunken: #F2E8D6;
+    -nf-color-text-primary: #17120E;
+    -nf-color-text-secondary: #5E554C;
+    -nf-color-text-tertiary: #6A6056;
+    -nf-color-separator: rgba(23, 18, 14, 0.12);
+    -nf-color-border-control: #5E554C;
+    -nf-color-focus: #3A1FD1;
+    -nf-color-action-accent: #3A1FD1;
+    -nf-color-action-accent-pressed: #2A12A8;
+    -nf-color-action-on-accent: #FFFFFF;
+    -nf-color-action-accent-container: #E4DEFF;
+    -nf-color-action-on-accent-container: #120A3D;
+    -nf-color-status-success-content: #127D61;
+    -nf-color-status-success-container: #B2E8AD;
+    -nf-color-status-success-on-container: #17120E;
+    -nf-color-status-warning-content: #3F2101;
+    -nf-color-status-warning-container: #FF5A1F;
+    -nf-color-status-warning-on-container: #17120E;
+    -nf-color-status-danger-content: #C41E3A;
+    -nf-color-status-danger-container: #F3B9CE;
+    -nf-color-status-danger-on-container: #17120E;
+    -nf-color-status-info-content: #3A1FD1;
+    -nf-color-status-info-container: #B5BAF5;
+    -nf-color-status-info-on-container: #17120E;
+    -nf-color-inverse-surface: #17120E;
+    -nf-color-inverse-text: #FBF4E8;
+    -nf-color-inverse-accent: #A99CFF;
+    -nf-color-scrim: rgba(23, 18, 14, 0.5);
+    -nf-color-shadow: rgba(23, 18, 14, 0.1);
+    -nf-color-material-glass: #FFFFFF;
+    -nf-color-map-land: #ECE8FF;
+    -nf-color-map-water: #BFE6F0;
+    -nf-color-map-road: #FFFFFF;
+    -nf-color-map-label: #5E554C;
+    -nf-color-map-route: #3A1FD1;
+    -nf-color-map-vehicle: #17120E;
+    -nf-color-map-vehicle-outline: #FFFFFF;
+    -nf-color-map-geofence: #C41E3A;
+    -nf-color-driving-background: #120A3D;
+    -nf-color-driving-surface: #1B104B;
+    -nf-color-driving-text: #FBF4E8;
+    -nf-color-driving-text-secondary: #A99CFF;
+    -nf-color-driving-action: #FF8048;
+    -nf-color-driving-on-action: #17120E;
+    -nf-color-driving-highlight: #E3FF3B;
+    -nf-color-driving-on-highlight: #17120E;
+    -nf-color-driving-map-land: #2A1C8A;
+    -nf-color-driving-map-route: #E3FF3B;
+    -nf-color-expressive-mandarine: #FF5A1F;
+    -nf-color-expressive-on-mandarine: #17120E;
+    -nf-color-expressive-citron: #E3FF3B;
+    -nf-color-expressive-on-citron: #17120E;
+    -nf-color-expressive-rose: #FFB3D9;
+    -nf-color-expressive-on-rose: #17120E;
+    -nf-color-expressive-indigo: #3A1FD1;
+    -nf-color-expressive-on-indigo: #FFFFFF;
+    -nf-material-glass-fill: #FFFFFF;
+}
+
+.root.dark {
+    -nf-color-background: #17120E;
+    -nf-color-surface: #221B16;
+    -nf-color-surface-elevated: #2D251F;
+    -nf-color-surface-sunken: #0E0B08;
+    -nf-color-text-primary: #FBF4E8;
+    -nf-color-text-secondary: #CFC4B6;
+    -nf-color-text-tertiary: #A3978A;
+    -nf-color-separator: rgba(251, 244, 232, 0.14);
+    -nf-color-border-control: #A3978A;
+    -nf-color-focus: #E3FF3B;
+    -nf-color-action-accent: #A99CFF;
+    -nf-color-action-accent-pressed: #C9C0FF;
+    -nf-color-action-on-accent: #17120E;
+    -nf-color-action-accent-container: #3A1FD1;
+    -nf-color-action-on-accent-container: #FFFFFF;
+    -nf-color-status-success-content: #74ECBA;
+    -nf-color-status-success-container: #1E4E42;
+    -nf-color-status-success-on-container: #FBF4E8;
+    -nf-color-status-warning-content: #FEB37A;
+    -nf-color-status-warning-container: #733C12;
+    -nf-color-status-warning-on-container: #FBF4E8;
+    -nf-color-status-danger-content: #F66D7B;
+    -nf-color-status-danger-container: #44071C;
+    -nf-color-status-danger-on-container: #FBF4E8;
+    -nf-color-status-info-content: #A097F4;
+    -nf-color-status-info-container: #352980;
+    -nf-color-status-info-on-container: #FBF4E8;
+    -nf-color-inverse-surface: #FBF4E8;
+    -nf-color-inverse-text: #17120E;
+    -nf-color-inverse-accent: #3A1FD1;
+    -nf-color-scrim: rgba(0, 0, 0, 0.6);
+    -nf-color-shadow: rgba(0, 0, 0, 0.5);
+    -nf-color-material-glass: #221B16;
+    -nf-color-map-land: #1F1838;
+    -nf-color-map-water: #12304A;
+    -nf-color-map-road: #3A3058;
+    -nf-color-map-label: #CFC4B6;
+    -nf-color-map-route: #A99CFF;
+    -nf-color-map-vehicle: #FBF4E8;
+    -nf-color-map-vehicle-outline: #17120E;
+    -nf-color-map-geofence: #F66D7B;
+    -nf-color-driving-background: #120A3D;
+    -nf-color-driving-surface: #1B104B;
+    -nf-color-driving-text: #FBF4E8;
+    -nf-color-driving-text-secondary: #A99CFF;
+    -nf-color-driving-action: #FF8048;
+    -nf-color-driving-on-action: #17120E;
+    -nf-color-driving-highlight: #E3FF3B;
+    -nf-color-driving-on-highlight: #17120E;
+    -nf-color-driving-map-land: #2A1C8A;
+    -nf-color-driving-map-route: #E3FF3B;
+    -nf-color-expressive-mandarine: #FF5A1F;
+    -nf-color-expressive-on-mandarine: #17120E;
+    -nf-color-expressive-citron: #E3FF3B;
+    -nf-color-expressive-on-citron: #17120E;
+    -nf-color-expressive-rose: #FFB3D9;
+    -nf-color-expressive-on-rose: #17120E;
+    -nf-color-expressive-indigo: #3A1FD1;
+    -nf-color-expressive-on-indigo: #FFFFFF;
+    -nf-material-glass-fill: #221B16;
+}

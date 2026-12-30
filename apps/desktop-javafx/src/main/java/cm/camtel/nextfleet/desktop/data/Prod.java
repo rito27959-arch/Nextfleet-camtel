@@ -104,7 +104,7 @@ public final class Prod {
 
     public enum WorkStatus {
         DEMANDE("Demandée", "warning"), QUALIFIEE("Qualifiée", "info"), PLANIFIEE("Planifiée", "info"),
-        EN_COURS("En cours", "danger"), CLOTUREE("Clôturée", "ok"), ANNULEE("Annulée", "neutral");
+        EN_COURS("En cours", "info"), CLOTUREE("Clôturée", "ok"), ANNULEE("Annulée", "neutral");
 
         public final String label;
         public final String tone;
@@ -175,9 +175,21 @@ public final class Prod {
     /** Correction de l'affectation d'un véhicule (direction, site, statut) ; le motif est tracé dans l'historique. */
     public record VehicleEdit(String direction, String siteLabel, cm.camtel.nextfleet.desktop.data.Models.VehicleStatus status, String reason) { }
 
+    /**
+     * Saisie d'une vidange (POST /api/v1/oil-changes) : tous les champs du serveur, y compris les liquides annexes et
+     * l'intervention d'atelier rattachée (son coût n'est alors compté qu'une fois).
+     */
     public record OilChangeDraft(UUID vehicleId, LocalDate doneOn, BigDecimal odometerKm, String oilLabel, BigDecimal oilLiters,
-                                 boolean oilFilter, boolean airFilter, boolean fuelFilter, Integer intervalKm, Integer intervalMonths,
-                                 BigDecimal costXaf, String garageLabel) { }
+                                 boolean oilFilter, boolean airFilter, boolean fuelFilter, boolean transmissionOil, boolean coolant,
+                                 boolean washerFluid, Integer intervalKm, Integer intervalMonths, BigDecimal costXaf, String garageLabel,
+                                 UUID maintenanceOrderId) {
+        public OilChangeDraft(UUID vehicleId, LocalDate doneOn, BigDecimal odometerKm, String oilLabel, BigDecimal oilLiters,
+                              boolean oilFilter, boolean airFilter, boolean fuelFilter, Integer intervalKm, Integer intervalMonths,
+                              BigDecimal costXaf, String garageLabel) {
+            this(vehicleId, doneOn, odometerKm, oilLabel, oilLiters, oilFilter, airFilter, fuelFilter, false, false, false,
+                    intervalKm, intervalMonths, costXaf, garageLabel, null);
+        }
+    }
 
     // ---------------------------------------------------------------- carburant
 
@@ -247,5 +259,64 @@ public final class Prod {
         public String toString() {
             return displayName + " · " + role;
         }
+    }
+
+    // ---------------------------------------------------------------- contrôles de véhicule et pneumatiques
+
+    /** Point de la liste de contrôle (GET /api/v1/inspection-points). */
+    public record InspectionPoint(String code, int position, String label, String hint) { }
+
+    /** État d'un point : OK, A_SURVEILLER ou DEFAUT (un défaut exige un commentaire ; critique → NON_CONFORME). */
+    public record InspectionItem(String pointCode, String state, boolean critical, String comment) { }
+
+    /** Contrôle enregistré ; {@code result} est calculé par le serveur : CONFORME, RESERVES ou NON_CONFORME. */
+    public record Inspection(UUID id, UUID vehicleId, String registration, String kind, java.time.Instant inspectedAt, BigDecimal odometerKm,
+                             String result, String notes, String author, List<InspectionItem> items) { }
+
+    public record InspectionDraft(UUID vehicleId, String kind, java.time.Instant inspectedAt, BigDecimal odometerKm, String notes,
+                                  List<InspectionItem> items) { }
+
+    /** Pneu monté sur un véhicule (GET /api/v1/vehicles/{id}/tires). */
+    public record Tire(UUID tireId, String serial, String brand, String size, String position, String condition, LocalDate since) { }
+
+    /** Opération sur un pneu (POST /api/v1/tire-events) : MONTAGE, PERMUTATION, DEMONTAGE, REMPLACEMENT ou CONTROLE. */
+    public record TireEvent(UUID tireId, String serial, String brand, String size, UUID vehicleId, String kind, String position,
+                            String condition, LocalDate occurredOn, BigDecimal odometerKm, String note) { }
+
+    public static String inspectionKind(String k) {
+        return switch (k == null ? "" : k) {
+            case "PERIODIQUE" -> "Contrôle périodique";
+            case "AVANT_MISSION" -> "Avant mission";
+            case "APRES_MISSION" -> "Après mission";
+            case "INOPINE" -> "Contrôle inopiné";
+            default -> k;
+        };
+    }
+
+    public static String inspectionResult(String r) {
+        return switch (r == null ? "" : r) {
+            case "CONFORME" -> "Conforme";
+            case "RESERVES" -> "Avec réserves";
+            case "NON_CONFORME" -> "Non conforme";
+            default -> r;
+        };
+    }
+
+    public static String inspectionTone(String r) {
+        return switch (r == null ? "" : r) {
+            case "CONFORME" -> "ok";
+            case "RESERVES" -> "warning";
+            case "NON_CONFORME" -> "danger";
+            default -> "neutral";
+        };
+    }
+
+    public static String itemState(String s) {
+        return switch (s == null ? "" : s) {
+            case "OK" -> "OK";
+            case "A_SURVEILLER" -> "À surveiller";
+            case "DEFAUT" -> "Défaut";
+            default -> s;
+        };
     }
 }

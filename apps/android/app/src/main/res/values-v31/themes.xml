@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ : écran système noir et vide, puis l'animation de lancement de l'application (SplashScreen.kt) -->
+    <!-- Android 12+ (API SplashScreen) : papier + icône « N-trajet » identique au lanceur (même avant-plan adaptatif sur
+         disque indigo nf_icone_fond). Le système anime l'icône du lanceur vers cet écran ; la première image de
+         SplashScreen.kt redessine exactement ce disque et ce glyphe, puis la chorégraphie déploie la tuile. -->
     <style name="Theme.NexFleet.Launch" parent="Theme.NexFleet">
-        <item name="android:windowSplashScreenBackground">@android:color/black</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+        <item name="android:windowSplashScreenBackground">@color/nf_splash</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_nexfleet_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/nf_icone_fond</item>
         <item name="android:windowSplashScreenAnimationDuration">0</item>
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/nf_splash</item>
     </style>
 </resources>

@@ -67,7 +67,7 @@ final class WorkOrdersView extends ScrollPane {
         if (workshop()) actions.add(Views.tinted("Saisir une vidange", Icons.GAUGE, this::oilSheet));
         actions.add(Views.filled("Nouvelle demande", Icons.PLUS, this::requestSheet));
         boolean shop = section == AppShell.Section.WORKSHOP;
-        return Views.header(shop ? "Atelier" : "Entretiens",
+        return Views.header("Interventions",
                 shop ? "Demandes à qualifier, interventions en cours, clôtures visées et vidanges."
                         : "Demandes d'intervention, immobilisations et coûts d'atelier de votre parc.",
                 actions.toArray(Node[]::new));
@@ -84,7 +84,7 @@ final class WorkOrdersView extends ScrollPane {
         Node tiles = Views.tiles(Views.tile(String.valueOf(toQualify), "Demandes à qualifier", "summary-soon"),
                 Views.tile(String.valueOf(inProgress), "Véhicules immobilisés", "summary-expire"),
                 Views.tile(String.valueOf(planned), "Qualifiées ou planifiées", "summary-ok"),
-                Views.tile(Ui.compactXaf(monthCost), "Coût clôturé ce mois", "summary-ok"));
+                Views.tile(Ui.compactXaf(monthCost), "FCFA", "Coût clôturé ce mois", "summary-ok"));
 
         List<String> tabs = workshop() ? List.of("En cours", "Historique", "Vidanges") : List.of("En cours", "Historique");
         Controls.Segmented seg = new Controls.Segmented(tabs, Math.min(tab, tabs.size() - 1), i -> {
@@ -237,47 +237,13 @@ final class WorkOrdersView extends ScrollPane {
         shell.openSheet(f, 460);
     }
 
+    /** Même saisie complète que l'écran Vidanges (liquides, intervalles, intervention liée, coût). */
     private void oilSheet() {
         if (vehicles.isEmpty()) return;
-        ComboBox<Vehicle> vehicle = FormSheet.combo(vehicles);
-        vehicle.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(Vehicle v) {
-                return v == null ? "" : v.registration() + " · " + v.label();
-            }
-
-            @Override
-            public Vehicle fromString(String s) {
-                return null;
-            }
-        });
-        var date = FormSheet.date(Views.today());
-        TextField km = FormSheet.text("Ex. 12600");
-        TextField oil = FormSheet.text("Ex. 15W40");
-        TextField liters = FormSheet.text("Ex. 7");
-        TextField everyKm = FormSheet.text("Ex. 5000");
-        TextField everyMonths = FormSheet.text("Ex. 6");
-        TextField cost = FormSheet.text("FCFA (facultatif)");
-        TextField garage = FormSheet.text("Ex. Atelier central");
-        var oilFilter = FormSheet.check("Filtre à huile", true);
-        var airFilter = FormSheet.check("Filtre à air", false);
-        var fuelFilter = FormSheet.check("Filtre à carburant", false);
-        FormSheet f = new FormSheet("Vidange", "Enregistrer", shell::closeSheet)
-                .intro("La prochaine échéance (kilométrage et date) est calculée et apparaît dans les échéances.")
-                .field("Véhicule *", vehicle).row("Date *", date, "Kilométrage *", km).row("Huile", oil, "Quantité (L)", liters)
-                .node(new javafx.scene.layout.HBox(16, oilFilter, airFilter, fuelFilter))
-                .row("Intervalle (km)", everyKm, "Intervalle (mois)", everyMonths).row("Coût (FCFA)", cost, "Garage", garage);
-        f.onSubmit(() -> shell.gateway().addOilChange(new Prod.OilChangeDraft(FormSheet.pick(vehicle, "Véhicule").id(),
-                FormSheet.day(date, "Date", true), FormSheet.dec(km, "Kilométrage", true), FormSheet.opt(oil),
-                FormSheet.dec(liters, "Quantité", false), oilFilter.isSelected(), airFilter.isSelected(), fuelFilter.isSelected(),
-                FormSheet.integer(everyKm, "Intervalle"), FormSheet.integer(everyMonths, "Intervalle"), FormSheet.dec(cost, "Coût", false),
-                FormSheet.opt(garage))), (Prod.OilChange o) -> {
-            shell.closeSheet();
-            shell.toasts().success("Vidange enregistrée", o.registration() + (o.nextDueKm() != null ? " · prochaine à " + Views.km(o.nextDueKm()) : ""));
+        OilView.open(shell, vehicles, null, o -> {
             tab = 2;
             load();
         });
-        shell.openSheet(f, 480);
     }
 
     private Node oilList() {

@@ -43,7 +43,7 @@ final class VehicleFormView extends ScrollPane {
     private final TextField category = field("Ex. Pick-up");   // valeur transmise (liste fermée côté serveur)
     private final TextField odometer = field("Ex. 12500 (facultatif)");
     private final ComboBox<String> directionBox = new ComboBox<>();
-    private final TextField site = field("Ex. CTT Yaoundé (facultatif)");
+    private final TextField site = field("Ex. CTT Kribi");
     private final ComboBox<cm.camtel.nextfleet.desktop.data.Prod.OrgUnit> org = new ComboBox<>();
     private final Map<String, Label> errorLabels = new LinkedHashMap<>();
     private final Map<String, Control> controls = new LinkedHashMap<>();
@@ -60,26 +60,21 @@ final class VehicleFormView extends ScrollPane {
         setPrefWidth(460);
         setHbarPolicy(ScrollBarPolicy.NEVER);
 
-        // Barre de feuille iOS : Annuler (gauche) · titre (centre) · Ajouter (droite, gras)
-        Button cancelTop = new Button("Annuler");
-        cancelTop.getStyleClass().add("btn-plain");
+        // en-tête de feuille : titre d'affiche et fermeture (l'enregistrement est au pied du formulaire)
+        Button cancelTop = new Button(null, Icons.icon(Icons.CLOSE, 14));
+        cancelTop.getStyleClass().add("sheet-close");
+        cancelTop.setAccessibleText("Fermer sans enregistrer");
         cancelTop.setCancelButton(true);
         cancelTop.setOnAction(e -> onCancel.run());
-        Button addTop = new Button("Ajouter");
-        addTop.getStyleClass().add("btn-plain");
-        addTop.setStyle("-fx-font-weight: bold;");
-        addTop.setOnAction(e -> save.fire());
-        Label sheetTitle = Ui.label("Nouveau véhicule", "headline");
-        StackPane title = new StackPane(sheetTitle, cancelTop, addTop);
-        StackPane.setAlignment(cancelTop, Pos.CENTER_LEFT);
-        StackPane.setAlignment(addTop, Pos.CENTER_RIGHT);
-        title.setMinHeight(40);
+        Label sheetTitle = Ui.label("Nouveau véhicule", "title1");
+        HBox title = new HBox(12, sheetTitle, Ui.spacer(), cancelTop);
+        title.setAlignment(Pos.CENTER_LEFT);
 
         HBox steps = new HBox(8, step("1", "Infos", "step-active"), line(), step("2", "Photos", "step-unavailable"),
                 line(), step("3", "3D", "step-unavailable"), line(), step("4", "Valider", ""));
         steps.setAlignment(Pos.CENTER_LEFT);
         steps.setMinWidth(0);
-        Label stepsNote = Ui.label("Photos et modèle 3D : lot 4 (écrans 05 à 09). L'enregistrement se fait dès l'étape 1.", "muted", "t-12");
+        Label stepsNote = Ui.label("Le véhicule est enregistré dès cette première étape ; photos et modèle 3D peuvent être ajoutés ensuite.", "muted", "t-12");
         stepsNote.setWrapText(true);
 
         energy.setValue("DIESEL");

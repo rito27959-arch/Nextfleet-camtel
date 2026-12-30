@@ -38,14 +38,14 @@ public final class AttachmentActivity extends Activity {
         String name = getIntent().getStringExtra("name");
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF000000);
+        root.setBackgroundColor(NfLegacy.INVERSE);
         LinearLayout bar = Ui.row(this, 8);
         bar.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
-        TextView done = Ui.text(this, "Terminé", 17, 0xFFFFFFFF, NexFleetApp.get().semibold());
+        TextView done = Ui.text(this, "Terminé", 17, NfLegacy.INVERSE_TEXT, NexFleetApp.get().semibold());
         done.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
-        done.setBackground(Ui.rounded(this, 0x33FFFFFF, 999));
+        done.setBackground(Ui.rounded(this, NfLegacy.SCRIM, 999));
         done.setOnClickListener(v -> finish());
-        TextView t = Ui.text(this, name == null ? "Pièce jointe" : name, 15, 0xFFFFFFFF, NexFleetApp.get().regular());
+        TextView t = Ui.text(this, name == null ? "Pièce jointe" : name, 15, NfLegacy.INVERSE_TEXT, NexFleetApp.get().regular());
         t.setGravity(Gravity.CENTER);
         bar.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(done);
@@ -53,7 +53,7 @@ public final class AttachmentActivity extends Activity {
         Ui.applyInsets(bar, true, false);
         LinearLayout pages = Ui.column(this, 8);
         pages.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 24));
-        TextView status = Ui.text(this, "Chargement…", 15, 0xFFBFC6CC, NexFleetApp.get().regular());
+        TextView status = Ui.text(this, "Chargement…", 15, NfLegacy.INVERSE_TEXT, NexFleetApp.get().regular());
         status.setGravity(Gravity.CENTER);
         pages.addView(status);
         ScrollView sv = new ScrollView(this);
@@ -96,11 +96,11 @@ public final class AttachmentActivity extends Activity {
                     pages.addView(image(b));
                 }
             } catch (IOException | RuntimeException e) {
-                pages.addView(Ui.text(this, "Affichage impossible de ce fichier.", 15, 0xFFBFC6CC, NexFleetApp.get().regular()));
+                pages.addView(Ui.text(this, "Affichage impossible de ce fichier.", 15, NfLegacy.INVERSE_TEXT, NexFleetApp.get().regular()));
             }
         }, e -> {
             pages.removeAllViews();
-            pages.addView(Ui.text(this, e.getMessage(), 15, 0xFFFF8A80, NexFleetApp.get().regular()));
+            pages.addView(Ui.text(this, e.getMessage(), 15, NfLegacy.INVERSE_TEXT, NexFleetApp.get().regular()));
         });
     }
 

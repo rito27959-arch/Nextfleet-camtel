@@ -66,7 +66,7 @@ public final class Toasts {
         banner.setMaxWidth(360);
         banner.setAccessibleText(title + (detail == null ? "" : ". " + detail));
 
-        Button close = new Button(null, Icons.stroke(Icons.CLOSE, 10, "-nf-muted"));
+        Button close = new Button(null, Icons.stroke(Icons.CLOSE, 10, "-nf-color-text-secondary"));
         close.getStyleClass().setAll("button", "sheet-close");
         close.setStyle("-fx-min-width: 20; -fx-min-height: 20; -fx-pref-width: 20; -fx-pref-height: 20;");
         close.setAccessibleText("Fermer la notification");

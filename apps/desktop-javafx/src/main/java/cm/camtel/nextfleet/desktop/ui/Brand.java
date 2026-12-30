@@ -1,70 +1,121 @@
 package cm.camtel.nextfleet.desktop.ui;
 
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.paint.Color;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 
 import java.io.InputStream;
 
 /**
- * Identité CAMTEL — point unique pour les couleurs dessinées en Java (les jetons CSS vivent dans nextfleet.css,
- * section « CHARTE CAMTEL ») et pour l'emplacement du logo officiel.
+ * Marques affichées par l'application.
  *
- * <p>Le bleu est une <b>estimation</b> faite à partir de supports publics : aucune valeur officielle (hex, police)
- * n'est publiée par CAMTEL. Pour l'aligner sur la charte réelle, modifier ces constantes et le bloc de jetons CSS.
+ * <p><b>NexFleet</b> : mot-symbole typographique (Bricolage Grotesque condensé, « Fleet » à l'accent), aucun dessin.
  *
- * <p>Le logo CAMTEL n'est jamais redessiné : on charge le fichier officiel déposé dans
- * {@code resources/cm/camtel/nextfleet/desktop/brand/} ({@code camtel-logo.png} sur fond clair,
- * {@code camtel-logo-blanc.png} sur fond sombre). Tant qu'il est absent, un simple mot « CAMTEL » en texte le remplace.
+ * <p><b>CAMTEL</b> : seul le fichier officiel du projet ({@code resources/…/brand/camtel-logo.png}) est affiché, jamais
+ * redessiné ni recoloré. Sur fond sombre, il est posé sur une pastille claire. La direction « Haute tension » n'emploie
+ * aucune couleur de la charte CAMTEL : seul le logo porte la marque.
  */
 public final class Brand {
 
     private Brand() { }
 
-    /** Bleu CAMTEL estimé (boutons, sélection). */
-    public static final Color BLUE = Color.web("#0057B8");
-    /** Bleu vif (survol, dégradés). */
-    public static final Color BLUE_BRIGHT = Color.web("#1F7AE0");
-    /** Cyan OFFICIEL CAMTEL, relevé sur le logo publié sur camtel.cm (#00AEEF). */
-    public static final Color SKY = Color.web("#00AEEF");
-    /** Bleu nuit profond (barre latérale, écrans de marque). */
-    public static final Color DEEP = Color.web("#0B2447");
-    /** Encre (le plus sombre). */
-    public static final Color INK = Color.web("#061830");
-
-    /** Dégradé de signature : encre → bleu CAMTEL, en CSS. */
-    public static final String HERO_GRADIENT =
-            "linear-gradient(from 0% 0% to 100% 100%, #061830 0%, #0B2447 38%, #0047A0 78%, #0B6BD3 100%)";
-
     private static final String DIR = "/cm/camtel/nextfleet/desktop/brand/";
 
-    /** Logo officiel CAMTEL s'il a été déposé, sinon le mot « CAMTEL » (texte, pas un dessin du logo). */
-    public static Node camtelLogo(double height, boolean onDark) {
+    /**
+     * Icône d'application « N-trajet » validée (design-system/icone/source/nexfleet-icone.svg), redessinée à l'identique en
+     * formes JavaFX sur sa grille 1024 : tuile indigo au grand coin concentrique à l'anneau, trait crème du N, départ
+     * mandarine (point plein), arrivée citron (anneau). Couleurs par classes CSS (jetons). Sans tuile : le glyphe seul, pour
+     * un fond déjà indigo (lancement, connexion).
+     */
+    public static Node icone(double taille, boolean tuile) {
+        javafx.scene.Group g = new javafx.scene.Group();
+        if (tuile) {
+            javafx.scene.shape.SVGPath t = new javafx.scene.shape.SVGPath();
+            t.setContent("M224,64 H682 A278,278 0 0 1 960,342 V800 A160,160 0 0 1 800,960 H224 A160,160 0 0 1 64,800 V224 A160,160 0 0 1 224,64 Z");
+            t.getStyleClass().add("brand-icone-tuile");
+            g.getChildren().add(t);
+        }
+        javafx.scene.shape.SVGPath trajet = new javafx.scene.shape.SVGPath();
+        trajet.setContent("M346,708 V302 L682,708 V478");
+        trajet.setStrokeWidth(128);
+        trajet.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+        trajet.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+        trajet.getStyleClass().add("brand-icone-trajet");
+        javafx.scene.shape.Circle arrivee = new javafx.scene.shape.Circle(682, 342, 72);
+        arrivee.setStrokeWidth(64);
+        arrivee.getStyleClass().add("brand-icone-arrivee");
+        javafx.scene.shape.Circle depart = new javafx.scene.shape.Circle(346, 708, 70);
+        depart.getStyleClass().add("brand-icone-depart");
+        // cadre invisible : grille 1024 entière avec la tuile ; sans tuile, la boîte du glyphe (trait de 128 compris),
+        // pour que {@code taille} soit la hauteur visible du glyphe
+        double x0 = tuile ? 0 : 262, y0 = tuile ? 0 : 226, w = tuile ? 1024 : 516, h = tuile ? 1024 : 560;
+        javafx.scene.shape.Rectangle cadre = new javafx.scene.shape.Rectangle(x0, y0, w, h);
+        cadre.setFill(null);
+        cadre.setStroke(null);
+        g.getChildren().add(0, cadre);
+        g.getChildren().addAll(trajet, arrivee, depart);
+        double k = taille / h;
+        g.getTransforms().addAll(new javafx.scene.transform.Scale(k, k, 0, 0), new javafx.scene.transform.Translate(-x0, -y0));
+        g.setManaged(false);
+        javafx.scene.layout.Pane p = new javafx.scene.layout.Pane(g);
+        p.setMinSize(w * k, h * k);
+        p.setPrefSize(w * k, h * k);
+        p.setMaxSize(w * k, h * k);
+        p.getStyleClass().add("brand-icone");
+        p.setAccessibleText("NexFleet");
+        return p;
+    }
+
+    /** Icône et mot-symbole côte à côte (barre de navigation, connexion, dialogues). */
+    public static Node lockup(String cls, double taille, boolean tuile) {
+        Node ic = icone(taille, tuile);
+        HBox h = new HBox(10, ic, wordmark(cls));
+        h.setAlignment(Pos.CENTER_LEFT);
+        h.setMinWidth(Region.USE_PREF_SIZE);
+        return h;
+    }
+
+    /** Mot-symbole « NexFleet » ; {@code cls} : classe de taille (brand-wordmark-sm, -md, -xl). */
+    public static Node wordmark(String cls) {
+        Label nex = Ui.label("Nex", "brand-nex");
+        Label fleet = Ui.label("Fleet", "brand-fleet");
+        HBox h = new HBox(0, nex, fleet);
+        h.setAlignment(Pos.BASELINE_LEFT);
+        h.getStyleClass().addAll("brand-wordmark", cls);
+        h.setAccessibleText("NexFleet");
+        h.setMinWidth(Region.USE_PREF_SIZE);
+        return h;
+    }
+
+    /**
+     * Logo officiel CAMTEL ; sur pastille claire si {@code onPlate} (fonds sombres ou colorés). À défaut de fichier,
+     * le mot « CAMTEL » en texte (pas un dessin du logo).
+     */
+    public static Node camtelLogo(double height, boolean onPlate) {
         // image rééchantillonnée à la taille d'affichage (×2 pour les écrans haute densité) : un simple
         // redimensionnement de l'ImageView crénèle fortement ce logo fin
-        double px = Math.ceil(height * 2);
-        Image img = load(onDark ? "camtel-logo-blanc.png" : "camtel-logo.png", px);
-        if (img == null && onDark) img = load("camtel-logo.png", px);
+        Image img = load("camtel-logo.png", Math.ceil(height * 2));
         if (img != null) {
             ImageView v = new ImageView(img);
             v.setPreserveRatio(true);
             v.setSmooth(true);
             v.setFitHeight(height);
             v.setAccessibleText("CAMTEL");
-            if (!onDark || load("camtel-logo-blanc.png", 0) != null) return v;
-            // logo officiel (cyan et gris) posé sur une pastille blanche quand le fond est sombre : jamais recoloré
-            javafx.scene.layout.StackPane tile = new javafx.scene.layout.StackPane(v);
+            if (!onPlate) return v;
+            StackPane tile = new StackPane(v);
             tile.getStyleClass().add("camtel-logo-tile");
-            double pad = Math.max(4, height * 0.14);
-            tile.setStyle("-fx-padding: " + pad + "; -fx-background-radius: " + (height * 0.32) + ";");
-            tile.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
+            double pad = Math.max(4, Math.round(height * 0.14));
+            tile.setPadding(new javafx.geometry.Insets(pad));
+            tile.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             return tile;
         }
-        Label word = new Label("CAMTEL");
-        word.getStyleClass().addAll("camtel-wordmark", onDark ? "on-dark" : "on-light");
-        word.setStyle("-fx-font-size: " + Math.round(height * 0.62) + "px;");
+        Label word = Ui.label("CAMTEL", "camtel-wordmark");
+        word.setAccessibleText("CAMTEL");
         return word;
     }
 

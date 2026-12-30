@@ -1,0 +1,37 @@
+// Design system NexFleet (direction « 03 · Haute tension ») : AUCUNE source propre. Le module compile le Kotlin et les
+// polices GÉNÉRÉS par design-system/scripts/generer.mjs (lien de source, jamais de copie ni de retouche à la main).
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace 'cm.camtel.nextfleet.designsystem'
+    // 37 en CI ; -Pnf.compileSdk=36 là où seule la plateforme 36 est installée
+    compileSdk Integer.parseInt(findProperty('nf.compileSdk') ?: '37')
+    defaultConfig { minSdk 26 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { compose true }
+    sourceSets {
+        main {
+            kotlin.srcDirs += ["${rootDir}/../../design-system/build/android/kotlin"]
+            res.srcDirs += ["${rootDir}/../../design-system/build/android/res"]
+            // illustrations d'états (générées par design-system/illustrations/source/genere.py)
+            kotlin.srcDirs += ["${rootDir}/../../design-system/illustrations/android/kotlin"]
+            res.srcDirs += ["${rootDir}/../../design-system/illustrations/android/res"]
+        }
+    }
+}
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.06.00')
+    api 'androidx.compose.ui:ui'
+    api 'androidx.compose.ui:ui-graphics'
+    api 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.material3:material3'
+    // AnimatedVectorDrawable des illustrations hors-ligne et synchro
+    implementation 'androidx.compose.animation:animation-graphics'
+}

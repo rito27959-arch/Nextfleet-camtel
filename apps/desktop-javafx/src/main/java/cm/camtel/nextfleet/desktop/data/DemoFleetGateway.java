@@ -108,13 +108,19 @@ public final class DemoFleetGateway implements FleetGateway {
         List<MonthlyConsumption> series = monthlySeries(current);
         BigDecimal last = series.isEmpty() ? null : series.get(series.size() - 1).litersPer100Km();
         BigDecimal prev = series.size() < 2 ? null : series.get(series.size() - 2).litersPer100Km();
-        BigDecimal cost = sum(monthCostByVehicle.values());
-        BigDecimal prevCost = sum(previousMonthCostByVehicle.values());
+        // coûts du mois : même source que l'écran Coûts (aucune contradiction entre l'accueil et Analyses › Coûts)
+        BigDecimal cost = monthTotal(current);
+        BigDecimal prevCost = monthTotal(current.minusMonths(1));
 
         List<Vehicle> recent = vehicles.stream().sorted(Comparator.comparing(Vehicle::registration)).limit(5).toList();
         return new DashboardData(active, vehicles.size(), upcoming, 2, last, trend(last, prev),
                 "Moyenne flotte, méthode plein-à-plein (périodes fiables uniquement)", cost, trend(cost, prevCost),
                 current, series, alerts(today), recent, clock.instant());
+    }
+
+    private BigDecimal monthTotal(YearMonth ym) {
+        return prod().costs(ym.getYear()).months().stream().filter(m -> m.month() == ym.getMonthValue())
+                .map(Prod.CostMonth::totalXaf).findFirst().orElse(BigDecimal.ZERO);
     }
 
     /** Direction et site fictifs (codes au format CAMTEL) selon la ville de rattachement du véhicule de démonstration. */
@@ -675,7 +681,13 @@ public final class DemoFleetGateway implements FleetGateway {
 
     @Override
     public ParcGateway parc() {
-        if (parc == null) parc = new DemoParc(clock, vehicles, drivers, () -> session, this::pause);
+        if (parc == null) {
+            parc = new DemoParc(clock, vehicles, drivers, () -> session, this::pause);
+            parc.reference(() -> {
+                Prod.CostSummary y = prod().costs(LocalDate.now(clock.withZone(DOUALA)).getYear());
+                return new BigDecimal[]{y.fuelXaf(), y.maintenanceXaf().add(y.oilXaf())};
+            });
+        }
         return parc;
     }
 
@@ -722,6 +734,243 @@ public final class DemoFleetGateway implements FleetGateway {
     public List<Prod.OilChange> oilChanges() {
         pause();
         return prod().oils;
+    }
+
+    // ------------------------------------------------------------------ contrôles et pneumatiques (fictifs, règles du serveur)
+
+    private static final List<Prod.InspectionPoint> POINTS = List.of(
+            new Prod.InspectionPoint("FREINS", 1, "Freins", "Pédale ferme, pas de bruit ni de déport"),
+            new Prod.InspectionPoint("PNEUMATIQUES", 2, "Pneumatiques", "Usure, pression, entailles"),
+            new Prod.InspectionPoint("ECLAIRAGE", 3, "Éclairage et signalisation", "Feux, clignotants, stop"),
+            new Prod.InspectionPoint("NIVEAUX", 4, "Niveaux", "Huile, refroidissement, lave-glace"),
+            new Prod.InspectionPoint("BATTERIE", 5, "Batterie", "Démarrage, cosses"),
+            new Prod.InspectionPoint("CARROSSERIE", 6, "Carrosserie et vitrage", "Chocs, pare-brise"),
+            new Prod.InspectionPoint("SECOURS", 7, "Roue de secours et outillage", "Cric, triangle, gilet"),
+            new Prod.InspectionPoint("DOCUMENTS", 8, "Documents de bord", "Carte grise, assurance, visite technique"));
+
+    private List<Prod.Inspection> inspections;
+    private final Map<UUID, List<Prod.Tire>> tireStore = new LinkedHashMap<>();
+
+    private List<Prod.Inspection> inspectionStore() {
+        if (inspections == null) {
+            inspections = new ArrayList<>();
+            List<Vehicle> vs = this.vehicles.stream().filter(v -> v.status() != VehicleStatus.ARCHIVED).toList();
+            Instant now = clock.instant();
+            if (vs.size() > 3) {
+                inspections.add(seedInspection(vs.get(0), "AVANT_MISSION", now.minus(Duration.ofHours(6)), "Jean Nguema (fictif)",
+                        Map.of("PNEUMATIQUES", "A_SURVEILLER"), Map.of("PNEUMATIQUES", "Usure avant gauche proche du témoin (fictif).")));
+                inspections.add(seedInspection(vs.get(3), "PERIODIQUE", now.minus(Duration.ofDays(3)), "Atelier central (fictif)", Map.of(), Map.of()));
+                inspections.add(seedInspection(vs.get(1), "AVANT_MISSION", now.minus(Duration.ofDays(5)), "Martin Fotsing (fictif)",
+                        Map.of("FREINS", "DEFAUT"), Map.of("FREINS", "Bruit métallique au freinage (fictif).")));
+            }
+        }
+        return inspections;
+    }
+
+    private Prod.Inspection seedInspection(Vehicle v, String kind, Instant at, String author, Map<String, String> states, Map<String, String> comments) {
+        List<Prod.InspectionItem> items = new ArrayList<>();
+        for (Prod.InspectionPoint p : POINTS) {
+            String st = states.getOrDefault(p.code(), "OK");
+            items.add(new Prod.InspectionItem(p.code(), st, "DEFAUT".equals(st) && "FREINS".equals(p.code()), comments.get(p.code())));
+        }
+        return new Prod.Inspection(UUID.randomUUID(), v.id(), v.registration(), kind, at, v.odometerKm(), result(items), null, author, items);
+    }
+
+    private static String result(List<Prod.InspectionItem> items) {
+        boolean critical = items.stream().anyMatch(i -> "DEFAUT".equals(i.state()) && i.critical());
+        boolean reserve = items.stream().anyMatch(i -> !"OK".equals(i.state()));
+        return critical ? "NON_CONFORME" : reserve ? "RESERVES" : "CONFORME";
+    }
+
+    @Override
+    public List<Prod.InspectionPoint> inspectionPoints() {
+        pause();
+        return POINTS;
+    }
+
+    @Override
+    public List<Prod.Inspection> inspections(UUID vehicleId) {
+        pause();
+        requireAny(cm.camtel.nextfleet.domain.security.Permission.VEHICLE_READ, cm.camtel.nextfleet.domain.security.Permission.MAINTENANCE_WRITE);
+        return inspectionStore().stream().filter(i -> vehicleId == null || vehicleId.equals(i.vehicleId()))
+                .sorted(Comparator.comparing(Prod.Inspection::inspectedAt).reversed()).toList();
+    }
+
+    @Override
+    public Prod.Inspection addInspection(Prod.InspectionDraft d) {
+        pause();
+        Session s = requireAny(cm.camtel.nextfleet.domain.security.Permission.MAINTENANCE_WRITE, cm.camtel.nextfleet.domain.security.Permission.MISSION_DRIVE);
+        if (!List.of("PERIODIQUE", "AVANT_MISSION", "APRES_MISSION", "INOPINE").contains(d.kind())) {
+            throw new GatewayException(GatewayException.Kind.VALIDATION, "Type de contrôle inconnu.");
+        }
+        if (d.items() == null || d.items().isEmpty()) throw new GatewayException(GatewayException.Kind.VALIDATION, "Renseignez au moins un point de contrôle.");
+        for (Prod.InspectionItem it : d.items()) {
+            if ("DEFAUT".equals(it.state()) && (it.comment() == null || it.comment().isBlank())) {
+                String label = POINTS.stream().filter(p -> p.code().equals(it.pointCode())).map(Prod.InspectionPoint::label).findFirst().orElse(it.pointCode());
+                throw new GatewayException(GatewayException.Kind.VALIDATION, "Décrivez le défaut constaté (" + label + ").");
+            }
+        }
+        Vehicle v = this.vehicles.stream().filter(x -> x.id().equals(d.vehicleId())).findFirst()
+                .orElseThrow(() -> new GatewayException(GatewayException.Kind.NOT_FOUND, "Véhicule introuvable ou archivé."));
+        Prod.Inspection i = new Prod.Inspection(UUID.randomUUID(), v.id(), v.registration(), d.kind(), d.inspectedAt() == null ? clock.instant() : d.inspectedAt(),
+                d.odometerKm(), result(d.items()), d.notes(), s.displayName(), List.copyOf(d.items()));
+        inspectionStore().add(0, i);
+        // comme le serveur : chaque défaut ouvre sa demande d'intervention, sauf doublon déjà ouvert
+        for (Prod.InspectionItem it : d.items()) {
+            if (!"DEFAUT".equals(it.state())) continue;
+            String label = POINTS.stream().filter(p -> p.code().equals(it.pointCode())).map(Prod.InspectionPoint::label).findFirst().orElse(it.pointCode());
+            String prefix = "Défaut au contrôle : " + label;
+            boolean dup = prod().orders.stream().anyMatch(o -> o.vehicleId().equals(v.id()) && o.title().startsWith(prefix) && o.status().open());
+            if (dup) continue;
+            String cat = switch (it.pointCode()) {
+                case "FREINS" -> "FREINAGE";
+                case "PNEUMATIQUES", "SECOURS" -> "PNEUMATIQUE";
+                case "NIVEAUX" -> "MOTEUR";
+                default -> "AUTRE";
+            };
+            prod().request(v.id(), cat, prefix + (it.critical() ? " (critique)" : "") + " — " + it.comment().strip(), s.displayName());
+        }
+        return i;
+    }
+
+    private List<Prod.Tire> tireList(UUID vehicleId) {
+        return tireStore.computeIfAbsent(vehicleId, id -> {
+            List<Prod.Tire> l = new ArrayList<>();
+            LocalDate since = LocalDate.now(clock.withZone(DOUALA)).minusMonths(7);
+            String[] pos = {"AVG", "AVD", "ARG", "ARD", "SECOURS"};
+            for (int k = 0; k < pos.length; k++) {
+                l.add(new Prod.Tire(UUID.randomUUID(), "PN-" + id.toString().substring(0, 4).toUpperCase(Locale.ROOT) + "-" + (k + 1) + " (fictif)",
+                        "Marque générique (fictif)", "265/65 R17", pos[k], k == 0 ? "A_SURVEILLER" : "BON", since));
+            }
+            return l;
+        });
+    }
+
+    @Override
+    public List<Prod.Tire> tires(UUID vehicleId) {
+        pause();
+        requireAny(cm.camtel.nextfleet.domain.security.Permission.VEHICLE_READ, cm.camtel.nextfleet.domain.security.Permission.MAINTENANCE_WRITE);
+        return List.copyOf(tireList(vehicleId));
+    }
+
+    @Override
+    public List<Prod.Tire> addTireEvent(Prod.TireEvent e) {
+        pause();
+        require(cm.camtel.nextfleet.domain.security.Permission.MAINTENANCE_WRITE);
+        if (!List.of("MONTAGE", "PERMUTATION", "DEMONTAGE", "REMPLACEMENT", "CONTROLE").contains(e.kind())) {
+            throw new GatewayException(GatewayException.Kind.VALIDATION, "Opération inconnue.");
+        }
+        List<Prod.Tire> l = tireList(e.vehicleId());
+        LocalDate on = e.occurredOn() == null ? LocalDate.now(clock.withZone(DOUALA)) : e.occurredOn();
+        if (e.tireId() == null) {
+            if (!"MONTAGE".equals(e.kind())) throw new GatewayException(GatewayException.Kind.VALIDATION, "Pneu inconnu : seul un montage peut créer un pneu.");
+            if (e.size() == null || e.size().isBlank()) throw new GatewayException(GatewayException.Kind.VALIDATION, "Dimension du pneu obligatoire (ex. 265/65 R17).");
+            l.add(new Prod.Tire(UUID.randomUUID(), e.serial(), e.brand(), e.size().strip(), e.position(), e.condition(), on));
+        } else {
+            for (int k = 0; k < l.size(); k++) {
+                Prod.Tire t = l.get(k);
+                if (!t.tireId().equals(e.tireId())) continue;
+                if ("DEMONTAGE".equals(e.kind()) || "REMPLACEMENT".equals(e.kind())) l.remove(k);
+                else l.set(k, new Prod.Tire(t.tireId(), t.serial(), t.brand(), t.size(), e.position() == null || e.position().isBlank() ? t.position() : e.position(),
+                        e.condition() == null || e.condition().isBlank() ? t.condition() : e.condition(), on));
+                break;
+            }
+        }
+        return List.copyOf(l);
+    }
+
+    // ------------------------------------------------------------------ écarts (données fictives, règles du serveur)
+
+    private List<Ops.Anomaly> anomalies;
+
+    private List<Ops.Anomaly> anomalyStore() {
+        if (anomalies == null) {
+            anomalies = new ArrayList<>();
+            List<Vehicle> vs = this.vehicles.stream().filter(v -> v.status() != VehicleStatus.ARCHIVED).toList();
+            Instant now = clock.instant();
+            String r0 = vs.isEmpty() ? null : vs.get(Math.min(4, vs.size() - 1)).registration();
+            String r1 = vs.isEmpty() ? null : vs.get(Math.min(2, vs.size() - 1)).registration();
+            String r2 = vs.isEmpty() ? null : vs.get(Math.min(7, vs.size() - 1)).registration();
+            anomalies.add(new Ops.Anomaly(UUID.randomUUID(), "CARBURANT_CAPACITE", 1, "ELEVEE", "FIABLE",
+                    "Plein de 78 L déclaré pour un réservoir de 70 L (fictif)", "{\"litres\":78,\"reservoir\":70}", "A_VERIFIER", r0, null,
+                    now.minus(Duration.ofHours(5)), new ArrayList<>()));
+            anomalies.add(new Ops.Anomaly(UUID.randomUUID(), "KM_GPS_COMPTEUR", 2, "MOYENNE", "PARTIELLE",
+                    "Écart de 64 km entre le compteur relevé et la trace de mission (fictif)", "{\"compteur\":182,\"gps\":118}", "EN_ANALYSE", r1,
+                    "Paul Essomba (démo)", now.minus(Duration.ofDays(2)), new ArrayList<>(List.of(new Ops.AnomalyReview("Paul Essomba (démo)",
+                    "A_VERIFIER", "EN_ANALYSE", "Relevé photo demandé au conducteur (fictif).", now.minus(Duration.ofDays(1)))))));
+            anomalies.add(new Ops.Anomaly(UUID.randomUUID(), "PLEIN_HORS_MISSION", 1, "FAIBLE", "FIABLE",
+                    "Plein enregistré un dimanche, hors mission autorisée (fictif)", "{\"jour\":\"dimanche\"}", "JUSTIFIE", r2,
+                    "Paul Essomba (démo)", now.minus(Duration.ofDays(9)), new ArrayList<>(List.of(new Ops.AnomalyReview("Paul Essomba (démo)",
+                    "A_VERIFIER", "JUSTIFIE", "Astreinte réseau validée par la direction (fictif).", now.minus(Duration.ofDays(8)))))));
+        }
+        return anomalies;
+    }
+
+    @Override
+    public ConsumptionResult vehicleConsumption(UUID vehicleId) {
+        pause();
+        requireAny(cm.camtel.nextfleet.domain.security.Permission.VEHICLE_READ, cm.camtel.nextfleet.domain.security.Permission.FUEL_FILL_CREATE);
+        return calculator.latest(fills.getOrDefault(vehicleId, List.of()));
+    }
+
+    @Override
+    public List<Ops.Tracker> trackers() {
+        pause();
+        requireAny(cm.camtel.nextfleet.domain.security.Permission.GPS_READ, cm.camtel.nextfleet.domain.security.Permission.ADMIN_SETTINGS);   // comme le serveur
+        Instant now = clock.instant();
+        List<Vehicle> vs = this.vehicles.stream().filter(v -> v.status() != VehicleStatus.ARCHIVED).toList();
+        List<Ops.Tracker> out = new ArrayList<>();
+        String[][] phones = {{"AND-7F3K", "Téléphone de mission 1 (fictif)", "0"}, {"AND-2B9Q", "Téléphone de mission 2 (fictif)", "1"},
+                {"AND-91XC", "Téléphone de mission 3 (fictif)", "2"}, {"AND-DEMO", "Téléphone de démonstration", "3"}};
+        for (String[] p : phones) {
+            int i = Integer.parseInt(p[2]);
+            boolean recent = i < 2;
+            out.add(new Ops.Tracker(p[0], "PHONE", p[1], vs.isEmpty() ? null : vs.get(Math.min(i, vs.size() - 1)).registration(),
+                    now.minus(Duration.ofDays(30 + i * 7L)), false, "Démonstration (sans Traccar)", null,
+                    recent ? now.minus(Duration.ofSeconds(8 + i * 20L)) : now.minus(Duration.ofDays(2 + i))));
+        }
+        return out;
+    }
+
+    @Override
+    public Ops.LiveStatus liveStatus() {
+        pause();
+        return new Ops.LiveStatus(true, 1, false, 120);
+    }
+
+    @Override
+    public List<Ops.Anomaly> anomalies(String status) {
+        pause();
+        require(cm.camtel.nextfleet.domain.security.Permission.ANOMALY_READ);
+        return anomalyStore().stream().filter(a -> status == null || status.equals(a.status()))
+                .sorted(Comparator.comparingInt((Ops.Anomaly a) -> switch (a.status()) {
+                    case "A_VERIFIER" -> 0;
+                    case "EN_ANALYSE" -> 1;
+                    default -> 2;
+                }).thenComparing(Ops.Anomaly::detectedAt, Comparator.reverseOrder())).toList();
+    }
+
+    @Override
+    public void reviewAnomaly(UUID id, String status, String comment) {
+        pause();
+        Session s = require(cm.camtel.nextfleet.domain.security.Permission.ANOMALY_REVIEW);
+        if (comment == null || comment.strip().length() < 5) {
+            throw new GatewayException(GatewayException.Kind.VALIDATION, "Motif obligatoire (5 caractères au moins).");
+        }
+        List<Ops.Anomaly> store = anomalyStore();
+        for (int i = 0; i < store.size(); i++) {
+            Ops.Anomaly a = store.get(i);
+            if (!a.id().equals(id)) continue;
+            if (!Ops.ANOMALY_NEXT.getOrDefault(a.status(), List.of()).contains(status)) {
+                throw new GatewayException(GatewayException.Kind.VALIDATION, "Passage de " + a.status() + " à " + status + " non permis.");
+            }
+            List<Ops.AnomalyReview> rv = new ArrayList<>(a.reviews());
+            rv.add(new Ops.AnomalyReview(s.displayName(), a.status(), status, comment.strip(), clock.instant()));
+            store.set(i, new Ops.Anomaly(a.id(), a.ruleId(), a.ruleVersion(), a.severity(), a.dataQuality(), a.summary(), a.evidence(), status,
+                    a.registration(), a.assignedTo() == null ? s.displayName() : a.assignedTo(), a.detectedAt(), rv));
+            return;
+        }
+        throw new GatewayException(GatewayException.Kind.NOT_FOUND, "Écart introuvable.");
     }
 
     @Override

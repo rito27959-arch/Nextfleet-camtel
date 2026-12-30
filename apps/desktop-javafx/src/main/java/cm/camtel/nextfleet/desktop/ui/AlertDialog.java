@@ -60,25 +60,26 @@ public final class AlertDialog {
         if (icon != null) {
             StackPane ic = new StackPane(icon);
             ic.getStyleClass().add("alert-icon");
+            ic.setAlignment(Pos.CENTER_LEFT);
             body.getChildren().add(ic);
         }
         Label t = new Label(title);
         t.getStyleClass().add("alert-title");
         t.setWrapText(true);
-        t.setMaxWidth(260);
+        t.setMaxWidth(340);
         body.getChildren().add(t);
         if (message != null && !message.isBlank()) {
             Label m = new Label(message);
             m.getStyleClass().add("alert-message");
             m.setWrapText(true);
-            m.setMaxWidth(260);
+            m.setMaxWidth(340);
             body.getChildren().add(m);
         }
 
         VBox card = new VBox(body);
-        card.setStyle("-fx-background-color: -nf-overlay-surface;");
-        card.setMaxSize(360, Region.USE_PREF_SIZE);
-        card.setPrefWidth(360);
+        card.getStyleClass().add("alert-sheet");
+        card.setMaxSize(400, Region.USE_PREF_SIZE);
+        card.setPrefWidth(400);
         card.setAccessibleRole(javafx.scene.AccessibleRole.PARENT);
         card.setAccessibleText("Alerte : " + title);
 
@@ -109,7 +110,7 @@ public final class AlertDialog {
             if (a.role() == Role.CANCEL) cancel = b;
             buttons.add(b);
         }
-        // iOS 26 : boutons en capsules, concentriques à la carte (rayon 28, marge 16) ; action préférée teintée
+        // boutons en pilules ; l'action préférée en indigo plein
         for (Button b : buttons) {
             if (b.getStyleClass().contains("preferred") && !b.getStyleClass().contains("destructive")) b.getStyleClass().add("alert-prominent");
         }
@@ -131,15 +132,15 @@ public final class AlertDialog {
         card.getChildren().add(actionsBox);
         // Coins arrondis : découpe du contenu au rayon de la carte
         javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
-        clip.setArcWidth(56);
-        clip.setArcHeight(56);
+        clip.setArcWidth(76);
+        clip.setArcHeight(76);
         clip.widthProperty().bind(card.widthProperty());
         clip.heightProperty().bind(card.heightProperty());
         card.setClip(clip);
         // L'ombre est portée par un support non découpé
         StackPane shadow = new StackPane(card);
         shadow.getStyleClass().add("alert-card");
-        shadow.setMaxSize(360, Region.USE_PREF_SIZE);
+        shadow.setMaxSize(400, Region.USE_PREF_SIZE);
         StackPane layer = new StackPane(dim, shadow);
         StackPane.setAlignment(shadow, Pos.CENTER);
 

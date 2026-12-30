@@ -194,7 +194,8 @@ jobs:
   android-captures:
     name: Android — recette visuelle sur émulateur
     needs: [android]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # main (push) ou lancement manuel sur n'importe quelle branche (recette d'une refonte avant fusion)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -217,7 +218,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/android-captures.sh "$(ls apk/*-debug.apk)" android-shots
+      - uses: actions/upload-artifact@v4
+        with: { name: captures-android-emulateur, path: android-shots, if-no-files-found: warn }
       - name: Publier les captures sur la branche captures-android
+        if: github.ref == 'refs/heads/main'
         run: |
           N=$(ls android-shots/*.png | wc -l)
           echo "::notice title=Android — captures::$N écrans capturés sur émulateur"
@@ -345,7 +349,7 @@ jobs:
           # carte 3D (Chromium intégré) : parcours lot 2 de l'application installée, captures publiées sur captures-bureau
           xvfb-run -a -s "-screen 0 1600x1000x24" timeout 420 /opt/nexfleet/bin/NexFleet --demo --tour=lot2 --screenshot="$PWD/deb-shots2" > run2.log 2>&1 || true
           echo "::notice title=Carte 3D::$(grep -a 'Carte 3D' run2.log | head -3 | tr -cd '[:print:]') $(ls deb-shots2 | grep -c 3d) capture(s) 3D"
-          mkdir -p shots-bureau && cp deb-shots2/2*.png deb-shots/0*.png deb-shots/3*.png deb-shots/4*.png shots-bureau/ 2>/dev/null; cp run2.log shots-bureau/ 2>/dev/null
+          mkdir -p shots-bureau && { cp deb-shots2/2*.png deb-shots/0*.png deb-shots/3*.png deb-shots/4*.png shots-bureau/ 2>/dev/null || true; }; cp run2.log shots-bureau/ 2>/dev/null || true
           if [ "${{ github.event_name }}" = push ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -355,6 +359,16 @@ jobs:
           sudo apt-get remove -y nexfleet > /dev/null
           [ ! -e /usr/share/applications/nexfleet-NexFleet.desktop ]
           echo "::notice title=DEB désinstallé::paquet retiré proprement, entrée de menu supprimée"
+      - uses: actions/upload-artifact@v4
+        if: matrix.type == 'deb' && always()
+        with:
+          name: captures-bureau-deb
+          path: |
+            deb-shots
+            deb-shots2
+            run.log
+            run2.log
+          if-no-files-found: warn
       - name: Annotations d'échec
         if: failure() || steps.essai-windows.outcome == 'failure'
         run: |

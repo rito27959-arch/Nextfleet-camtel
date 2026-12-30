@@ -9,18 +9,36 @@ mkdir -p "$OUT"
 adb install -r -g "$APK" >/dev/null
 # émulateur lent de la CI : le lanceur système finit par « ne pas répondre » et sa boîte masque les captures
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
-adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+# NE PAS désactiver le lanceur (pm disable-user) : sur API 34, le PACKAGE_CHANGED fait planter SystemUI
+# (OverviewProxyService, NullPointerException) ; l'écran reste NOIR le temps qu'il redémarre, et les premières captures
+# (lancement) étaient entièrement noires. On réveille l'écran et on lève le verrou à la place.
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
-shot() { sleep "${2:-5}"; timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; echo "capture $1"; }
+# l'application a-t-elle le focus ? (évite de capturer un écran système, noir ou en transition)
+focused() { adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$PKG"; }
+shot() {
+  sleep "${2:-5}"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do focused && break; sleep 0.3; done
+  timeout 30 adb exec-out screencap -p > "$OUT/$1.png"
+  # image entièrement noire (SystemUI qui redémarre, écran éteint) : une seconde tentative, signalée
+  if python3 -c "import sys,zlib,struct;d=open(sys.argv[1],'rb').read();sys.exit(0 if len(d)<40000 else 1)" "$OUT/$1.png" 2>/dev/null; then
+    sleep 1; timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; echo "::warning title=Android (émulateur)::$1 recapturée (première image vide)"
+  fi
+  echo "capture $1"
+}
 start() { timeout 60 adb shell am start -W -S -n "$PKG/.app.MainActivity" "$@" >/dev/null; }
 
 adb shell pm clear "$PKG" >/dev/null; adb install -r -g "$APK" >/dev/null
 # lancement réel (premier démarrage) : écran de lancement animé puis présentation
 # l'émulateur de la CI coupe les animations : on les rétablit le temps de capturer l'écran de lancement animé
 adb shell settings put global animator_duration_scale 1
-timeout 60 adb shell am start -W -n "$PKG/.app.MainActivity" >/dev/null; shot 01-lancement 0.9
-shot 01b-lancement-fin 0.9
+# SystemUI et lanceur prêts avant le premier démarrage (sinon écran noir)
+for _ in $(seq 1 30); do adb shell pidof com.android.systemui >/dev/null 2>&1 && break; sleep 1; done
+sleep 2
+timeout 60 adb shell am start -W -n "$PKG/.app.MainActivity" >/dev/null; shot 01-lancement 0.6
+shot 01b-lancement-fin 1.2
 adb shell settings put global animator_duration_scale 0
 start --es captureScreen onboarding; shot 02-presentation 3
 adb shell input swipe 900 1400 150 1400 250; shot 02b-presentation-gps 2
@@ -32,6 +50,11 @@ start --es captureDemoLogin conducteur --ei captureTab 2 --es captureThread conv
 adb shell input tap 95 2030; shot 07b-autocollants 3
 start --es captureDemoLogin conducteur --ei captureTab 4; shot 08-profil 4
 start --es captureDemoLogin conducteur --es captureFuel FILL; shot 08b-saisie-plein 5
+start --es captureDemoLogin conducteur --es captureSheet VEHICULE; shot 08c-vehicule-vidange 5
+start --es captureDemoLogin conducteur --es captureSheet SINISTRE; shot 08d-sinistres 4
+start --es captureDemoLogin conducteur --es captureSheet AMENDES; shot 08e-amendes 4
+start --es captureDemoLogin conducteur --es captureSheet RESERVATION; shot 08f-reservations 4
+start --es captureDemoLogin maintenance --es captureSheet ATELIER; shot 08g-atelier-interventions 4
 start --es captureDemoLogin gestionnaire --ei captureTab 0; shot 09-gestionnaire-missions 5
 start --es captureDemoLogin gestionnaire --ei captureTab 1; shot 10-conduite-hors-mission 4
 start --es captureDemoLogin gestionnaire --ei captureTab 3; shot 13-assistant 4

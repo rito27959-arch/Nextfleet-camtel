@@ -74,7 +74,7 @@ final class Vehicle360View extends ScrollPane {
     }
 
     private Node back() {
-        Button b = new Button("Véhicules", Icons.stroke("M15 6 L9 12 L15 18", 14, "-nf-accent-text"));
+        Button b = new Button("Véhicules", Icons.stroke("M15 6 L9 12 L15 18", 14, "-nf-color-action-accent"));
         b.getStyleClass().add("back-link");
         b.setOnAction(e -> shell.show(AppShell.Section.VEHICLES));
         return b;
@@ -89,10 +89,10 @@ final class Vehicle360View extends ScrollPane {
         long open = works.stream().filter(w -> w.status() == Prod.WorkStatus.DEMANDE).count();
         Health.Score score = Health.of(v, withSubject(dues), open);
 
-        Node hero = hero(score, dues, works, fills);
+        Node hero = hero(score, dues, works, fills, oils);
         Node health = healthCard(score);
         Node due = dueCard(dues);
-        VBox side = new VBox(16, health, due);
+        VBox side = new VBox(16, health, consumptionCard(), tiresCard(), due);
         side.setPrefWidth(360);
         side.setMinWidth(340);
         Node history = historyCard(works, oils, fills);
@@ -109,46 +109,51 @@ final class Vehicle360View extends ScrollPane {
 
     // ------------------------------------------------------------------ en-tête
 
-    private Node hero(Health.Score score, List<DueItem> dues, List<Prod.WorkOrder> works, List<Prod.FuelFill> fills) {
+    private Node hero(Health.Score score, List<DueItem> dues, List<Prod.WorkOrder> works, List<Prod.FuelFill> fills, List<Prod.OilChange> oils) {
         Label over = Ui.label((v.category() == null ? "Véhicule" : v.category()).toUpperCase(java.util.Locale.FRANCE)
                 + (v.modelYear() == null ? "" : "  ·  " + v.modelYear()), "overline");
         Label plate = Ui.label(v.registration(), "v360-plate");
-        Label model = Ui.label(v.label(), "title3", "muted");
-        model.setStyle("-fx-font-weight: 500;");
+        Label model = Ui.label(v.label(), "v360-model");
         HBox pills = new HBox(8, Ui.statusPill(v.status()));
         VBox id = new VBox(4, over, plate, model, pills);
         VBox.setMargin(pills, new javafx.geometry.Insets(6, 0, 0, 0));
 
-        StackPane ring = Health.ring(score, 44, 9, 26);
-        VBox ringBox = new VBox(6, ring, Ui.label(score.label(), "footnote", "w-600"));
+        StackPane ring = Health.ring(score, 62, 12, 40);
+        VBox ringBox = new VBox(8, ring, Ui.label("Santé · " + score.label(), "v360-ring-label"));
         ringBox.setAlignment(Pos.CENTER);
 
         LocalDate next = dues.stream().filter(d -> d.level() != DueLevel.A_JOUR || d.daysLeft() <= 60)
                 .map(DueItem::dueOn).min(Comparator.naturalOrder()).orElse(v.nextMaintenance());
         BigDecimal spend = works.stream().filter(w -> w.status() == Prod.WorkStatus.CLOTUREE && w.costXaf() != null)
                 .map(Prod.WorkOrder::costXaf).reduce(BigDecimal.ZERO, BigDecimal::add)
-                .add(fills.stream().map(Prod.FuelFill::amountXaf).reduce(BigDecimal.ZERO, BigDecimal::add));
-        HBox stats = new HBox(28,
-                stat(v.odometerKm() == null ? "—" : Views.km(v.odometerKm()), "Kilométrage"),
-                stat(next == null ? "—" : Views.day(next), "Prochaine échéance"),
-                stat(v.driverName() == null ? "Non affecté" : v.driverName(), "Conducteur"),
-                stat(v.placement() == null ? "—" : v.placement(), "Direction · site"),
-                stat(spend.signum() == 0 ? "—" : Ui.compactXaf(spend) + " FCFA", "Dépenses"));
+                .add(fills.stream().map(Prod.FuelFill::amountXaf).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .add(oils.stream().map(Prod.OilChange::costXaf).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
+        long openWorks = works.stream().filter(w -> w.status() != Prod.WorkStatus.CLOTUREE).count();
+        HBox stats = new HBox(16,
+                Console.kpi("Kilométrage", v.odometerKm() == null ? "—" : Views.num(v.odometerKm()),
+                        v.odometerKm() == null ? null : "km", null, null, null),
+                Console.kpi("Prochaine échéance", next == null ? "—" : Views.day(next), null, null,
+                        next == null ? null : relative(next), null),
+                Console.kpi("Dépenses cumulées", spend.signum() == 0 ? "—" : Ui.compactXaf(spend), spend.signum() == 0 ? null : "FCFA",
+                        null, "Interventions clôturées, vidanges et carburant", null),
+                Console.kpi("Interventions en cours", String.valueOf(openWorks), null, null,
+                        openWorks == 0 ? "Aucune demande ouverte" : "Demandées ou planifiées", null));
+        stats.getStyleClass().add("v360-stats");
 
         HBox actions = new HBox(10);
-        Button detail = new Button("Documents et affectation", Icons.stroke(Icons.DOC, 15, "-nf-text"));
+        Button detail = new Button("Documents et affectation", Icons.stroke(Icons.DOC, 15, "-nf-color-text-primary"));
         detail.getStyleClass().add("btn-secondary");
         detail.setOnAction(e -> openSheet());
         actions.getChildren().add(detail);
         if (can(Permission.VEHICLE_WRITE)) {
             boolean archived = v.status() == cm.camtel.nextfleet.desktop.data.Models.VehicleStatus.ARCHIVED;
             if (archived && can(Permission.VEHICLE_ARCHIVE)) {
-                Button restore = new Button("Restaurer", Icons.stroke(Icons.RESTORE, 15, "-nf-accent"));
+                Button restore = new Button("Restaurer", Icons.stroke(Icons.RESTORE, 15, "-nf-color-action-accent"));
                 restore.getStyleClass().add("btn-tinted");
                 restore.setOnAction(e -> Corrections.restore(shell, v, shell::openVehicle));
                 actions.getChildren().add(restore);
             } else if (!archived) {
-                Button edit = new Button("Modifier", Icons.stroke(Icons.PENCIL, 15, "-nf-text"));
+                Button edit = new Button("Modifier", Icons.stroke(Icons.PENCIL, 15, "-nf-color-text-primary"));
                 edit.getStyleClass().add("btn-secondary");
                 edit.setOnAction(e -> Corrections.vehicle(shell, v, after -> shell.openVehicle(after)));
                 edit.setTooltip(new javafx.scene.control.Tooltip("Immatriculation, modèle, direction, site, statut… ou archiver"));
@@ -172,22 +177,24 @@ final class Vehicle360View extends ScrollPane {
         actions.setAlignment(Pos.CENTER_LEFT);
         javafx.scene.layout.FlowPane actionFlow = new javafx.scene.layout.FlowPane(10, 10);
         actionFlow.getChildren().setAll(actions.getChildren());
-        id.getChildren().add(actionFlow);
-        VBox.setMargin(actionFlow, new javafx.geometry.Insets(14, 0, 0, 0));
+        String who = v.driverName() == null ? "Non affecté" : v.driverName();
+        String where = v.placement() == null ? "Affectation non renseignée" : v.placement();
+        Label facts = Ui.label("Conducteur · " + who + "     Direction · site · " + where, "v360-facts");
+        facts.setWrapText(true);
+        id.getChildren().add(facts);
         HBox.setHgrow(id, Priority.ALWAYS);
         HBox top = new HBox(24, id, ringBox);
         top.setAlignment(Pos.CENTER_LEFT);
-        VBox card = new VBox(22, top, Ui.divider(), stats);
-        card.getStyleClass().addAll("card", "v360-hero");
+        top.getStyleClass().addAll("nf-tile", "nf-tile-indigo", "v360-hero");
+        VBox card = new VBox(16, top, actionFlow, stats);
+        VBox.setMargin(actionFlow, new javafx.geometry.Insets(0, 0, 0, 4));
         return card;
     }
 
-    private static Node stat(String value, String label) {
-        Label v = Ui.label(value, "v360-stat-value");
-        v.setMinWidth(0);
-        VBox b = new VBox(2, v, Ui.label(label, "v360-stat-label"));
-        b.getStyleClass().add("v360-stat");
-        return b;
+    private static String relative(LocalDate d) {
+        long n = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), d);
+        if (n == 0) return "Aujourd'hui";
+        return n > 0 ? "Dans " + n + " j" : "Dépassée de " + (-n) + " j";
     }
 
     /** Correction de la direction et du site d'affectation (vehicle:write), avec motif tracé dans l'historique. */
@@ -233,15 +240,176 @@ final class Vehicle360View extends ScrollPane {
 
     // ------------------------------------------------------------------ santé et échéances
 
+    /** Pneumatiques montés (GET /api/v1/vehicles/{id}/tires) ; opérations par l'atelier (POST /api/v1/tire-events). */
+    private Node tiresCard() {
+        Label t = Ui.label("Pneumatiques", "title3");
+        VBox body = new VBox(6, Ui.skeleton(-1, 40));
+        HBox head = new HBox(8, t, Ui.spacer());
+        head.setAlignment(Pos.CENTER_LEFT);
+        VBox card = new VBox(12, head, body);
+        card.getStyleClass().addAll("card", "v360-side-card");
+        Runnable[] reload = new Runnable[1];
+        reload[0] = () -> Ui.async(() -> shell.gateway().tires(v.id()), list -> {
+            body.getChildren().clear();
+            if (list.isEmpty()) body.getChildren().add(Ui.label("Aucun pneu enregistré pour ce véhicule.", "footnote", "muted"));
+            for (Prod.Tire tr : list) {
+                Label pos = Ui.label(tirePosition(tr.position()), "row-title");
+                pos.setMinWidth(Region.USE_PREF_SIZE);   // « Arrière gauche » entier
+                Label what = Ui.label(String.join(" · ", java.util.stream.Stream.of(tr.size(), tr.brand()).filter(x -> x != null && !x.isBlank()).toList()),
+                        "footnote", "muted");
+                what.setWrapText(true);
+                what.setMinWidth(0);
+                HBox.setHgrow(what, Priority.ALWAYS);
+                String tone = "A_SURVEILLER".equals(tr.condition()) ? "warning" : "USE".equals(tr.condition()) ? "danger" : "ok";
+                HBox r = new HBox(8, pos, what, Jetons.puce(tireCondition(tr.condition()), tone));
+                r.setAlignment(Pos.CENTER_LEFT);
+                if (can(Permission.MAINTENANCE_WRITE)) {
+                    r.getStyleClass().add("clickable-row");
+                    r.setOnMouseClicked(e -> tireSheet(tr, reload[0]));
+                }
+                body.getChildren().add(r);
+            }
+        }, err -> {
+            Label l = Ui.label(err.getMessage(), "footnote", "muted");
+            l.setWrapText(true);
+            body.getChildren().setAll(l);
+        });
+        if (can(Permission.MAINTENANCE_WRITE)) {
+            Button mount = new Button("Monter un pneu", Icons.icon(Icons.PLUS, 14));
+            mount.getStyleClass().addAll("btn-secondary", "btn-small");
+            mount.setOnAction(e -> tireSheet(null, reload[0]));
+            head.getChildren().add(mount);
+        }
+        reload[0].run();
+        return card;
+    }
+
+    static String tirePosition(String p) {
+        return switch (p == null ? "" : p) {
+            case "AVG" -> "Avant gauche";
+            case "AVD" -> "Avant droit";
+            case "ARG" -> "Arrière gauche";
+            case "ARD" -> "Arrière droit";
+            case "SECOURS" -> "Secours";
+            default -> p == null || p.isBlank() ? "—" : p;
+        };
+    }
+
+    static String tireCondition(String c) {
+        return switch (c == null ? "" : c) {
+            case "BON" -> "Bon état";
+            case "A_SURVEILLER" -> "À surveiller";
+            case "USE" -> "Usé";
+            default -> c == null || c.isBlank() ? "Non renseigné" : c;
+        };
+    }
+
+    /** Montage (pneu neuf) ou opération sur un pneu monté : permutation, contrôle, démontage, remplacement. */
+    private void tireSheet(Prod.Tire tire, Runnable after) {
+        List<String> kinds = tire == null ? List.of("MONTAGE") : List.of("CONTROLE", "PERMUTATION", "DEMONTAGE", "REMPLACEMENT");
+        javafx.scene.control.ComboBox<String> kind = FormSheet.combo(kinds);
+        kind.setValue(kinds.get(0));
+        kind.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(String k) {
+                return k == null ? "" : switch (k) {
+                    case "MONTAGE" -> "Montage d'un pneu";
+                    case "CONTROLE" -> "Contrôle (état)";
+                    case "PERMUTATION" -> "Permutation (nouvelle position)";
+                    case "DEMONTAGE" -> "Démontage";
+                    case "REMPLACEMENT" -> "Remplacement (pneu retiré)";
+                    default -> k;
+                };
+            }
+
+            @Override
+            public String fromString(String s) {
+                return null;
+            }
+        });
+        javafx.scene.control.ComboBox<String> position = FormSheet.combo(List.of("AVG", "AVD", "ARG", "ARD", "SECOURS"));
+        position.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(String p) {
+                return p == null ? "" : tirePosition(p);
+            }
+
+            @Override
+            public String fromString(String s) {
+                return null;
+            }
+        });
+        if (tire != null) position.setValue(tire.position());
+        javafx.scene.control.ComboBox<String> condition = FormSheet.combo(List.of("BON", "A_SURVEILLER", "USE"));
+        condition.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(String c) {
+                return c == null ? "" : tireCondition(c);
+            }
+
+            @Override
+            public String fromString(String s) {
+                return null;
+            }
+        });
+        condition.setValue(tire == null ? "BON" : tire.condition());
+        javafx.scene.control.TextField size = FormSheet.text("Ex. 265/65 R17");
+        javafx.scene.control.TextField brand = FormSheet.text("Marque (facultatif)");
+        javafx.scene.control.TextField serial = FormSheet.text("N° de série (facultatif)");
+        javafx.scene.control.TextField km = FormSheet.text(v.odometerKm() == null ? "Kilométrage" : "Dernier relevé : " + Views.km(v.odometerKm()));
+        javafx.scene.control.TextField note = FormSheet.text("Remarque (facultatif)");
+        var date = FormSheet.date(Views.today());
+        FormSheet f = new FormSheet(tire == null ? "Monter un pneu" : "Pneu · " + tirePosition(tire.position()), "Enregistrer", shell::closeSheet)
+                .intro(v.registration() + " — chaque opération est datée et tracée dans le journal d'audit.")
+                .field("Opération *", kind).row("Position", position, "État", condition);
+        if (tire == null) f.row("Dimension *", size, "Marque", brand).field("N° de série", serial);
+        f.row("Date", date, "Kilométrage", km).field("Remarque", note);
+        f.onSubmit(() -> shell.gateway().addTireEvent(new Prod.TireEvent(tire == null ? null : tire.tireId(), FormSheet.opt(serial), FormSheet.opt(brand),
+                tire == null ? FormSheet.opt(size) : null, v.id(), kind.getValue(), position.getValue(), condition.getValue(),
+                FormSheet.day(date, "Date", false), FormSheet.dec(km, "Kilométrage", false), FormSheet.opt(note))), l -> {
+            shell.closeSheet();
+            shell.toasts().success("Pneumatiques mis à jour", v.registration() + " · " + l.size() + " pneu" + (l.size() > 1 ? "s" : "") + " monté" + (l.size() > 1 ? "s" : ""));
+            after.run();
+        });
+        shell.openSheet(f, 480);
+    }
+
+    /** Consommation plein-à-plein de la dernière période calculable (GET /api/v1/vehicles/{id}/consumption). */
+    private Node consumptionCard() {
+        Label t = Ui.label("Consommation", "title3");
+        VBox body = new VBox(6, Ui.skeleton(-1, 40));
+        VBox card = new VBox(12, t, body);
+        card.getStyleClass().addAll("card", "v360-side-card");
+        Ui.async(() -> shell.gateway().vehicleConsumption(v.id()), r -> {
+            if (r.isCalculated() && r.litersPer100Km() != null) {
+                HBox fig = new HBox(6, Ui.label(Ui.decimal(r.litersPer100Km(), 1), "kpi-figure"), Ui.label("L / 100 km", "kpi-unit-small"));
+                fig.setAlignment(javafx.geometry.Pos.BASELINE_LEFT);
+                Label how = Ui.label("Plein-à-plein : " + Views.liters(r.litersCounted()) + " sur " + Views.km(r.distanceKm()), "footnote", "muted");
+                how.setWrapText(true);
+                body.getChildren().setAll(fig, how);
+            } else {
+                Label why = Ui.label(r.explanation() == null || r.explanation().isBlank()
+                        ? "Données insuffisantes : deux pleins complets avec relevé du compteur sont nécessaires." : r.explanation(), "footnote", "muted");
+                why.setWrapText(true);
+                body.getChildren().setAll(Jetons.puce("Données insuffisantes", "neutral"), why);
+            }
+        }, err -> {
+            Label l = Ui.label(err.getMessage(), "footnote", "muted");
+            l.setWrapText(true);
+            body.getChildren().setAll(l);
+        });
+        return card;
+    }
+
     private Node healthCard(Health.Score score) {
         Label t = Ui.label("Santé", "title3");
         VBox list = new VBox(10);
         if (score.reasons().isEmpty()) {
-            list.getChildren().add(line(Icons.CHECK, "-nf-green-text", "Aucun point d'attention", "Documents à jour, aucun entretien en attente."));
+            list.getChildren().add(line(Icons.CHECK, "-nf-color-status-success-content", "Aucun point d'attention", "Documents à jour, aucun entretien en attente."));
         }
         for (String why : score.reasons()) {
             boolean bad = why.contains("expiré") || why.contains("Hors service");
-            list.getChildren().add(line(bad ? Icons.CLOSE : Icons.CALENDAR, bad ? "-nf-red-text" : "-nf-orange-text", why, null));
+            list.getChildren().add(line(bad ? Icons.CLOSE : Icons.CALENDAR, bad ? "-nf-color-status-danger-content" : "-nf-color-status-warning-content", why, null));
         }
         VBox card = new VBox(14, t, list);
         card.getStyleClass().add("card");
@@ -281,19 +449,19 @@ final class Vehicle360View extends ScrollPane {
         List<Event> events = new ArrayList<>();
         for (Prod.WorkOrder w : works) {
             Instant at = w.immobilisedFrom() != null ? w.immobilisedFrom() : w.createdAt();
-            events.add(new Event(at, Icons.WRENCH, w.status() == Prod.WorkStatus.CLOTUREE ? "-nf-green-text" : "-nf-orange-text",
+            events.add(new Event(at, Icons.WRENCH, w.status() == Prod.WorkStatus.CLOTUREE ? "-nf-color-status-success-content" : "-nf-color-status-warning-content",
                     w.categoryLabel() + " · " + w.title(), w.status().label + (w.garageLabel() == null ? "" : " · " + w.garageLabel()),
                     w.costXaf() == null ? null : Views.xaf(w.costXaf())));
         }
         for (Prod.OilChange o : oils) {
-            events.add(new Event(o.doneOn().atTime(12, 0).atZone(Views.DOUALA).toInstant(), Icons.GAUGE, "-nf-blue-text",
+            events.add(new Event(o.doneOn().atTime(12, 0).atZone(Views.DOUALA).toInstant(), Icons.GAUGE, "-nf-color-status-info-content",
                     "Vidange" + (o.oilLabel() == null ? "" : " · " + o.oilLabel()),
                     Views.km(o.odometerKm()) + (o.nextDueKm() == null ? "" : " · prochaine à " + Views.km(o.nextDueKm())),
                     o.costXaf() == null ? null : Views.xaf(o.costXaf()),
                     can(Permission.MAINTENANCE_WRITE) ? () -> Corrections.oil(shell, o, () -> shell.openVehicle(v)) : null));
         }
         for (Prod.FuelFill f : fills) {
-            events.add(new Event(f.filledAt(), Icons.FUEL, "-nf-text", "Plein · " + Views.liters(f.liters()),
+            events.add(new Event(f.filledAt(), Icons.FUEL, "-nf-color-text-primary", "Plein · " + Views.liters(f.liters()),
                     f.supplierName() + (f.odometerKm() == null ? "" : " · " + Views.km(f.odometerKm())), Views.xaf(f.amountXaf())));
         }
         events.sort(Comparator.comparing(Event::at, Comparator.nullsLast(Comparator.reverseOrder())));
@@ -321,7 +489,7 @@ final class Vehicle360View extends ScrollPane {
     private static Node eventRow(Event e, boolean first, boolean last) {
         StackPane dot = new StackPane(Icons.stroke(e.icon(), 15, e.tone()));
         dot.getStyleClass().add("timeline-dot");
-        dot.setStyle("-fx-background-color: -nf-select;");
+        dot.setStyle("-fx-background-color: -nf-color-action-accent-container;");
         Region lineTop = new Region();
         lineTop.getStyleClass().add("timeline-line");
         lineTop.setMinHeight(10);

@@ -52,7 +52,7 @@ final class AuditView extends ScrollPane {
         setContent(center);
         Label sub = Ui.label("Lecture seule. Chaque événement est chaîné au précédent : toute modification casse la chaîne.", "body", "muted");
         sub.setWrapText(true);
-        Button export = new Button("Exporter", Icons.stroke(Icons.DOWNLOAD, 15, "-nf-muted"));
+        Button export = new Button("Exporter", Icons.stroke(Icons.DOWNLOAD, 15, "-nf-color-text-secondary"));
         export.getStyleClass().add("btn-gray");
         export.setDisable(true);
         StackPane exportWrap = new StackPane(export);
@@ -70,7 +70,7 @@ final class AuditView extends ScrollPane {
             long broken = shell.gateway().auditFirstBroken(list);
             Label l = Ui.label(broken < 0 ? "Chaîne intègre · " + list.size() + " événements vérifiés (SHA-256)"
                     : "Chaîne rompue à l'événement n° " + broken, broken < 0 ? "" : "error-text");
-            HBox banner = new HBox(10, Icons.stroke(broken < 0 ? Icons.CHAIN : Icons.CLOSE, 18, broken < 0 ? "-nf-green-text" : "-nf-red-text"), l);
+            HBox banner = new HBox(10, Icons.stroke(broken < 0 ? Icons.CHAIN : Icons.CLOSE, 18, broken < 0 ? "-nf-color-status-success-content" : "-nf-color-status-danger-content"), l);
             banner.getStyleClass().add(broken < 0 ? "chain-ok" : "banner-error");
             col.getChildren().set(1, banner);
             render();

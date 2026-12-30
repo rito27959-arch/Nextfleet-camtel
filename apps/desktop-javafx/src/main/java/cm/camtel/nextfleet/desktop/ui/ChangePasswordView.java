@@ -27,7 +27,7 @@ public final class ChangePasswordView extends StackPane {
 
     public ChangePasswordView(FleetGateway gateway, boolean forced, Runnable onDone, Runnable onLogout) {
         getStyleClass().add("login-root");
-        StackPane icon = new StackPane(Icons.stroke(Icons.LOCK, 30, "white"));
+        StackPane icon = new StackPane(Icons.icon(Icons.LOCK, 30));
         icon.getStyleClass().add("app-glyph");
         icon.setStyle("-fx-min-width: 64; -fx-min-height: 64; -fx-max-width: 64; -fx-max-height: 64; -fx-background-radius: 15;");
         Label title = Ui.label("Choisissez votre mot de passe", "large-title");

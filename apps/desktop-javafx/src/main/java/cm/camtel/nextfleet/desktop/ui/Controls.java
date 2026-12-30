@@ -78,12 +78,13 @@ public final class Controls {
             Button b = buttons.get(i);
             if (b.getWidth() <= 0) return;
             for (int k = 0; k < buttons.size(); k++) {
-                buttons.get(k).setStyle(k == i ? "-fx-font-weight: 600;" : "-fx-font-weight: 500;");
+                buttons.get(k).getStyleClass().remove("on");
+                if (k == i) buttons.get(k).getStyleClass().add("on");
                 buttons.get(k).setAccessibleHelp(k == i ? "sélectionné" : null);
             }
             thumb.resize(b.getWidth(), b.getHeight());
             if (animate && !Motion.isReduced()) {
-                javafx.animation.TranslateTransition t = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(320), thumb);
+                javafx.animation.TranslateTransition t = new javafx.animation.TranslateTransition(Motion.LONG, thumb);
                 t.setToX(b.getLayoutX());
                 t.setInterpolator(Motion.SPRING);
                 t.play();
@@ -94,6 +95,11 @@ public final class Controls {
 
         public int selected() {
             return selected.get();
+        }
+
+        /** Reflète un état changé ailleurs (sans déclencher l'action). */
+        public void reflect(int i) {
+            if (i >= 0 && i < buttons.size()) selected.set(i);
         }
 
         /** Sélection par programme : identique à un clic (déclenche l'action, la pastille glisse). */

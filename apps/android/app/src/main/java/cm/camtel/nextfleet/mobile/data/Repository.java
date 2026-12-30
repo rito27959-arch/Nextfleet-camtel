@@ -25,6 +25,14 @@ public interface Repository {
 
     boolean isDemo();
 
+    /** Reprend une session restaurée (stockage chiffré) sans nouvelle connexion. */
+    default void restore(Session s) { }
+
+    /** Session courante revue par le serveur (GET /api/v1/me) ; 401 si elle a expiré. */
+    default Session me() {
+        throw new RepositoryException(RepositoryException.Kind.UNAUTHORIZED, "Session expirée, reconnectez-vous.");
+    }
+
     Session login(String login, char[] password);
 
     void logout();
@@ -151,6 +159,16 @@ public interface Repository {
                             java.time.Instant filledAt, Double odometerKm, double liters, double unitPriceXaf, boolean fullTank,
                             String receiptReference, String receiptFileId) {
         throw demoOnly("La saisie de plein");
+    }
+
+    /** Validation d'un bon soumis (fuel_order:approve, valideur distinct du demandeur : règle vérifiée par le serveur). */
+    default Models.FuelOrder approveFuelOrder(String fuelOrderId) {
+        throw demoOnly("La validation de bon");
+    }
+
+    /** Autorisation d'une mission en brouillon (mission:manage, vérifiée par le serveur). */
+    default Mission authorizeMission(String missionId) {
+        throw demoOnly("L'autorisation de mission");
     }
 
     /** Assistant en lecture seule : réponse JSON brute de POST /api/v1/assistant/ask (texte, chiffres, période, sources). */
