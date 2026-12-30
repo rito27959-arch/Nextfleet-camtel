@@ -933,7 +933,9 @@ public final class HttpFleetGateway implements FleetGateway {
     @Override
     public Prod.OilChange addOilChange(Prod.OilChangeDraft d) {
         ObjectNode b = json.createObjectNode().put("vehicleId", d.vehicleId().toString()).put("doneOn", d.doneOn().toString())
-                .put("odometerKm", d.odometerKm()).put("oilFilter", d.oilFilter()).put("airFilter", d.airFilter()).put("fuelFilter", d.fuelFilter());
+                .put("odometerKm", d.odometerKm()).put("oilFilter", d.oilFilter()).put("airFilter", d.airFilter()).put("fuelFilter", d.fuelFilter())
+                .put("transmissionOil", d.transmissionOil()).put("coolant", d.coolant()).put("washerFluid", d.washerFluid());
+        if (d.maintenanceOrderId() != null) b.put("maintenanceOrderId", d.maintenanceOrderId().toString());
         if (d.oilLabel() != null && !d.oilLabel().isBlank()) b.put("oilLabel", d.oilLabel());
         if (d.oilLiters() != null) b.put("oilLiters", d.oilLiters());
         if (d.intervalKm() != null) b.put("intervalKm", d.intervalKm());
@@ -941,6 +943,123 @@ public final class HttpFleetGateway implements FleetGateway {
         if (d.costXaf() != null) b.put("costXaf", d.costXaf());
         if (d.garageLabel() != null && !d.garageLabel().isBlank()) b.put("garageLabel", d.garageLabel());
         return toOil(send("POST", "/api/v1/oil-changes", b, true));
+    }
+
+    @Override
+    public cm.camtel.nextfleet.domain.fuel.ConsumptionResult vehicleConsumption(UUID vehicleId) {
+        JsonNode n = send("GET", "/api/v1/vehicles/" + vehicleId + "/consumption", null, true);
+        List<String> ids = new ArrayList<>();
+        n.path("countedFillIds").forEach(x -> ids.add(x.asText()));
+        cm.camtel.nextfleet.domain.fuel.ConsumptionResult.Status st;
+        try {
+            st = cm.camtel.nextfleet.domain.fuel.ConsumptionResult.Status.valueOf(n.path("status").asText("INSUFFICIENT_DATA"));
+        } catch (IllegalArgumentException e) {
+            st = cm.camtel.nextfleet.domain.fuel.ConsumptionResult.Status.INSUFFICIENT_DATA;
+        }
+        return new cm.camtel.nextfleet.domain.fuel.ConsumptionResult(st, dec(n, "litersPer100Km"), dec(n, "litersCounted"), dec(n, "distanceKm"),
+                n.path("startFillId").asText(null), n.path("endFillId").asText(null), ids, n.path("explanation").asText(""));
+    }
+
+    @Override
+    public List<Prod.InspectionPoint> inspectionPoints() {
+        List<Prod.InspectionPoint> out = new ArrayList<>();
+        send("GET", "/api/v1/inspection-points", null, true).forEach(n -> out.add(new Prod.InspectionPoint(n.path("code").asText(),
+                n.path("position").asInt(), n.path("label").asText(), n.path("hint").asText(null))));
+        return out;
+    }
+
+    @Override
+    public List<Prod.Inspection> inspections(UUID vehicleId) {
+        List<Prod.Inspection> out = new ArrayList<>();
+        send("GET", "/api/v1/inspections" + (vehicleId == null ? "" : "?vehicleId=" + vehicleId), null, true).forEach(n -> out.add(toInspection(n)));
+        return out;
+    }
+
+    private static Prod.Inspection toInspection(JsonNode n) {
+        List<Prod.InspectionItem> items = new ArrayList<>();
+        n.path("items").forEach(i -> items.add(new Prod.InspectionItem(i.path("pointCode").asText(), i.path("state").asText(),
+                i.path("critical").asBoolean(), i.path("comment").asText(null))));
+        return new Prod.Inspection(uuid(n, "id"), uuid(n, "vehicleId"), n.path("registration").asText(""), n.path("kind").asText(""),
+                instant(n, "inspectedAt"), dec(n, "odometerKm"), n.path("result").asText(""), n.path("notes").asText(null),
+                n.path("author").asText(""), items);
+    }
+
+    @Override
+    public Prod.Inspection addInspection(Prod.InspectionDraft d) {
+        ObjectNode b = json.createObjectNode().put("vehicleId", d.vehicleId().toString()).put("kind", d.kind());
+        if (d.inspectedAt() != null) b.put("inspectedAt", d.inspectedAt().toString());
+        if (d.odometerKm() != null) b.put("odometerKm", d.odometerKm());
+        if (d.notes() != null && !d.notes().isBlank()) b.put("notes", d.notes());
+        var arr = b.putArray("items");
+        for (Prod.InspectionItem i : d.items()) {
+            ObjectNode it = arr.addObject().put("pointCode", i.pointCode()).put("state", i.state()).put("critical", i.critical());
+            if (i.comment() != null && !i.comment().isBlank()) it.put("comment", i.comment());
+        }
+        return toInspection(send("POST", "/api/v1/inspections", b, true));
+    }
+
+    @Override
+    public List<Prod.Tire> tires(UUID vehicleId) {
+        return toTires(send("GET", "/api/v1/vehicles/" + vehicleId + "/tires", null, true));
+    }
+
+    private static List<Prod.Tire> toTires(JsonNode arr) {
+        List<Prod.Tire> out = new ArrayList<>();
+        arr.forEach(n -> out.add(new Prod.Tire(uuid(n, "tireId"), n.path("serial").asText(null), n.path("brand").asText(null),
+                n.path("size").asText(null), n.path("position").asText(null), n.path("condition").asText(null), date(n, "since"))));
+        return out;
+    }
+
+    @Override
+    public List<Prod.Tire> addTireEvent(Prod.TireEvent e) {
+        ObjectNode b = json.createObjectNode().put("vehicleId", e.vehicleId().toString()).put("kind", e.kind());
+        if (e.tireId() != null) b.put("tireId", e.tireId().toString());
+        if (e.serial() != null && !e.serial().isBlank()) b.put("serial", e.serial());
+        if (e.brand() != null && !e.brand().isBlank()) b.put("brand", e.brand());
+        if (e.size() != null && !e.size().isBlank()) b.put("size", e.size());
+        if (e.position() != null && !e.position().isBlank()) b.put("position", e.position());
+        if (e.condition() != null && !e.condition().isBlank()) b.put("condition", e.condition());
+        if (e.occurredOn() != null) b.put("occurredOn", e.occurredOn().toString());
+        if (e.odometerKm() != null) b.put("odometerKm", e.odometerKm());
+        if (e.note() != null && !e.note().isBlank()) b.put("note", e.note());
+        return toTires(send("POST", "/api/v1/tire-events", b, true));
+    }
+
+    @Override
+    public List<Ops.Tracker> trackers() {
+        List<Ops.Tracker> out = new ArrayList<>();
+        send("GET", "/api/v1/fleet/trackers", null, true).forEach(n -> out.add(new Ops.Tracker(n.path("uniqueId").asText(), n.path("kind").asText(""),
+                n.path("label").asText(""), n.path("registration").asText(null), instant(n, "registeredAt"), n.path("disabled").asBoolean(),
+                n.path("traccarStatus").asText(null), n.path("traccarLastUpdate").asText(null), instant(n, "lastAcceptedAt"))));
+        return out;
+    }
+
+    @Override
+    public Ops.LiveStatus liveStatus() {
+        JsonNode n = send("GET", "/api/v1/fleet/live/status", null, true);
+        return new Ops.LiveStatus(n.path("databaseFeed").asBoolean(), n.path("liveClients").asInt(), n.path("traccarConfigured").asBoolean(),
+                n.path("liveThresholdSeconds").asInt(120));
+    }
+
+    @Override
+    public List<Ops.Anomaly> anomalies(String status) {
+        String q = status == null ? "" : "?status=" + URLEncoder.encode(status, StandardCharsets.UTF_8);
+        List<Ops.Anomaly> out = new ArrayList<>();
+        send("GET", "/api/v1/anomalies" + q, null, true).forEach(n -> {
+            List<Ops.AnomalyReview> rv = new ArrayList<>();
+            n.path("reviews").forEach(r -> rv.add(new Ops.AnomalyReview(r.path("reviewer").asText(""), r.path("fromStatus").asText(""),
+                    r.path("toStatus").asText(""), r.path("comment").asText(""), instant(r, "at"))));
+            out.add(new Ops.Anomaly(uuid(n, "id"), n.path("ruleId").asText(""), n.path("ruleVersion").asInt(), n.path("severity").asText(""),
+                    n.path("dataQuality").asText(null), n.path("summary").asText(""), n.path("evidence").asText(null), n.path("status").asText(""),
+                    n.path("registration").asText(null), n.path("assignedTo").asText(null), instant(n, "detectedAt"), rv));
+        });
+        return out;
+    }
+
+    @Override
+    public void reviewAnomaly(UUID id, String status, String comment) {
+        ObjectNode b = json.createObjectNode().put("status", status).put("comment", comment);
+        send("POST", "/api/v1/anomalies/" + id + "/review", b, true);
     }
 
     static Prod.OilChange toOil(JsonNode n) {

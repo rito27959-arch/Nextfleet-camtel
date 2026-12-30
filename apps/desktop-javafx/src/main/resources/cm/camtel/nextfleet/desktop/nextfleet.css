@@ -1358,3 +1358,4 @@
 .root.dark .default-color1.chart-bar, .root.dark .default-color1.chart-area-symbol, .root.dark .default-color1.chart-line-symbol { -fx-bar-fill: -nf-color-text-secondary; -fx-background-color: -nf-color-text-secondary; }
 .root.dark .default-color1.chart-series-line { -fx-stroke: -nf-color-text-secondary; }
 .root.dark .default-color1.chart-legend-item-symbol { -fx-background-color: -nf-color-text-secondary; }
+.v360-side-card { -fx-padding: 20 22; }

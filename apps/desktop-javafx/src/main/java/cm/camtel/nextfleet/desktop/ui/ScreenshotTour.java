@@ -107,6 +107,13 @@ public final class ScreenshotTour {
         add(app::toggleTheme);
         add(() -> shot("07b-parc-fiche-vehicule-sombre"));
         add(app::toggleTheme);
+        // bas de la fiche : consommation plein-à-plein et pneumatiques
+        add(() -> find(Vehicle360View.class).setVvalue(1));
+        pause(900);
+        add(() -> shot("07d-parc-fiche-consommation-pneus-clair"));
+        add(app::toggleTheme);
+        add(() -> shot("07d-parc-fiche-consommation-pneus-sombre"));
+        add(app::toggleTheme);
         add(() -> shell().show(AppShell.Section.VEHICLES));
         add(() -> find(VehiclesView.class).openFormForTest());
         add(() -> find(VehicleFormView.class).fillInvalidForTest());
@@ -149,6 +156,7 @@ public final class ScreenshotTour {
         add(() -> find(AssistantView.class).askForTest("Coût des véhicules CE 3205 KJ, LT 5520 CE et CE 4401 LT ce mois-ci ?"));
         add(() -> shot("20b-assistant-reponse-clair"));
         both("21-reglages", () -> shell().show(AppShell.Section.SETTINGS));
+        both("21b-reglages-emetteurs-gps", () -> shell().show(AppShell.Section.TRACKERS));
         add(() -> shell().openSearch("lt"));
         add(() -> shot("22-recherche-ctrl-k-clair"));
         add(app::toggleTheme);
@@ -215,8 +223,13 @@ public final class ScreenshotTour {
         add(() -> shell().show(AppShell.Section.TRACKING));
         pause(25_000);
         add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21f-suivi-gps-3d"); });
+        add(app::toggleTheme);
+        pause(8_000);   // le style sombre recharge le fond
+        add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21f-suivi-gps-3d-sombre"); });
+        add(app::toggleTheme);
+        pause(6_000);
         add(() -> find(FleetTrackingView.class).flyToFirstForTest());
-        pause(12_000);
+        waitFor3dIdle(45_000);   // vol de 3,2 s puis chargement des tuiles et du relief au point d'arrivée
         add(() -> { if (FleetTrackingView.has3d(app.scene().getRoot())) shot("21g-suivi-gps-3d-vehicule"); });
         add(() -> FleetTrackingView.setPrefer3d(false));
         add(() -> shell().show(AppShell.Section.CATALOGUE));
@@ -325,9 +338,38 @@ public final class ScreenshotTour {
         add(() -> app.showLogin(null));
         add(() -> login("maintenance"));
         both("31-maintenance-atelier", () -> { });
+        // contrôles de véhicule : liste, détail, saisie
+        both("35-atelier-controles", () -> shell().show(AppShell.Section.INSPECTIONS));
+        add(() -> find(InspectionsView.class).openFirstForTest());
+        pause(500);
+        both("35b-atelier-controle-detail", () -> { });
+        add(() -> shell().closeSheet());
+        add(() -> find(InspectionsView.class).openFormForTest());
+        pause(1200);
+        both("35c-atelier-controle-saisie", () -> { });
+        add(() -> shell().closeSheet());
+        // vidange : saisie complète (liquides, intervalles, intervention liée)
+        add(() -> shell().show(AppShell.Section.OIL));
+        pause(900);
+        add(() -> find(OilView.class).openSheetForTest());
+        pause(1400);
+        both("36-atelier-vidange-saisie", () -> { });
+        add(() -> shell().closeSheet());
         add(() -> app.showLogin(null));
         add(() -> login("controleur"));
         both("32-controleur-accueil", () -> { });
+        // écarts : liste à instruire, fiche, instruction motivée
+        both("38-suivi-ecarts", () -> shell().show(AppShell.Section.ANOMALIES));
+        add(() -> find(AnomaliesView.class).openFirstForTest());
+        pause(500);
+        both("38b-suivi-ecart-fiche", () -> { });
+        add(() -> app.scene().getRoot().lookupAll(".side-sheet .btn-secondary").stream().findFirst()
+                .ifPresent(b -> ((javafx.scene.control.Button) b).fire()));
+        pause(500);
+        add(() -> { if (app.isDark()) app.toggleTheme(); });
+        pause(400);
+        add(() -> shot("38c-suivi-ecart-instruction-clair"));
+        add(() -> shell().closeSheet());
         add(() -> app.showLogin(null));
         add(() -> login("admin"));
         both("33-admin-comptes", () -> { });
@@ -348,6 +390,28 @@ public final class ScreenshotTour {
         add(app::toggleTheme);
     }
 
+
+    /** Attend que la carte 3D signale « idle » (fond et relief chargés), au plus {@code maxMs}. */
+    private void waitFor3dIdle(long maxMs) {
+        steps.add(done -> {
+            long t0 = System.currentTimeMillis();
+            javafx.animation.Timeline poll = new javafx.animation.Timeline();
+            poll.getKeyFrames().add(new javafx.animation.KeyFrame(Duration.millis(500), e -> {
+                javafx.scene.Node n = app.scene().getRoot().lookup(".map3d");
+                boolean idle = n instanceof cm.camtel.nextfleet.desktop.map3d.Map3DView v && v.isIdle();
+                if (idle || System.currentTimeMillis() - t0 > maxMs) {
+                    poll.stop();
+                    System.out.println("carte 3D : " + (idle ? "chargée" : "délai dépassé") + " après "
+                            + (System.currentTimeMillis() - t0) / 1000 + " s");
+                    PauseTransition p = new PauseTransition(Duration.millis(1500));
+                    p.setOnFinished(x -> done.run());
+                    p.play();
+                }
+            }));
+            poll.setCycleCount(javafx.animation.Animation.INDEFINITE);
+            poll.play();
+        });
+    }
 
     private void pause(long ms) {
         steps.add(done -> {

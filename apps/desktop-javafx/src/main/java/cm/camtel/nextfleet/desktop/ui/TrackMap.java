@@ -161,7 +161,7 @@ final class TrackMap extends StackPane {
                 getChildren().add(1, map3d);
                 map3d.setPadding(70, 60, 60, 60);
                 map3d.onFailure(msg -> map3d.setVisible(false));
-                javafx.application.Platform.runLater(map3d::start);
+                javafx.application.Platform.runLater(map3d::startWhenShown);
             }
         }
         if (map3d == null) return;

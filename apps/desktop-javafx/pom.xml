@@ -57,11 +57,12 @@
                 <directory>../../shared/assets3d</directory>
                 <targetPath>cm/camtel/nextfleet/desktop/assets3d</targetPath>
             </resource>
-            <!-- Carte 3D (MapLibre GL JS, BSD-3) partagée : page, style « CAMTEL nuit », bibliothèque -->
+            <!-- Carte 3D (MapLibre GL JS, BSD-3) partagée : page, styles « Haute tension » jour et sombre, bibliothèque -->
             <resource>
                 <directory>../../shared/map3d</directory>
                 <targetPath>cm/camtel/nextfleet/desktop/map3d</targetPath>
-                <excludes><exclude>style-camtel-nuit.json</exclude></excludes>
+                <!-- la page charge les .js générés ; les .json (Android, revue) et le générateur ne sont pas embarqués -->
+                <excludes><exclude>*.json</exclude><exclude>styles.py</exclude><exclude>style-camtel-nuit.js</exclude></excludes>
             </resource>
         </resources>
         <plugins>

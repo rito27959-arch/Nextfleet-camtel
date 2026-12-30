@@ -46,6 +46,7 @@ public final class AppShell extends StackPane {
         FUEL("Carburant", Icons.FUEL), COSTS("Coûts", Icons.CHART), REPORTS("Rapports", Icons.REPORT),
         BOOKINGS("Réservations", Icons.KEY), INCIDENTS("Sinistres", Icons.ALERT), FINES("Amendes", Icons.TICKET),
         STOCK("Magasin", Icons.BOX), PREVENTIVE("Préventif", Icons.SHIELD), ANALYTICS("Analyses", Icons.BARS_UP),
+        ANOMALIES("Écarts", Icons.ALERT), INSPECTIONS("Contrôles", Icons.CHECK), TRACKERS("Émetteurs GPS", Icons.LOCATION),
         SETTINGS("Préférences", Icons.GEAR);
 
         final String label;
@@ -76,14 +77,14 @@ public final class AppShell extends StackPane {
     static final Map<Rubrique, List<Section>> RUBRIQUES = new EnumMap<>(Rubrique.class);
     static {
         RUBRIQUES.put(Rubrique.AUJOURDHUI, List.of(Section.OVERVIEW, Section.MY_MISSIONS));
-        RUBRIQUES.put(Rubrique.CARTE, List.of(Section.TRACKING, Section.MISSIONS));
+        RUBRIQUES.put(Rubrique.CARTE, List.of(Section.TRACKING, Section.MISSIONS, Section.ANOMALIES));
         RUBRIQUES.put(Rubrique.PLANNING, List.of(Section.BOOKINGS, Section.DUE));
         RUBRIQUES.put(Rubrique.PARC, List.of(Section.VEHICLES, Section.DRIVERS, Section.FUEL, Section.INCIDENTS, Section.FINES, Section.CATALOGUE));
-        RUBRIQUES.put(Rubrique.ATELIER, List.of(Section.WORKSHOP, Section.MAINTENANCE, Section.PREVENTIVE, Section.OIL, Section.STOCK));
+        RUBRIQUES.put(Rubrique.ATELIER, List.of(Section.WORKSHOP, Section.MAINTENANCE, Section.PREVENTIVE, Section.OIL, Section.INSPECTIONS, Section.STOCK));
         RUBRIQUES.put(Rubrique.ANALYSES, List.of(Section.ANALYTICS, Section.COSTS, Section.REPORTS));
         RUBRIQUES.put(Rubrique.MESSAGES, List.of(Section.MESSAGES));
         RUBRIQUES.put(Rubrique.ASSISTANT, List.of(Section.ASSISTANT));
-        RUBRIQUES.put(Rubrique.REGLAGES, List.of(Section.SETTINGS, Section.USERS, Section.AUDIT));
+        RUBRIQUES.put(Rubrique.REGLAGES, List.of(Section.SETTINGS, Section.USERS, Section.TRACKERS, Section.AUDIT));
     }
 
     /** Écrans d'une rubrique, tous profils confondus (règle pure, testée). */
@@ -193,6 +194,10 @@ public final class AppShell extends StackPane {
             case STOCK -> session.can(STOCK_WRITE) || session.can(MAINTENANCE_WRITE) || session.can(COST_READ);
             case PREVENTIVE -> session.can(VEHICLE_WRITE) || session.can(MAINTENANCE_WRITE);
             case ANALYTICS -> session.can(COST_READ) || session.can(GPS_READ);
+            case ANOMALIES -> session.can(ANOMALY_READ);
+            // supervision par le gestionnaire de flotte : la liste porte des immatriculations (donnée métier), donc pas l'administrateur technique
+            case TRACKERS -> session.can(GPS_READ) && session.can(MISSION_MANAGE);
+            case INSPECTIONS -> session.can(MAINTENANCE_WRITE) || (session.can(VEHICLE_READ) && session.can(VEHICLE_WRITE));
             case SETTINGS -> true;
         };
     }
@@ -275,7 +280,7 @@ public final class AppShell extends StackPane {
                 case "VEHICLES" -> openVehicles(n.targetQuery());
                 case "FUEL" -> show(Section.FUEL);
                 case "WORKSHOP" -> show(visible(Section.WORKSHOP) ? Section.WORKSHOP : Section.MAINTENANCE);
-                case "ANOMALIES" -> show(Section.OVERVIEW);
+                case "ANOMALIES" -> show(visible(Section.ANOMALIES) ? Section.ANOMALIES : home());
                 case "MISSIONS" -> show(visible(Section.MISSIONS) ? Section.MISSIONS : Section.MY_MISSIONS);
                 default -> {
                     try {
@@ -615,6 +620,9 @@ public final class AppShell extends StackPane {
             case STOCK -> new StockView(this);
             case PREVENTIVE -> new PreventiveView(this);
             case ANALYTICS -> new AnalyticsView(this);
+            case ANOMALIES -> new AnomaliesView(this);
+            case INSPECTIONS -> new InspectionsView(this);
+            case TRACKERS -> new TrackersView(this);
         };
         setContent(view);
     }

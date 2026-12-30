@@ -120,7 +120,8 @@ final class OilView extends ScrollPane {
                 stateTile(counts.getOrDefault(Prod.OilState.EN_RETARD, 0), "En retard", "summary-expire", Prod.OilState.EN_RETARD),
                 stateTile(counts.getOrDefault(Prod.OilState.A_PREVOIR, 0), "À prévoir sous 1 000 km ou 30 j", "summary-soon", Prod.OilState.A_PREVOIR),
                 stateTile(counts.getOrDefault(Prod.OilState.A_JOUR, 0), "À jour", "summary-ok", Prod.OilState.A_JOUR),
-                stateTile(none, "À renseigner", "summary-ok", Prod.OilState.AUCUNE));
+                stateTile(none, "À renseigner", "summary-ok", Prod.OilState.AUCUNE),
+                costTile());
 
         List<String> tabs = List.of("État par véhicule", "Historique · " + filteredHistory().size());
         Controls.Segmented seg = new Controls.Segmented(tabs, tab, i -> {
@@ -132,6 +133,17 @@ final class OilView extends ScrollPane {
         Node body = tab == 0 ? stateList() : historyList();
         col.getChildren().setAll(header(), tiles, bar, body);
         Motion.stagger(col.getChildren());
+    }
+
+    /** Coût des vidanges de l'année (périmètre et direction affichés) ; les vidanges rattachées à un ordre sont comptées dans l'ordre. */
+    private Node costTile() {
+        int year = Views.today().getYear();
+        List<Prod.OilChange> y = filteredHistory().stream().filter(o -> o.doneOn().getYear() == year).toList();
+        BigDecimal total = y.stream().map(Prod.OilChange::costXaf).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        VBox t = Views.tile(Ui.compactXaf(total), "FCFA", "Coût des vidanges " + year + " · " + y.size(), "summary-ok");
+        javafx.scene.control.Tooltip.install(t, new javafx.scene.control.Tooltip(y.isEmpty() ? "Aucune vidange cette année"
+                : "Moyenne " + Views.xaf(total.divide(BigDecimal.valueOf(y.size()), 0, java.math.RoundingMode.HALF_UP)) + " par vidange"));
+        return t;
     }
 
     private Node stateTile(int n, String caption, String cls, Prod.OilState s) {
@@ -223,6 +235,16 @@ final class OilView extends ScrollPane {
         big.getStyleClass().add("tabular");
         Label when = Ui.label(nextLine(s), "footnote", "muted");
         VBox right = new VBox(3, big, when, Views.pill(s.state().label, s.state().tone));
+        if (can(Permission.MAINTENANCE_WRITE) && (s.state() == Prod.OilState.EN_RETARD || s.state() == Prod.OilState.A_PREVOIR
+                || s.state() == Prod.OilState.AUCUNE || s.state() == Prod.OilState.SANS_INTERVALLE)) {
+            Button now = new Button(s.state() == Prod.OilState.SANS_INTERVALLE ? "Planifier" : "Saisir la vidange");
+            now.getStyleClass().addAll("btn-secondary", "btn-small");
+            now.setOnAction(e -> {
+                e.consume();
+                sheetFor(s.vehicleId());
+            });
+            right.getChildren().add(now);
+        }
         right.setAlignment(Pos.CENTER_RIGHT);
         right.setMinWidth(Region.USE_PREF_SIZE);
 
@@ -315,6 +337,13 @@ final class OilView extends ScrollPane {
 
     // ------------------------------------------------------------------ saisie
 
+    /** Saisie pour un véhicule de la liste d'état (préselectionné). */
+    private void sheetFor(java.util.UUID vehicleId) {
+        Ui.async(() -> shell.gateway().vehicles(null, null, direction, 0, 200).items(),
+                vs -> open(shell, vs, vs.stream().filter(v -> v.id().equals(vehicleId)).findFirst().orElse(null), o -> load()),
+                err -> shell.toasts().info("Véhicules indisponibles", err.getMessage()));
+    }
+
     private void sheet(Vehicle preselect) {
         Ui.async(() -> shell.gateway().vehicles(null, null, direction, 0, 200).items(),
                 vs -> open(shell, vs, preselect, o -> load()), err -> shell.toasts().info("Véhicules indisponibles", err.getMessage()));
@@ -342,9 +371,9 @@ final class OilView extends ScrollPane {
         var date = FormSheet.date(Views.today());
         TextField km = FormSheet.text("Ex. 12600");
         Vehicle sel = vehicle.getValue();
-        if (sel != null && sel.odometerKm() != null) km.setPromptText("Dernier relevé : " + Views.km(sel.odometerKm()));
+        if (sel != null && sel.odometerKm() != null) km.setPromptText("Dernier : " + Views.km(sel.odometerKm()));
         vehicle.valueProperty().addListener((o, a, v) -> km.setPromptText(v != null && v.odometerKm() != null
-                ? "Dernier relevé : " + Views.km(v.odometerKm()) : "Ex. 12600"));
+                ? "Dernier : " + Views.km(v.odometerKm()) : "Ex. 12600"));
         TextField oil = FormSheet.text("Ex. 15W40");
         TextField liters = FormSheet.text("Ex. 7");
         TextField everyKm = FormSheet.text("Ex. 5000");
@@ -356,21 +385,73 @@ final class OilView extends ScrollPane {
         var oilFilter = FormSheet.check("Filtre à huile", true);
         var airFilter = FormSheet.check("Filtre à air", false);
         var fuelFilter = FormSheet.check("Filtre à carburant", false);
+        var gearbox = FormSheet.check("Huile de boîte", false);
+        var coolant = FormSheet.check("Liquide de refroidissement", false);
+        var washer = FormSheet.check("Lave-glace", false);
+        javafx.scene.layout.FlowPane checks = new javafx.scene.layout.FlowPane(16, 8, oilFilter, airFilter, fuelFilter, gearbox, coolant, washer);
+        // intervention d'atelier du véhicule (facultative) : la vidange s'y rattache et son coût est porté par l'ordre
+        ComboBox<Prod.WorkOrder> order = new ComboBox<>();
+        order.setMaxWidth(Double.MAX_VALUE);
+        order.setPromptText("Aucune (vidange isolée)");
+        order.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Prod.WorkOrder w) {
+                return w == null ? "Aucune (vidange isolée)" : w.title() + " · " + w.status().label;
+            }
+
+            @Override
+            public Prod.WorkOrder fromString(String s) {
+                return null;
+            }
+        });
+        List<Prod.WorkOrder> works = new ArrayList<>();
+        Ui.async(() -> shell.gateway().workOrders(false), l -> {
+            works.clear();
+            works.addAll(l);
+            fillOrders(order, works, vehicle.getValue());
+        }, err -> { });
+        vehicle.valueProperty().addListener((o, a2, v) -> fillOrders(order, works, v));
+        order.valueProperty().addListener((o, a2, w) -> {
+            cost.setDisable(w != null);
+            if (w != null) cost.clear();
+            cost.setPromptText(w != null ? "Porté par l'intervention" : "FCFA (facultatif)");
+        });
         FormSheet f = new FormSheet("Vidange", "Enregistrer", shell::closeSheet)
-                .intro("La prochaine échéance (kilométrage et date) est calculée et suivie dans l'écran Vidanges et les échéances.")
+                .intro("Planification au kilomètre et à la date : la prochaine échéance est calculée à partir des intervalles, "
+                        + "suivie dans Vidanges et dans les échéances, et signalée dès qu'elle est dépassée.")
                 .field("Véhicule *", vehicle).row("Date *", date, "Kilométrage *", km).row("Huile", oil, "Quantité (L)", liters)
-                .node(new HBox(16, oilFilter, airFilter, fuelFilter))
-                .row("Intervalle (km)", everyKm, "Intervalle (mois)", everyMonths).row("Coût (FCFA)", cost, "Garage", garage);
-        f.onSubmit(() -> shell.gateway().addOilChange(new Prod.OilChangeDraft(FormSheet.pick(vehicle, "Véhicule").id(),
-                FormSheet.day(date, "Date", true), FormSheet.dec(km, "Kilométrage", true), FormSheet.opt(oil),
-                FormSheet.dec(liters, "Quantité", false), oilFilter.isSelected(), airFilter.isSelected(), fuelFilter.isSelected(),
-                FormSheet.integer(everyKm, "Intervalle"), FormSheet.integer(everyMonths, "Intervalle"), FormSheet.dec(cost, "Coût", false),
-                FormSheet.opt(garage))), (Prod.OilChange o) -> {
+                .node(checks)
+                .row("Intervalle (km)", everyKm, "Intervalle (mois)", everyMonths)
+                .field("Intervention liée", order)
+                .row("Coût (FCFA)", cost, "Garage", garage);
+        f.onSubmit(() -> {
+            Prod.WorkOrder w = order.getValue();
+            return shell.gateway().addOilChange(new Prod.OilChangeDraft(FormSheet.pick(vehicle, "Véhicule").id(),
+                    FormSheet.day(date, "Date", true), FormSheet.dec(km, "Kilométrage", true), FormSheet.opt(oil),
+                    FormSheet.dec(liters, "Quantité", false), oilFilter.isSelected(), airFilter.isSelected(), fuelFilter.isSelected(),
+                    gearbox.isSelected(), coolant.isSelected(), washer.isSelected(),
+                    FormSheet.integer(everyKm, "Intervalle"), FormSheet.integer(everyMonths, "Intervalle"),
+                    w != null ? null : FormSheet.dec(cost, "Coût", false), FormSheet.opt(garage), w == null ? null : w.id()));
+        }, (Prod.OilChange o) -> {
             shell.closeSheet();
-            shell.toasts().success("Vidange enregistrée", o.registration() + (o.nextDueKm() != null ? " · prochaine à " + Views.km(o.nextDueKm()) : ""));
+            shell.toasts().success("Vidange enregistrée", o.registration() + (o.nextDueKm() != null ? " · prochaine à " + Views.km(o.nextDueKm()) : "")
+                    + (o.nextDueOn() != null ? " ou le " + Views.day(o.nextDueOn()) : ""));
             after.accept(o);
         });
         shell.openSheet(f, 480);
+    }
+
+    /** Interventions non clôturées du véhicule choisi (une vidange se rattache à un ordre ouvert). */
+    private static void fillOrders(ComboBox<Prod.WorkOrder> box, List<Prod.WorkOrder> works, Vehicle v) {
+        box.getItems().setAll((Prod.WorkOrder) null);
+        if (v != null) works.stream().filter(w -> v.id().equals(w.vehicleId()) && w.status().open()).forEach(box.getItems()::add);
+        box.setValue(null);
+        box.setDisable(box.getItems().size() <= 1);
+    }
+
+    /** Recette : ouvre la saisie d'une vidange. */
+    void openSheetForTest() {
+        sheet(null);
     }
 
     /** Pour la recette automatisée. */

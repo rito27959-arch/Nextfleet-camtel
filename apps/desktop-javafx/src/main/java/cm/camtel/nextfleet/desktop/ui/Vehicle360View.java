@@ -92,7 +92,7 @@ final class Vehicle360View extends ScrollPane {
         Node hero = hero(score, dues, works, fills, oils);
         Node health = healthCard(score);
         Node due = dueCard(dues);
-        VBox side = new VBox(16, health, due);
+        VBox side = new VBox(16, health, consumptionCard(), tiresCard(), due);
         side.setPrefWidth(360);
         side.setMinWidth(340);
         Node history = historyCard(works, oils, fills);
@@ -239,6 +239,167 @@ final class Vehicle360View extends ScrollPane {
     }
 
     // ------------------------------------------------------------------ santé et échéances
+
+    /** Pneumatiques montés (GET /api/v1/vehicles/{id}/tires) ; opérations par l'atelier (POST /api/v1/tire-events). */
+    private Node tiresCard() {
+        Label t = Ui.label("Pneumatiques", "title3");
+        VBox body = new VBox(6, Ui.skeleton(-1, 40));
+        HBox head = new HBox(8, t, Ui.spacer());
+        head.setAlignment(Pos.CENTER_LEFT);
+        VBox card = new VBox(12, head, body);
+        card.getStyleClass().addAll("card", "v360-side-card");
+        Runnable[] reload = new Runnable[1];
+        reload[0] = () -> Ui.async(() -> shell.gateway().tires(v.id()), list -> {
+            body.getChildren().clear();
+            if (list.isEmpty()) body.getChildren().add(Ui.label("Aucun pneu enregistré pour ce véhicule.", "footnote", "muted"));
+            for (Prod.Tire tr : list) {
+                Label pos = Ui.label(tirePosition(tr.position()), "row-title");
+                pos.setMinWidth(Region.USE_PREF_SIZE);   // « Arrière gauche » entier
+                Label what = Ui.label(String.join(" · ", java.util.stream.Stream.of(tr.size(), tr.brand()).filter(x -> x != null && !x.isBlank()).toList()),
+                        "footnote", "muted");
+                what.setWrapText(true);
+                what.setMinWidth(0);
+                HBox.setHgrow(what, Priority.ALWAYS);
+                String tone = "A_SURVEILLER".equals(tr.condition()) ? "warning" : "USE".equals(tr.condition()) ? "danger" : "ok";
+                HBox r = new HBox(8, pos, what, Jetons.puce(tireCondition(tr.condition()), tone));
+                r.setAlignment(Pos.CENTER_LEFT);
+                if (can(Permission.MAINTENANCE_WRITE)) {
+                    r.getStyleClass().add("clickable-row");
+                    r.setOnMouseClicked(e -> tireSheet(tr, reload[0]));
+                }
+                body.getChildren().add(r);
+            }
+        }, err -> {
+            Label l = Ui.label(err.getMessage(), "footnote", "muted");
+            l.setWrapText(true);
+            body.getChildren().setAll(l);
+        });
+        if (can(Permission.MAINTENANCE_WRITE)) {
+            Button mount = new Button("Monter un pneu", Icons.icon(Icons.PLUS, 14));
+            mount.getStyleClass().addAll("btn-secondary", "btn-small");
+            mount.setOnAction(e -> tireSheet(null, reload[0]));
+            head.getChildren().add(mount);
+        }
+        reload[0].run();
+        return card;
+    }
+
+    static String tirePosition(String p) {
+        return switch (p == null ? "" : p) {
+            case "AVG" -> "Avant gauche";
+            case "AVD" -> "Avant droit";
+            case "ARG" -> "Arrière gauche";
+            case "ARD" -> "Arrière droit";
+            case "SECOURS" -> "Secours";
+            default -> p == null || p.isBlank() ? "—" : p;
+        };
+    }
+
+    static String tireCondition(String c) {
+        return switch (c == null ? "" : c) {
+            case "BON" -> "Bon état";
+            case "A_SURVEILLER" -> "À surveiller";
+            case "USE" -> "Usé";
+            default -> c == null || c.isBlank() ? "Non renseigné" : c;
+        };
+    }
+
+    /** Montage (pneu neuf) ou opération sur un pneu monté : permutation, contrôle, démontage, remplacement. */
+    private void tireSheet(Prod.Tire tire, Runnable after) {
+        List<String> kinds = tire == null ? List.of("MONTAGE") : List.of("CONTROLE", "PERMUTATION", "DEMONTAGE", "REMPLACEMENT");
+        javafx.scene.control.ComboBox<String> kind = FormSheet.combo(kinds);
+        kind.setValue(kinds.get(0));
+        kind.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(String k) {
+                return k == null ? "" : switch (k) {
+                    case "MONTAGE" -> "Montage d'un pneu";
+                    case "CONTROLE" -> "Contrôle (état)";
+                    case "PERMUTATION" -> "Permutation (nouvelle position)";
+                    case "DEMONTAGE" -> "Démontage";
+                    case "REMPLACEMENT" -> "Remplacement (pneu retiré)";
+                    default -> k;
+                };
+            }
+
+            @Override
+            public String fromString(String s) {
+                return null;
+            }
+        });
+        javafx.scene.control.ComboBox<String> position = FormSheet.combo(List.of("AVG", "AVD", "ARG", "ARD", "SECOURS"));
+        position.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(String p) {
+                return p == null ? "" : tirePosition(p);
+            }
+
+            @Override
+            public String fromString(String s) {
+                return null;
+            }
+        });
+        if (tire != null) position.setValue(tire.position());
+        javafx.scene.control.ComboBox<String> condition = FormSheet.combo(List.of("BON", "A_SURVEILLER", "USE"));
+        condition.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(String c) {
+                return c == null ? "" : tireCondition(c);
+            }
+
+            @Override
+            public String fromString(String s) {
+                return null;
+            }
+        });
+        condition.setValue(tire == null ? "BON" : tire.condition());
+        javafx.scene.control.TextField size = FormSheet.text("Ex. 265/65 R17");
+        javafx.scene.control.TextField brand = FormSheet.text("Marque (facultatif)");
+        javafx.scene.control.TextField serial = FormSheet.text("N° de série (facultatif)");
+        javafx.scene.control.TextField km = FormSheet.text(v.odometerKm() == null ? "Kilométrage" : "Dernier relevé : " + Views.km(v.odometerKm()));
+        javafx.scene.control.TextField note = FormSheet.text("Remarque (facultatif)");
+        var date = FormSheet.date(Views.today());
+        FormSheet f = new FormSheet(tire == null ? "Monter un pneu" : "Pneu · " + tirePosition(tire.position()), "Enregistrer", shell::closeSheet)
+                .intro(v.registration() + " — chaque opération est datée et tracée dans le journal d'audit.")
+                .field("Opération *", kind).row("Position", position, "État", condition);
+        if (tire == null) f.row("Dimension *", size, "Marque", brand).field("N° de série", serial);
+        f.row("Date", date, "Kilométrage", km).field("Remarque", note);
+        f.onSubmit(() -> shell.gateway().addTireEvent(new Prod.TireEvent(tire == null ? null : tire.tireId(), FormSheet.opt(serial), FormSheet.opt(brand),
+                tire == null ? FormSheet.opt(size) : null, v.id(), kind.getValue(), position.getValue(), condition.getValue(),
+                FormSheet.day(date, "Date", false), FormSheet.dec(km, "Kilométrage", false), FormSheet.opt(note))), l -> {
+            shell.closeSheet();
+            shell.toasts().success("Pneumatiques mis à jour", v.registration() + " · " + l.size() + " pneu" + (l.size() > 1 ? "s" : "") + " monté" + (l.size() > 1 ? "s" : ""));
+            after.run();
+        });
+        shell.openSheet(f, 480);
+    }
+
+    /** Consommation plein-à-plein de la dernière période calculable (GET /api/v1/vehicles/{id}/consumption). */
+    private Node consumptionCard() {
+        Label t = Ui.label("Consommation", "title3");
+        VBox body = new VBox(6, Ui.skeleton(-1, 40));
+        VBox card = new VBox(12, t, body);
+        card.getStyleClass().addAll("card", "v360-side-card");
+        Ui.async(() -> shell.gateway().vehicleConsumption(v.id()), r -> {
+            if (r.isCalculated() && r.litersPer100Km() != null) {
+                HBox fig = new HBox(6, Ui.label(Ui.decimal(r.litersPer100Km(), 1), "kpi-figure"), Ui.label("L / 100 km", "kpi-unit-small"));
+                fig.setAlignment(javafx.geometry.Pos.BASELINE_LEFT);
+                Label how = Ui.label("Plein-à-plein : " + Views.liters(r.litersCounted()) + " sur " + Views.km(r.distanceKm()), "footnote", "muted");
+                how.setWrapText(true);
+                body.getChildren().setAll(fig, how);
+            } else {
+                Label why = Ui.label(r.explanation() == null || r.explanation().isBlank()
+                        ? "Données insuffisantes : deux pleins complets avec relevé du compteur sont nécessaires." : r.explanation(), "footnote", "muted");
+                why.setWrapText(true);
+                body.getChildren().setAll(Jetons.puce("Données insuffisantes", "neutral"), why);
+            }
+        }, err -> {
+            Label l = Ui.label(err.getMessage(), "footnote", "muted");
+            l.setWrapText(true);
+            body.getChildren().setAll(l);
+        });
+        return card;
+    }
 
     private Node healthCard(Health.Score score) {
         Label t = Ui.label("Santé", "title3");

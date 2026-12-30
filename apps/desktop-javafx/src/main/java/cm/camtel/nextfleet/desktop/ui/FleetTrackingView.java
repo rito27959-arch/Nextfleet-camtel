@@ -153,7 +153,7 @@ public final class FleetTrackingView extends HBox {
                 shell.toasts().info("Carte 3D indisponible", msg + " — la carte 2D reste affichée.");
             });
             map3d.setPadding(70, 70, 70, 70);
-            Platform.runLater(map3d::start);
+            Platform.runLater(map3d::startWhenShown);   // Chromium n'est lancé qu'à la première vue 3D
         }
         modeSwitch.getStyleClass().add("map-style-switch");
         modeSwitch.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);

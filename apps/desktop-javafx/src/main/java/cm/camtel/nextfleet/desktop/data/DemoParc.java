@@ -428,6 +428,13 @@ final class DemoParc implements ParcGateway {
         return n;
     }
 
+    @Override
+    public void deactivatePlan(UUID id) {
+        pause.run();
+        need(Permission.MAINTENANCE_WRITE, Permission.VEHICLE_WRITE);
+        if (!plans.removeIf(x -> x.id().equals(id))) throw notFound("Plan introuvable.");
+    }
+
     // ================================================================ analyses (valeurs fictives, déterministes)
 
     @Override

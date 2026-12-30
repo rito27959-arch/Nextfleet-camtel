@@ -153,6 +153,11 @@ final class HttpParcGateway implements ParcGateway {
     }
 
     @Override
+    public void deactivatePlan(UUID id) {
+        http.call("POST", "/api/v1/service-plans/" + id + "/deactivate", null);
+    }
+
+    @Override
     public List<Parc.Utilization> utilization(int days) {
         return list(http.call("GET", "/api/v1/analytics/utilization?days=" + days, null), Parc.Utilization.class);
     }

@@ -40,6 +40,7 @@ public final class CefMap3DBackend implements Map3DBackend {
 
     /** Appelée au démarrage sous Linux (avant GTK/JavaFX) : construit CefApp une fois pour toutes. */
     public static void preinit() {
+        AwtErrors.install();
         try {
             app();
         } catch (Throwable t) {
@@ -80,14 +81,21 @@ public final class CefMap3DBackend implements Map3DBackend {
             try {
                 CefApp a = app();
                 java.awt.EventQueue.invokeAndWait(() -> {
+                    // un client par vue, jamais libéré pendant la session : libérer un client dont un navigateur reçoit
+                    // encore des rappels natifs faisait référencer par JCEF des objets Java détruits (exceptions sans
+                    // trace sur le fil AWT, « Bad global or local ref » sous -Xcheck:jni)
                     client = a.createClient();
                     CefMessageRouter router = CefMessageRouter.create();
                     router.addHandler(new CefMessageRouterHandlerAdapter() {
                         @Override
                         public boolean onQuery(CefBrowser br, CefFrame frame, long queryId, String request, boolean persistent, CefQueryCallback cb) {
-                            if ("ready".equals(request)) onReady.run();
-                            else onMessage.accept(request);
-                            cb.success("");
+                            try {
+                                if ("ready".equals(request)) onReady.run();
+                                else onMessage.accept(request);
+                                cb.success("");
+                            } catch (Throwable t) {
+                                AwtErrors.log("Carte 3D (message de la page)", t);
+                            }
                             return true;
                         }
                     }, true);
@@ -95,7 +103,11 @@ public final class CefMap3DBackend implements Map3DBackend {
                     client.addLoadHandler(new CefLoadHandlerAdapter() {
                         @Override
                         public void onLoadError(CefBrowser br, CefFrame frame, ErrorCode code, String text, String url) {
-                            if (frame != null && frame.isMain()) onError.accept("Page 3D : " + text);
+                            try {
+                                if (frame != null && frame.isMain()) onError.accept("Page 3D : " + text);
+                            } catch (Throwable t) {
+                                AwtErrors.log("Carte 3D (erreur de chargement)", t);
+                            }
                         }
                     });
                     browser = new NfOsrBrowser(client, pageUrl);
@@ -127,7 +139,7 @@ public final class CefMap3DBackend implements Map3DBackend {
     @Override
     public void resize(int width, int height) {
         NfOsrBrowser b = browser;
-        if (b != null) java.awt.EventQueue.invokeLater(() -> b.resizeView(width, height, 1.0));
+        if (b != null) edt("redimensionnement", () -> b.resizeView(width, height, 1.0));
     }
 
     @Override
@@ -140,7 +152,7 @@ public final class CefMap3DBackend implements Map3DBackend {
         if (dragging && button == 3) mods |= InputEvent.BUTTON3_DOWN_MASK;
         int awtButton = button == 1 ? MouseEvent.BUTTON1 : button == 3 ? MouseEvent.BUTTON3 : MouseEvent.NOBUTTON;
         MouseEvent e = new MouseEvent(b.eventSource(), awtId, System.currentTimeMillis(), mods, x, y, clickCount, false, awtButton);
-        java.awt.EventQueue.invokeLater(() -> b.mouse(e));
+        edt("souris", () -> b.mouse(e));
     }
 
     @Override
@@ -150,23 +162,38 @@ public final class CefMap3DBackend implements Map3DBackend {
         int rot = deltaY > 0 ? -1 : 1;
         MouseWheelEvent e = new MouseWheelEvent(b.eventSource(), MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), 0, x, y, 0, false,
                 MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, rot);
-        java.awt.EventQueue.invokeLater(() -> b.wheel(e));
+        edt("molette", () -> b.wheel(e));
     }
 
     @Override
     public void eval(String javascript) {
         NfOsrBrowser b = browser;
-        if (b != null) b.executeJavaScript(javascript, "nexfleet://hote", 0);
+        if (b == null) return;
+        try {
+            b.executeJavaScript(javascript, "nexfleet://hote", 0);
+        } catch (Throwable t) {
+            AwtErrors.log("Carte 3D (script)", t);
+        }
     }
 
     @Override
     public void close() {
         NfOsrBrowser b = browser;
         browser = null;
-        if (b != null) java.awt.EventQueue.invokeLater(() -> {
-            b.setFrameSink(null);
-            b.close(true);
-            if (client != null) client.dispose();
+        if (b == null) return;
+        // le navigateur est fermé ; son client reste en place (voir start) et disparaît avec CefApp à la sortie
+        b.setFrameSink(null);
+        edt("fermeture", () -> b.close(true));
+    }
+
+    /** Exécute sur le fil AWT ; une erreur est journalisée lisiblement (préfixe « Carte 3D ») au lieu d'être perdue. */
+    private static void edt(String what, Runnable r) {
+        java.awt.EventQueue.invokeLater(() -> {
+            try {
+                r.run();
+            } catch (Throwable t) {
+                AwtErrors.log("Carte 3D (" + what + ")", t);
+            }
         });
     }
 }

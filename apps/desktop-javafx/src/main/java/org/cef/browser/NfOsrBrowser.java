@@ -57,6 +57,10 @@ public final class NfOsrBrowser extends CefBrowserOsr {
         return getUIComponent();
     }
 
+    // Ces méthodes sont appelées par le code natif de Chromium sur le fil AWT : une exception qui en sortirait serait
+    // décrite par JNI sans trace (« Exception in thread "AWT-EventQueue-0" » seul dans le journal). Chacune est donc
+    // fermée par un try/catch qui journalise lisiblement, et rien de propre au GLCanvas de JCEF n'est appelé.
+
     @Override
     public Rectangle getViewRect(CefBrowser browser) {
         return view;
@@ -64,20 +68,45 @@ public final class NfOsrBrowser extends CefBrowserOsr {
 
     @Override
     public Point getScreenPoint(CefBrowser browser, Point viewPoint) {
-        return new Point(viewPoint);
+        return viewPoint == null ? new Point() : new Point(viewPoint);
     }
 
     @Override
     public boolean getScreenInfo(CefBrowser browser, CefScreenInfo info) {
-        info.Set(scale, 32, 8, false, view, view);
-        return true;
+        try {
+            info.Set(scale, 32, 8, false, view, view);
+            return true;
+        } catch (Throwable t) {
+            cm.camtel.nextfleet.desktop.map3d.AwtErrors.log("Carte 3D (getScreenInfo)", t);
+            return false;
+        }
     }
 
     @Override
     public void onPaint(CefBrowser browser, boolean popup, Rectangle[] dirtyRects, ByteBuffer buffer, int width, int height) {
-        FrameSink s = sink;
-        if (!popup && s != null) s.frame(buffer, width, height);
+        try {
+            FrameSink s = sink;
+            if (!popup && s != null) s.frame(buffer, width, height);
+        } catch (Throwable t) {
+            cm.camtel.nextfleet.desktop.map3d.AwtErrors.log("Carte 3D (onPaint)", t);
+        }
     }
+
+    /** Pas de menus déroulants natifs dans la page 3D : rien à dessiner, et surtout pas via le GLCanvas de JCEF. */
+    @Override
+    public void onPopupShow(CefBrowser browser, boolean show) { }
+
+    @Override
+    public void onPopupSize(CefBrowser browser, Rectangle size) { }
+
+    /** Glisser-déposer natif désactivé (la carte se déplace par les événements souris relayés depuis JavaFX). */
+    @Override
+    public boolean startDragging(CefBrowser browser, org.cef.callback.CefDragData dragData, int mask, int x, int y) {
+        return false;
+    }
+
+    @Override
+    public void updateDragCursor(CefBrowser browser, int operation) { }
 
     @Override
     public boolean onCursorChange(CefBrowser browser, int cursorType) {

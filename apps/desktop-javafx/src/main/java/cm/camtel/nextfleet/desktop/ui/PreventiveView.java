@@ -133,8 +133,29 @@ final class PreventiveView extends ScrollPane {
             done.setMaxWidth(Double.MAX_VALUE);
             done.setOnAction(e -> markDone(p));
             actions.add(done);
+            Button stop = new Button("Désactiver le programme…");
+            stop.getStyleClass().add("btn-destructive");
+            stop.setMaxWidth(Double.MAX_VALUE);
+            stop.setOnAction(e -> deactivate(p));
+            actions.add(stop);
         }
         shell.openSheet(Views.detailSheet(shell, p.task(), p.registration(), f, actions), 460);
+    }
+
+    /** Désactivation (POST /api/v1/service-plans/{id}/deactivate) : le programme ne génère plus d'échéance ; l'historique reste. */
+    private void deactivate(Parc.Plan p) {
+        AlertDialog.show(shell, Ui.symbolTile(Icons.SHIELD, "tile-gray"), "Désactiver « " + p.task() + " » ?",
+                p.registration() + " : ce programme ne produira plus de rappel. Les réalisations passées restent dans l'historique.",
+                List.of(AlertDialog.Action.cancel("Annuler"), AlertDialog.Action.destructive("Désactiver", () ->
+                        Ui.async(() -> {
+                            shell.gateway().parc().deactivatePlan(p.id());
+                            return p;
+                        }, r -> {
+                            shell.closeSheet();
+                            shell.toasts().success("Programme désactivé", r.registration() + " · " + r.task());
+                            cm.camtel.nextfleet.desktop.data.ViewCache.invalidate();
+                            load();
+                        }, err -> shell.toasts().info("Désactivation impossible", err.getMessage())))));
     }
 
     private void markDone(Parc.Plan p) {
